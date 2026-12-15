@@ -6,7 +6,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import START, MessagesState, StateGraph
 from langgraph.types import interrupt
 
-from claris.engine import Manager
+from arvadio.engine import Manager
 from examples import approval, minimal, runnable, team, tools
 
 

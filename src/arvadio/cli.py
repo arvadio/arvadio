@@ -1,0 +1,197 @@
+import argparse
+import os
+import runpy
+import socket
+import sys
+import threading
+import tomllib
+from pathlib import Path
+
+from . import __version__, terminal
+from .browser import open_url
+
+DOCS = "https://arvadio.github.io/arvadio/"
+
+
+def interactive():
+    return sys.stdout.isatty() and sys.stdin.isatty() and not os.getenv("CI")
+
+
+def desktop():
+    return not os.getenv("CI") and (
+        sys.platform in ("darwin", "win32")
+        or bool(os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY"))
+    )
+
+
+def welcome(*, offer=True):
+    terminal.banner(animate=interactive())
+    if offer and interactive() and desktop():
+        marker = Path.home() / ".arvadio" / "welcomed"
+        try:
+            marker.parent.mkdir(exist_ok=True)
+            marker.touch(exist_ok=False)
+        except OSError:
+            return
+        try:
+            if input("Open the documentation? [y/N] ").lower() == "y":
+                open_url(DOCS)
+        except EOFError:
+            return
+
+
+def lan_ip():
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("192.0.2.1", 80))
+            return sock.getsockname()[0]
+    except OSError:
+        return None
+
+
+def start(agent, host, port, open_browser, options):
+    import uvicorn
+
+    from . import create_app
+
+    if "ARVADIO_HOST" not in os.environ:
+        terminal.banner(animate=interactive())
+
+    host = host or os.getenv("ARVADIO_HOST", "127.0.0.1")
+    port = port or int(os.getenv("ARVADIO_PORT", "8501"))
+    if open_browser is None:
+        open_browser = desktop() and os.getenv("ARVADIO_BROWSER", "1") == "1"
+    if host != "127.0.0.1":
+        if options.get("db") is not None or options.get("history") == "local":
+            raise ValueError(
+                "Personal database history requires 127.0.0.1. Use browser history for shared apps."
+            )
+        options["history"] = "browser"
+    app = create_app(agent, **options)
+    local = "127.0.0.1" if host == "0.0.0.0" else host
+    url = f"http://{local}:{port}"
+    with socket.socket() as sock:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            sock.bind((host, port))
+            sock.listen(128)
+        except OSError as exc:
+            import errno
+
+            if exc.errno == errno.EADDRINUSE:
+                raise ValueError(
+                    f"Port {port} is already in use. Stop the other server or choose --port {port + 1 if port < 65535 else 8501}."
+                ) from exc
+            raise ValueError(
+                "Unable to listen here. Check your server address and port."
+            ) from exc
+        server = uvicorn.Server(
+            uvicorn.Config(
+                app, host=host, port=port, log_level="warning", proxy_headers=False
+            )
+        )
+
+        def ready():
+            import time
+
+            while not server.started:
+                if server.should_exit:
+                    return
+                time.sleep(0.04)
+            ip = lan_ip() if host == "0.0.0.0" else None
+            terminal.ready(
+                Path(sys.argv[0]), url, f"http://{ip}:{port}" if ip else None
+            )
+            if open_browser:
+                open_url(url)
+
+        threading.Thread(target=ready, daemon=True).start()
+        server.run(sockets=[sock])
+
+
+def settings(path):
+    config = path.with_name("arvadio.toml")
+    if not config.is_file():
+        return {}
+    with config.open("rb") as source:
+        values = tomllib.load(source).get("server", {})
+    if not isinstance(values, dict):
+        raise TypeError("Use a [server] table in arvadio.toml.")
+    for name, value in values.items():
+        if name not in {"port", "network", "open_browser"}:
+            raise ValueError(f"Unknown server option {name}")
+        if type(value) is not (int if name == "port" else bool):
+            raise ValueError(f"Invalid value for {name}")
+    return values
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog="arvadio",
+        description="The freedom to build. By Aditya Sarode.",
+    )
+    parser.add_argument("--version", action="version", version="arvadio " + __version__)
+    commands = parser.add_subparsers(dest="command")
+    run = commands.add_parser("run", help="Start a chat app")
+    run.add_argument("file")
+    run.add_argument("--port", type=int)
+    hosts = run.add_mutually_exclusive_group()
+    hosts.add_argument("--host")
+    hosts.add_argument(
+        "--network",
+        dest="host",
+        action="store_const",
+        const="0.0.0.0",
+        help="Share on your trusted local network",
+    )
+    run.add_argument("--no-browser", action="store_true")
+    commands.add_parser("docs", help="Open the documentation")
+    args, extra = parser.parse_known_args()
+    if extra:
+        parser.error("Unknown arguments")
+    if args.command == "docs":
+        print(DOCS)
+        open_url(DOCS)
+        return
+    if not args.command:
+        welcome()
+        parser.print_help()
+        return
+    path = Path(args.file).expanduser().resolve()
+    if path.suffix != ".py" or not path.is_file():
+        parser.error("Provide an existing .py file.")
+    try:
+        compile(path.read_bytes(), str(path), "exec")
+    except SyntaxError as exc:
+        parser.error(
+            f"Python could not read {path.name} at line {exc.lineno}. {exc.msg}. Fix that line and start Arvadio again."
+        )
+    try:
+        config = settings(path)
+    except (ValueError, TypeError, OSError) as exc:
+        parser.error(str(exc))
+    if args.port is None:
+        args.port = config.get("port", 8501)
+    args.host = args.host or ("0.0.0.0" if config.get("network") else "127.0.0.1")
+    args.no_browser = args.no_browser or not config.get("open_browser", True)
+    if not 1 <= args.port <= 65535:
+        parser.error("Port must be 1–65535.")
+    welcome(offer=False)
+    os.environ.update(
+        ARVADIO_HOST=args.host,
+        ARVADIO_PORT=str(args.port),
+        ARVADIO_BROWSER="0" if args.no_browser else "1",
+    )
+    sys.path.insert(0, str(path.parent))
+    try:
+        runpy.run_path(str(path), run_name="__main__")
+    except ModuleNotFoundError as exc:
+        parser.error(f"Install the missing module {exc.name} in your app environment.")
+    except ValueError as exc:
+        parser.error(str(exc))
+    except KeyboardInterrupt:
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

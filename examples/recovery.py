@@ -2,18 +2,16 @@ import sqlite3
 import time
 from pathlib import Path
 
-import streamlit as st
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import START, MessagesState, StateGraph
 
-import claris
+import arvadio
 
 
-@st.cache_resource
 def build():
-    Path(".claris").mkdir(exist_ok=True)
+    Path(".arvadio").mkdir(exist_ok=True)
     saver = SqliteSaver(
-        sqlite3.connect(".claris/checkpoints.db", check_same_thread=False)
+        sqlite3.connect(".arvadio/checkpoints.db", check_same_thread=False)
     )
 
     def finish(state):
@@ -31,8 +29,8 @@ def build():
 
 
 if __name__ == "__main__":
-    claris.serve(
+    arvadio.serve(
         agent=build(),
-        storage=".claris/index.db",
+        storage=".arvadio/index.db",
         description="Restart the server while finish runs, then continue the saved draft.",
     )

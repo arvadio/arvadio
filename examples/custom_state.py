@@ -3,11 +3,10 @@
 import operator
 from typing import Annotated, TypedDict
 
-import streamlit as st
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import START, StateGraph
 
-import claris
+import arvadio
 
 
 class Ticket(TypedDict):
@@ -33,7 +32,6 @@ def history(state):
     return rows
 
 
-@st.cache_resource
 def build():
     return (
         StateGraph(Ticket)
@@ -44,7 +42,7 @@ def build():
 
 
 if __name__ == "__main__":
-    claris.serve(
+    arvadio.serve(
         agent=build(),
         input_mapper=to_state,
         history_mapper=history,

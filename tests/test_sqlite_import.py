@@ -4,8 +4,8 @@ import pytest
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import START, MessagesState, StateGraph
 
-from claris.engine import Manager
-from claris.migration import import_sqlite, separate_profile
+from arvadio.engine import Manager
+from arvadio.migration import import_sqlite, separate_profile
 
 
 def test_existing_database(tmp_path):
@@ -97,7 +97,7 @@ def test_node_filter(monkeypatch):
 
 
 def test_database_binding(tmp_path):
-    from claris.migration import sync_history, validate_db
+    from arvadio.migration import sync_history, validate_db
 
     conn = sqlite3.connect(tmp_path / "chatbot.db", check_same_thread=False)
     saver = SqliteSaver(conn)

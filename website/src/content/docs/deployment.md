@@ -1,0 +1,34 @@
+---
+title: Run and deploy
+---
+The wheel bundles the React application. FastAPI serves static files, JSON endpoints and a server-sent event stream. Uvicorn starts with the Python process.
+
+```bash
+uv run arvadio run app.py --port 8501 --no-browser
+```
+
+Use `arvadio.toml` beside your script to save launch settings.
+
+```toml
+[server]
+port = 8501
+network = false
+open_browser = true
+```
+
+## Existing ASGI infrastructure
+
+```python title="server.py"
+from main import app
+import arvadio
+
+api = arvadio.create_app(agent=app, title="Assistant")
+```
+
+```bash
+uv run uvicorn server:api --host 127.0.0.1 --port 8501
+```
+
+Serve at the origin root. Preserve the public host and scheme, disable buffering on `/api/events`, allow long reads and use `/health` for readiness. Use one worker for in-process sessions and cancellation. An external saver persists checkpoints but does not distribute running jobs. Limit request bodies and concurrency at your ingress.
+
+Use `--network` only on a trusted LAN. Place authentication, TLS, per-user authorization and rate controls in front of public deployments. Browser cookies separate sidebars but do not authenticate users. Never forward a personal history server. Keep model credentials in the backend.

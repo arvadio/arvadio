@@ -1,0 +1,38 @@
+---
+title: Arvadio
+description: Give a Python agent a streaming chat interface.
+template: splash
+hero:
+  title: The freedom to build.
+  tagline: Turn your Python agent into a chat app. Keep your graph, your database and the conversations you already have.
+  image:
+    file: ../../assets/logo.png
+  actions:
+    - text: Build your first app
+      link: ./quickstart/
+      icon: right-arrow
+    - text: Connect a database
+      link: ./chat-history/
+      variant: minimal
+---
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## From a graph to a conversation
+
+```python title="app.py"
+from main import app
+import arvadio
+
+arvadio.serve(agent=app, title="My Chatbot", history="local")
+```
+
+Run `uv run arvadio run app.py` for a private chat with your checkpointed graph. Only use local history if every thread in the database belongs to you.
+
+<img src={import.meta.env.BASE_URL.replace(/\/$/,'')+'/workspace.png'} alt="Arvadio chat with a searchable sidebar and message composer"/>
+
+<CardGrid>
+<LinkCard title="Bring back older threads" description="Connect a saver and resume your SQLite conversations." href="./chat-history/" />
+<LinkCard title="Shape the interface" description="Change the title, composer, prompts and accent." href="./customize/" />
+<LinkCard title="Pause for approval" description="Resume a graph from its saved checkpoint." href="./workflows/" />
+<LinkCard title="Ship the app" description="Run the bundled client with FastAPI and Uvicorn." href="./deployment/" />
+</CardGrid>

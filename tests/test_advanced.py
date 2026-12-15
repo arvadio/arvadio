@@ -3,7 +3,7 @@ from threading import Event
 import pytest
 from langchain_core.runnables import RunnableLambda
 
-from claris.engine import Manager, SubmissionError
+from arvadio.engine import Manager, SubmissionError
 from examples import custom_state, minimal
 from examples.async_sqlite import Service
 
@@ -113,7 +113,7 @@ def test_worker_in_another_process(tmp_path):
     code = """
 import sys
 from langchain_core.runnables import RunnableLambda
-from claris.engine import Manager
+from arvadio.engine import Manager
 manager=Manager(RunnableLambda(str),sys.argv[1])
 with manager.store.lease(sys.argv[2]):
     print('held',flush=True)
@@ -142,7 +142,7 @@ def test_generic_history_sync(tmp_path):
     from langgraph.checkpoint.memory import InMemorySaver
     from langgraph.graph import START, MessagesState, StateGraph
 
-    from claris.migration import sync_history
+    from arvadio.migration import sync_history
 
     saver = InMemorySaver()
     g = (
@@ -165,8 +165,8 @@ def test_generic_history_sync(tmp_path):
 
 
 def test_async_history_sync(tmp_path):
-    from claris.adapters import on_loop
-    from claris.migration import sync_history
+    from arvadio.adapters import on_loop
+    from arvadio.migration import sync_history
 
     service = Service(tmp_path / "graph.db")
     try:

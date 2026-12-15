@@ -1,7 +1,4 @@
-include README.md
-include CHANGELOG.md
+include README.md CHANGELOG.md CONTRIBUTING.md
 recursive-include examples *.py
 recursive-include tests *.py
-include CONTRIBUTING.md mkdocs.yml
-recursive-include docs *.md *.css *.png
-recursive-include scripts *.py
+recursive-include src/arvadio/static *

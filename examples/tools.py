@@ -1,10 +1,9 @@
-import streamlit as st
 from langchain_core.tools import tool
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.config import get_stream_writer
 from langgraph.graph import START, MessagesState, StateGraph
 
-import claris
+import arvadio
 
 
 @tool
@@ -13,7 +12,6 @@ def count_words(text: str) -> int:
     return len(text.split())
 
 
-@st.cache_resource
 def build():
     def editor(state):
         get_stream_writer()({"type": "status", "message": "Checking draft length"})
@@ -29,4 +27,4 @@ def build():
 
 
 if __name__ == "__main__":
-    claris.serve(agent=build(), agent_names={"editor": "Editor"})
+    arvadio.serve(agent=build(), agent_names={"editor": "Editor"})

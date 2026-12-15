@@ -1,12 +1,10 @@
-import streamlit as st
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import START, MessagesState, StateGraph
 
-import claris
+import arvadio
 
 
-@st.cache_resource
 def build():
     def reply(state):
         model = FakeListChatModel(
@@ -26,7 +24,7 @@ def build():
 
 
 if __name__ == "__main__":
-    claris.serve(
+    arvadio.serve(
         agent=build(),
         description="What’s on your mind?",
         suggestions=[

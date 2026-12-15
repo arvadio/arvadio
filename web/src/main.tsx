@@ -1,0 +1,650 @@
+import { useEffect, useState, useRef, useMemo, type FormEvent } from "react";
+import { createRoot } from "react-dom/client";
+import {
+  AssistantRuntimeProvider,
+  useExternalStoreRuntime,
+  ThreadPrimitive as T,
+  MessagePrimitive as M,
+  ComposerPrimitive as C,
+  AttachmentPrimitive as A,
+  SimpleTextAttachmentAdapter,
+  ActionBarPrimitive as Actions,
+  type ThreadMessageLike,
+} from "@assistant-ui/react";
+import { Suspense, lazy } from "react";
+
+import {
+  ArrowUp,
+  ArrowDown,
+  Check,
+  Copy,
+  PanelLeft,
+  SquarePen,
+  Search,
+  Square,
+  Plus,
+  Paperclip,
+  X,
+  Pin,
+  Trash2,
+  Pencil,
+  RefreshCw,
+  Lightbulb,
+  CodeXml,
+  PenLine,
+  Compass,
+  Ellipsis,
+  RotateCcw,
+} from "lucide-react";
+import { Button } from "./components/ui/button";
+import { api, subscribe, type Row, type Chat, type Config } from "./api";
+import "./style.css";
+
+const attachments = new SimpleTextAttachmentAdapter();
+const chatPath = (id: string) => "chat?" + new URLSearchParams({ id });
+const RichText = lazy(() => import("./Markdown"));
+function Markdown() {
+  return (
+    <Suspense fallback={<span className="muted">Formatting…</span>}>
+      <RichText />
+    </Suspense>
+  );
+}
+function User() {
+  return (
+    <M.Root className="bubble">
+      <M.Parts />
+    </M.Root>
+  );
+}
+function Reply() {
+  const [copied, set] = useState(false);
+  return (
+    <M.Root className="reply">
+      <M.Parts components={{ Text: Markdown }} />
+      <Actions.Root hideWhenRunning>
+        <Actions.Copy
+          aria-label="Copy response"
+          title="Copy response"
+          className="tool"
+          onClick={() => {
+            set(true);
+            setTimeout(() => set(false), 1600);
+          }}
+        >
+          {copied ? <Check /> : <Copy />}
+        </Actions.Copy>
+      </Actions.Root>
+    </M.Root>
+  );
+}
+function FileChip() {
+  return (
+    <A.Root className="chip">
+      <Paperclip />
+      <A.Name />
+      <A.Remove aria-label="Remove attachment">
+        <X />
+      </A.Remove>
+    </A.Root>
+  );
+}
+function Composer({ config, busy }: { config: Config; busy: boolean }) {
+  return (
+    <C.Root className="composer">
+      <C.AttachmentDropzone>
+        <div className="flex gap-2 flex-wrap">
+          <C.Attachments components={{ Attachment: FileChip }} />
+        </div>
+        <C.Input
+          placeholder={config.placeholder}
+          aria-label="Message"
+          autoFocus
+          maxLength={config.maxChars}
+          rows={1}
+        />
+        <div className="flex items-center justify-between">
+          <C.AddAttachment
+            className="tool"
+            aria-label="Attach text file"
+            title="Attach text, CSV, Markdown or JSON"
+          >
+            <Plus />
+          </C.AddAttachment>
+          {busy ? (
+            <C.Cancel
+              className="send"
+              aria-label="Stop generating"
+              title="Stop generating"
+            >
+              <Square size={14} fill="currentColor" />
+            </C.Cancel>
+          ) : (
+            <C.Send className="send" aria-label="Send message">
+              <ArrowUp size={21} />
+            </C.Send>
+          )}
+        </div>
+      </C.AttachmentDropzone>
+    </C.Root>
+  );
+}
+function Review({
+  waiting,
+  send,
+}: {
+  waiting: Row["waiting"];
+  send: (answers: Record<string, unknown>) => void;
+}) {
+  const [error, set] = useState("");
+  function respond(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    try {
+      send(
+        Object.fromEntries(
+          waiting.map(({ id, value }) => {
+            const val = data.get(id) as string;
+            const q = Object(value);
+            return [
+              id,
+              q.format === "json" || Array.isArray(q.choices)
+                ? JSON.parse(val)
+                : val,
+            ];
+          }),
+        ),
+      );
+    } catch {
+      set("Enter valid JSON before continuing.");
+    }
+  }
+  return (
+    <form onSubmit={respond} className="review">
+      {waiting.map(({ id, value }) => {
+        const q = Object(value);
+        return (
+          <label key={id}>
+            {q.question ?? JSON.stringify(value)}
+            {q.details && <pre>{JSON.stringify(q.details)}</pre>}
+            {Array.isArray(q.choices) ? (
+              <select name={id}>
+                {q.choices.map((v: unknown, i: number) => (
+                  <option key={i} value={JSON.stringify(v)}>
+                    {String(v)}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <textarea
+                name={id}
+                required
+                placeholder={JSON.stringify(q.example)}
+              />
+            )}
+          </label>
+        );
+      })}
+      {error}
+      <Button>Submit response</Button>
+    </form>
+  );
+}
+function Room({
+  config,
+  id,
+  onChange,
+  refresh,
+  fail,
+}: {
+  config: Config;
+  id: string;
+  onChange: (id: string) => void;
+  refresh: () => void;
+  fail: (s: string) => void;
+}) {
+  const [row, set] = useState<Row>();
+  const [sending, lock] = useState(false);
+  const mounted = useRef(true);
+  const busy = row?.status === "running";
+  async function load() {
+    try {
+      const data = await api<Row>(chatPath(id));
+      if (mounted.current) set(data);
+    } catch (e) {
+      fail(String(e));
+    }
+  }
+  useEffect(() => {
+    mounted.current = true;
+    if (id) void load();
+    return () => {
+      mounted.current = false;
+    };
+  }, [id]);
+  useEffect(() => {
+    if (!busy || !row) return;
+    const ac = new AbortController();
+    void subscribe(
+      id,
+      row.execution,
+      ac.signal,
+      (text) => set((r) => r && { ...r, partial: text }),
+      () => {
+        void load();
+        refresh();
+      },
+      fail,
+    );
+    return () => ac.abort();
+  }, [busy, row?.execution, id]);
+  async function run(data: object) {
+    if (sending || busy) return;
+    lock(true);
+    fail("");
+    try {
+      const target = id || (await api<{ id: string }>("chats", "POST")).id;
+      await api("run", "POST", {
+        id: target,
+        execution: row?.execution || "",
+        ...data,
+      });
+      if (!mounted.current) return;
+      if (!id) onChange(target);
+      else await load();
+      refresh();
+    } catch (e) {
+      fail(String(e));
+    } finally {
+      lock(false);
+    }
+  }
+  const messages = useMemo(() => {
+    const items: ThreadMessageLike[] = (row?.history || []).map(
+      ([role, content], i) => ({ role, content, id: id + "-" + i }),
+    );
+    if (busy && row?.draft)
+      items.push({ role: "user", content: row.draft, id: "draft" });
+    if (row?.partial && row.history.at(-1)?.[1] !== row.partial)
+      items.push({ role: "assistant", content: row.partial, id: "stream" });
+    return items;
+  }, [row, id, busy]);
+  const runtime = useExternalStoreRuntime<ThreadMessageLike>({
+    messages,
+    convertMessage: (m) => m,
+    isRunning: busy,
+    isDisabled: sending || !!(id && !row),
+    adapters: { attachments },
+    onNew: async (m) => {
+      const prompt = [
+        ...m.content,
+        ...(m.attachments || []).flatMap((a) => a.content),
+      ]
+        .map((p) => (p.type === "text" ? p.text : ""))
+        .join("\n\n");
+      if (prompt.length > config.maxChars) {
+        fail(
+          "Message and attachments must fit within " +
+            config.maxChars +
+            " characters.",
+        );
+        return;
+      }
+      await run({ prompt });
+    },
+    onCancel: async () => {
+      try {
+        await api("stop", "POST", { id, execution: row?.execution });
+      } catch (e) {
+        fail(String(e));
+      }
+    },
+  });
+  const tools = row?.events.filter((e) =>
+    ["agent", "tool", "progress"].includes(e.type),
+  );
+  return (
+    <AssistantRuntimeProvider runtime={runtime}>
+      <T.Root className="room">
+        {!id ? (
+          <section className="welcome">
+            <h1>{config.title}</h1>
+            <p>{config.description || "What can I help with?"}</p>
+            <Composer config={config} busy={false} />
+            <div className="ideas">
+              {config.suggestions.map((s, i) => {
+                const Icon = [Lightbulb, PenLine, CodeXml, Compass][i];
+                return (
+                  <Button
+                    key={i}
+                    variant="outline"
+                    onClick={() => run({ prompt: s })}
+                  >
+                    <Icon />
+                    {s}
+                  </Button>
+                );
+              })}
+            </div>
+          </section>
+        ) : (
+          <>
+            <T.Viewport className="scroll">
+              <div className="column">
+                {!row && <p className="muted">Loading conversation…</p>}
+                <T.Messages
+                  components={{ UserMessage: User, AssistantMessage: Reply }}
+                />
+                {busy && !row?.partial && (
+                  <span className="thinking">Thinking…</span>
+                )}
+                {!!tools?.length && (
+                  <details>
+                    <summary>Activity · {tools.length}</summary>
+                    {tools.map((e, i) => (
+                      <div key={i}>
+                        {e.label} · {e.status}
+                        {e.details?.map((d, j) => (
+                          <pre key={j}>{d}</pre>
+                        ))}
+                      </div>
+                    ))}
+                  </details>
+                )}
+                {row && !busy && (
+                  <>
+                    {row.status === "failed" && (
+                      <div role="alert">
+                        The reply couldn’t finish. {row.hint}
+                        {row.error && <pre>{row.error}</pre>}
+                      </div>
+                    )}
+                    {row.status === "cancelled" && (
+                      <p className="muted">Response stopped</p>
+                    )}
+                    {row.status === "interrupted" && (
+                      <p>Server stopped before the reply finished.</p>
+                    )}
+                    {row.limited && (
+                      <p>
+                        The model reached its output limit.{" "}
+                        {row.canContinue && (
+                          <Button
+                            onClick={() =>
+                              run({
+                                prompt:
+                                  "Continue from exactly where you stopped, without repeating the previous answer.",
+                              })
+                            }
+                          >
+                            Continue response
+                          </Button>
+                        )}
+                      </p>
+                    )}
+                    {row.regenerate && row.status === "completed" && (
+                      <Button
+                        variant="ghost"
+                        onClick={() => run({ regenerate: true })}
+                      >
+                        <RotateCcw />
+                        Regenerate
+                      </Button>
+                    )}
+                    {row.waiting.length ? (
+                      <Review
+                        waiting={row.waiting}
+                        send={(answers) => run({ answers })}
+                      />
+                    ) : (
+                      row.pending && (
+                        <Button onClick={() => run({})}>
+                          Resume saved step
+                        </Button>
+                      )
+                    )}
+                  </>
+                )}
+              </div>
+            </T.Viewport>
+            <footer className="column">
+              <T.ScrollToBottom className="jump" aria-label="Latest message">
+                <ArrowDown />
+              </T.ScrollToBottom>
+              {!row?.pending && <Composer config={config} busy={busy} />}
+            </footer>
+          </>
+        )}
+      </T.Root>
+    </AssistantRuntimeProvider>
+  );
+}
+function App() {
+  const [config, configure] = useState<Config>();
+  const [id, select] = useState("");
+  const [list, update] = useState<Chat[]>([]);
+  const [query, search] = useState("");
+  const [menu, show] = useState("");
+  const [error, fail] = useState("");
+  const [open, toggle] = useState(innerWidth > 800);
+  const mobile = () => innerWidth <= 800;
+  useEffect(() => {
+    const media = matchMedia("(max-width:800px)");
+    const resize = () => toggle(!media.matches);
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
+  function choose(next: string) {
+    sessionStorage.setItem("lastChat", next);
+    select(next);
+    fail("");
+    show("");
+    if (mobile()) toggle(false);
+  }
+  async function refresh(sync = false, initial = false) {
+    try {
+      const rows = await api<Chat[]>("chats?refresh=" + sync);
+      update(rows);
+      if (initial && rows.length)
+        select(
+          rows.find((r) => r.id === sessionStorage.getItem("lastChat"))?.id ||
+            rows[0].id,
+        );
+    } catch (e) {
+      fail(String(e));
+    }
+  }
+  useEffect(() => {
+    api<Config>("config")
+      .then((c) => {
+        configure(c);
+        document.title = c.title;
+        document.documentElement.style.setProperty("--accent", c.accent);
+        void refresh(true, true);
+      })
+      .catch((e) => fail(String(e)));
+    const shortcuts = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        toggle(true);
+        requestAnimationFrame(() =>
+          document.querySelector<HTMLInputElement>("#search")?.focus(),
+        );
+      }
+      if (e.key === "Escape") {
+        show("");
+        if (mobile()) toggle(false);
+      }
+    };
+    window.addEventListener("keydown", shortcuts);
+    return () => window.removeEventListener("keydown", shortcuts);
+  }, []);
+  async function change(r: Chat, patch?: object) {
+    try {
+      if (!patch && !confirm("Remove this conversation from the sidebar?"))
+        return;
+      await api(chatPath(r.id), patch ? "PATCH" : "DELETE", patch);
+      if (!patch && id === r.id) choose("");
+      show("");
+      void refresh();
+    } catch (e) {
+      fail(String(e));
+    }
+  }
+  const rows = list
+    .filter((r) => r.title.toLowerCase().includes(query.toLowerCase()))
+    .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
+  return (
+    <div className="shell">
+      {config?.threads && open && (
+        <>
+          <div className="veil" onClick={() => toggle(false)} />
+          <aside>
+            <div className="brand">
+              <img src="/logo.png" alt="" />
+              Arvadio
+              <button
+                className="tool ml-auto"
+                onClick={() => toggle(false)}
+                aria-label="Close sidebar"
+              >
+                <PanelLeft />
+              </button>
+            </div>
+            <Button
+              variant="ghost"
+              className="new"
+              onClick={() => {
+                search("");
+                choose("");
+              }}
+            >
+              <SquarePen />
+              New chat
+            </Button>
+            <label className="search">
+              <Search />
+              <input
+                id="search"
+                placeholder="Search chats"
+                value={query}
+                onChange={(e) => search(e.target.value)}
+              />
+              <kbd>{navigator.platform.includes("Mac") ? "⌘ K" : "Ctrl K"}</kbd>
+            </label>
+            <div className="recent">
+              Conversations
+              {config.personal && (
+                <button
+                  className="tool"
+                  title="Refresh history"
+                  onClick={() => refresh(true)}
+                >
+                  <RefreshCw />
+                </button>
+              )}
+            </div>
+            <nav>
+              {rows.length === 0 && (
+                <div className="empty">
+                  {query ? "No matches" : "Your chats will appear here."}
+                </div>
+              )}
+              {rows.map((r) => (
+                <div
+                  key={r.id}
+                  className={"item " + (id === r.id ? "active" : "")}
+                >
+                  <button className="truncate" onClick={() => choose(r.id)}>
+                    {r.pinned && <Pin size={13} />}
+                    {r.status === "running" ? "• " : ""}
+                    {r.title}
+                  </button>
+                  <button
+                    className="tool"
+                    aria-label={"Options for " + r.title}
+                    onClick={() => show(menu === r.id ? "" : r.id)}
+                  >
+                    <Ellipsis />
+                  </button>
+                  {menu === r.id && (
+                    <div className="menu">
+                      <button onClick={() => change(r, { pinned: !r.pinned })}>
+                        <Pin />
+                        {r.pinned ? "Unpin" : "Pin"}
+                      </button>
+                      <button
+                        onClick={() => {
+                          const title = prompt(
+                            "Conversation title",
+                            r.title,
+                          )?.trim();
+                          if (title) void change(r, { title });
+                        }}
+                      >
+                        <Pencil />
+                        Rename
+                      </button>
+                      <button onClick={() => change(r)}>
+                        <Trash2 />
+                        Delete
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </nav>
+            <div className="source">
+              <span />
+              {config.temporary
+                ? "In memory · Until restart"
+                : config.personal
+                  ? "Local history"
+                  : "Saved conversations"}
+            </div>
+          </aside>
+        </>
+      )}
+      <main>
+        <header>
+          {config?.threads && !open && (
+            <button
+              className="tool"
+              aria-label="Open sidebar"
+              onClick={() => toggle(true)}
+            >
+              <PanelLeft />
+            </button>
+          )}
+          {id && <h1>{config?.title}</h1>}
+          <button
+            className="tool ml-auto"
+            title="New conversation"
+            onClick={() => choose("")}
+          >
+            <SquarePen />
+          </button>
+        </header>
+        {error && (
+          <div role="alert">
+            {error}
+            <button onClick={() => fail("")}>
+              <X />
+            </button>
+          </div>
+        )}
+        {config && (
+          <Room
+            key={id}
+            id={id}
+            config={config}
+            onChange={choose}
+            refresh={refresh}
+            fail={fail}
+          />
+        )}
+      </main>
+    </div>
+  );
+}
+createRoot(document.getElementById("root")!).render(<App />);

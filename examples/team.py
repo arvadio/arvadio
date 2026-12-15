@@ -1,8 +1,7 @@
-import streamlit as st
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import START, MessagesState, StateGraph
 
-import claris
+import arvadio
 
 
 class Draft(MessagesState):
@@ -10,7 +9,6 @@ class Draft(MessagesState):
     words: int
 
 
-@st.cache_resource
 def build():
     graph = StateGraph(Draft)
     graph.add_node("supervisor", lambda s: {})
@@ -30,7 +28,7 @@ def build():
 
 
 if __name__ == "__main__":
-    claris.serve(
+    arvadio.serve(
         agent=build(),
         agent_names={
             "supervisor": "Supervisor",

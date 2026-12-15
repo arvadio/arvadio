@@ -5,11 +5,10 @@ from concurrent.futures import Future
 from pathlib import Path
 from threading import Thread
 
-import streamlit as st
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph import START, MessagesState, StateGraph
 
-import claris
+import arvadio
 
 
 async def respond(state):
@@ -51,17 +50,16 @@ class Service:
         self.thread.join(timeout=10)
 
 
-@st.cache_resource(on_release=Service.close)
 def build():
-    Path(".claris").mkdir(exist_ok=True)
-    return Service(".claris/async.db")
+    Path(".arvadio").mkdir(exist_ok=True)
+    return Service(".arvadio/async.db")
 
 
 if __name__ == "__main__":
     service = build()
-    claris.serve(
+    arvadio.serve(
         agent=service.graph,
         async_loop=service.loop,
-        storage=".claris/async-index.db",
+        storage=".arvadio/async-index.db",
         allow_regenerate=True,
     )

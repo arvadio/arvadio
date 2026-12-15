@@ -1,0 +1,18 @@
+---
+title: Troubleshooting
+---
+## The response stops halfway
+
+Reload the conversation. The server continues running after a dropped connection. The browser reconnects and fetches the final saved transcript. If the provider reports a token limit, increase the output budget in your model configuration or use **Continue response** on a saved graph. This sends another model request and may incur charges. The square stop control requests cooperative cancellation. A blocking tool can take time to return.
+
+## The sidebar is empty
+
+Check the absolute database path and the graph's active saver. With SQLite you can print `conn.execute("PRAGMA database_list").fetchall()` locally to verify the file. Select personal history only for a dedicated private database. Use the refresh control next to Conversations. If the graph uses a custom state shape, supply a history mapper.
+
+## The database is locked
+
+Close other database editors and finish open transactions. Use the same connection as the graph and enable cross-thread access for SQLite. Keep a backup before making schema changes.
+
+## A service rejected the request
+
+Check provider credentials on the server, model availability and request quota. Keep keys out of browser messages and bug reports. Enable debug only in a private development environment.

@@ -1,6 +1,6 @@
 from langchain_core.runnables import RunnableLambda
 
-import claris
+import arvadio
 
 
 def build():
@@ -8,4 +8,4 @@ def build():
 
 
 if __name__ == "__main__":
-    claris.serve(agent=build())
+    arvadio.serve(agent=build())

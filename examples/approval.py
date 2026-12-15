@@ -1,12 +1,10 @@
-import streamlit as st
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import START, MessagesState, StateGraph
 from langgraph.types import interrupt
 
-import claris
+import arvadio
 
 
-@st.cache_resource
 def build():
     def review(state):
         choice = interrupt(
@@ -36,4 +34,4 @@ def build():
 
 
 if __name__ == "__main__":
-    claris.serve(agent=build(), description="Enter a draft for review.")
+    arvadio.serve(agent=build(), description="Enter a draft for review.")

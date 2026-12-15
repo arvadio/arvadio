@@ -9,10 +9,10 @@ def test_process_restart(tmp_path):
     env = dict(os.environ, PYTHONPATH=str(source))
     prefix = """
 from examples.recovery import build
-from claris.engine import Manager
+from arvadio.engine import Manager
 from pathlib import Path
 import os,time
-m=Manager(build(),'.claris/index.db')
+m=Manager(build(),'.arvadio/index.db')
 """
     crash = (
         prefix

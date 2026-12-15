@@ -8,6 +8,12 @@ dist/
 *.egg-info/
 .coverage
 htmlcov/
-.claris/
+.arvadio/
 site/
 .ruff_cache/
+
+node_modules/
+.astro/
+.env
+*.db
+*.sqlite

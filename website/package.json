@@ -1,0 +1,18 @@
+{
+  "name": "arvadio-website",
+  "version": "0.5.0",
+  "description": "",
+  "scripts": {
+    "build": "astro build",
+    "dev": "astro dev"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.3",
+    "astro": "^7.5.2",
+    "sharp": "^0.35.6"
+  },
+  "private": true
+}

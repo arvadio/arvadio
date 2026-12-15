@@ -1,77 +1,63 @@
-# Claris
+![Arvadio — The freedom to build.](https://raw.githubusercontent.com/arvadio/arvadio/main/website/public/banner.svg)
 
-*The application framework for AI workflows.*
+# Arvadio
 
-Claris turns your existing LangChain and LangGraph application into an interactive AI app without making you build the chat UI yourself. Start with one `claris.serve()` call and get streaming, conversations, agent activity, and human-in-the-loop support.
+Give a LangGraph graph, LangChain runnable or Python function a streaming chat interface. A FastAPI server runs your agent and serves the compiled React client. End users only need Python.
 
-Your graph already knows how to run a workflow. Claris gives people a place to follow it, answer questions and return to unfinished work. It runs in Streamlit and reads conversation history from your existing graph checkpointer.
+[Documentation](https://arvadio.github.io/arvadio/) · [Database guide](https://arvadio.github.io/arvadio/chat-history/) · [API](https://arvadio.github.io/arvadio/reference/)
 
-![Claris chat interface](docs/assets/welcome.png)
+## Install
 
-See [connect your database](docs/sqlite.md) to discover personal history or [save server defaults](docs/cli.md) to configure LAN access.
-
-## Add Claris to your project
-
-Install the current GitHub version in your application's environment.
+Use Python 3.11–3.14. Install the GitHub version before the first PyPI release.
 
 ```bash
-python -m pip install "claris[sqlite] @ git+https://github.com/adityassarode/claris.git@main"
+uv add "arvadio[sqlite] @ git+https://github.com/arvadio/arvadio.git@main"
 ```
 
-If main.py exports your compiled graph, save this as ui.py.
+## Continue an existing chatbot
+
+If your existing `main.py` exports a compiled graph with a checkpointer, create `app.py` alongside it.
 
 ```python
+import arvadio
 from main import app
-import claris
 
-claris.serve(agent=app, title="My Chatbot")
+arvadio.serve(
+    agent=app,
+    title="My Chatbot",
+    description="How can I help you today?",
+    history="local",
+)
 ```
-
-Run `claris run ui.py`. The original saver handles each turn. Add `db="auto"` to discover existing conversations only on a private local database. For a shared database keep the owner-scoped default. Read the [complete Groq guide](https://adityassarode.github.io/claris/groq/).
-
-For a LangChain runnable, use a string input and return text or a chat message.
-
-```python
-from langchain_core.runnables import RunnableLambda
-import claris
-
-claris.serve(agent=RunnableLambda(lambda text: text.upper()))
-```
-
-## Follow a run
-
-- Run `claris run examples/tools.py` and enter a paragraph. Expand the timeline to see the editor, word-count tool and custom progress.
-- Run `claris run examples/team.py` to see the supervisor dispatch two parallel checks.
-- Run `claris run examples/approval.py`, enter a draft and choose Approve. Submit `{"edition": 2}` in JSON mode. Reject ends the review immediately.
-- Run `claris run examples/recovery.py` to try SQLite checkpoints. Stop the server during the finish node, restart it and refresh the same browser. Continue pending work only when replaying the node is safe.
-
-In-memory checkpoints disappear on restart. A stream fragment cannot resume execution. A pending node may repeat external effects. Use durable storage and idempotency keys for production.
-
-## CLI and documentation
-
-`claris` prints help, `claris --version` prints the release and `claris docs` opens the documentation. Run `mkdocs serve` for a local searchable copy. See the [guides](docs/index.md), [configuration](docs/configuration.md), [examples](examples/) and [migration notes](CHANGELOG.md).
-
-## Development
-
-Run `python -m pytest`, `ruff check src tests examples`, `mkdocs build --strict` and `python -m build`. Read [Contributing](CONTRIBUTING.md) before changing the execution protocol.
-
-## License and author
-
-No license has been selected. Created by [Aditya Sarode](https://adityasarode.com) · hello@adityasarode.com · [GitHub](https://github.com/adityassarode/claris)
-
-## Test the 0.4 update from a ZIP
-
-Extract the archive and open a terminal in the folder containing pyproject.toml. Use Python 3.12 for the tested configuration.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -e ".[dev]"
-claris --version
-python -m pytest
-claris run examples/minimal.py --port 3000
+uv run arvadio run app.py
 ```
 
-In Windows PowerShell use `.venv\Scripts\Activate.ps1` for activation. The package, command and import name are all `claris`. Until 0.4 is released, installing by name from PyPI can give you the earlier version.
+Run from the original database directory. Personal mode lists your existing threads and continues each conversation under its original ID. You can pass `db=conn` instead of `history="local"` to check that the graph uses the connection you expect.
 
-For a larger workflow, try `claris run examples/async_sqlite.py`. Send two turns, regenerate the last reply, restart the server and refresh. Try `claris run examples/custom_state.py` to map application-specific fields into the chat. Read [deployment limits](docs/deployment.md) before running multiple workers.
+**Only use personal mode with a private, single-user database.** Every browser accessing this local server can read its conversations. Never forward it through a tunnel. Omit both options for browser-specific sidebars. Add authentication and authorization before exposing an app publicly.
+
+## Try it without a model key
+
+```python
+import arvadio
+
+def reply(prompt: str):
+    yield "## Your message\n\n"
+    yield prompt
+
+arvadio.serve(agent=reply, title="Echo", suggestions=["Try a reply"])
+```
+
+![A running Arvadio workspace](https://raw.githubusercontent.com/arvadio/arvadio/main/website/public/workspace.png)
+
+## What ships
+
+- A dark, responsive React interface with assistant-ui, Tailwind and shadcn/ui. Search titles, pin conversations, attach text files and copy Markdown.
+- Server-sent events, reconnection to running tasks, cooperative cancellation and a final read from saved graph state.
+- LangGraph interrupts, including approvals and JSON responses. Replay is opt-in.
+- Temporary memory, SQLite and compatible synchronous or asynchronous LangGraph savers. Custom catalogs can supply thread IDs.
+- A ready-to-install Python wheel with the Vite build inside it.
+
+See [contributing](CONTRIBUTING.md) to build the frontend, run tests and prepare a PyPI release.
