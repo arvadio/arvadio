@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://adityassarode.github.io/claris/sqlite/">
       
       
-        <link rel="prev" href="../quickstart/">
+        <link rel="prev" href="../groq/">
       
       
         <link rel="next" href="../concepts/">
@@ -27,7 +27,7 @@
     
     
       
-        <title>Restore existing SQLite conversations - Claris</title>
+        <title>Connect a database - Claris</title>
       
     
     
@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#restore-existing-sqlite-conversations" class="md-skip">
+        <a href="#connect-a-database" class="md-skip">
           Skip to content
         </a>
       
@@ -110,7 +110,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Restore existing SQLite conversations
+              Connect a database
             
           </span>
         </div>
@@ -344,7 +344,7 @@
   <span class="md-ellipsis">
     
   
-    Installation
+    Install Claris
   
 
     
@@ -372,7 +372,35 @@
   <span class="md-ellipsis">
     
   
-    Quickstart
+    Connect your application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../groq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Groq chatbot with SQLite
   
 
     
@@ -409,7 +437,7 @@
   <span class="md-ellipsis">
     
   
-    Restore existing SQLite conversations
+    Connect a database
   
 
     
@@ -427,7 +455,7 @@
   <span class="md-ellipsis">
     
   
-    Restore existing SQLite conversations
+    Connect a database
   
 
     
@@ -453,10 +481,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#import-your-personal-database" class="md-nav__link">
+  <a href="#choose-who-can-see-earlier-conversations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Import your personal database
+        Choose who can see earlier conversations
       
     </span>
   </a>
@@ -464,10 +492,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#storage-and-access" class="md-nav__link">
+  <a href="#personal-history" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Storage and access
+        Personal history
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-discovery-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How discovery works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-sidebar-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the sidebar lives
       
     </span>
   </a>
@@ -612,7 +662,7 @@
   <span class="md-ellipsis">
     
   
-    LangChain integration
+    Serve a LangChain runnable
   
 
     
@@ -640,7 +690,7 @@
   <span class="md-ellipsis">
     
   
-    Human-in-the-loop
+    Ask for human approval
   
 
     
@@ -668,7 +718,7 @@
   <span class="md-ellipsis">
     
   
-    Agent and tool activity
+    Show tool and agent activity
   
 
     
@@ -696,7 +746,7 @@
   <span class="md-ellipsis">
     
   
-    Recovery and reliability
+    Resume interrupted work
   
 
     
@@ -811,7 +861,7 @@
   <span class="md-ellipsis">
     
   
-    CLI
+    Run and configure the server
   
 
     
@@ -996,34 +1046,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Design decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1058,10 +1080,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#import-your-personal-database" class="md-nav__link">
+  <a href="#choose-who-can-see-earlier-conversations" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Import your personal database
+        Choose who can see earlier conversations
       
     </span>
   </a>
@@ -1069,10 +1091,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#storage-and-access" class="md-nav__link">
+  <a href="#personal-history" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Storage and access
+        Personal history
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-discovery-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How discovery works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-sidebar-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the sidebar lives
       
     </span>
   </a>
@@ -1099,22 +1143,86 @@
   
 
 
-<h1 id="restore-existing-sqlite-conversations">Restore existing SQLite conversations</h1>
-<p>Your compiled graph already has a checkpointer. Claris supplies the selected thread ID and calls the graph’s state and streaming methods. The separate sidebar index starts empty because an existing SQLite thread ID carries no browser ownership information.</p>
-<h2 id="import-your-personal-database">Import your personal database</h2>
-<p>Use this only on a trusted single-user machine with a database containing only your conversations. Back up the database first. Keep the original working directory if your database filename is relative.</p>
-<ol>
-<li>In main.py use a synchronous LangGraph SqliteSaver with a SQLite connection opened with <code>check_same_thread=False</code>. Keep the existing database path. Export the compiled graph as app.</li>
-<li>In ui.py import app from main and call <code>claris.serve(agent=app, title="My Chatbot", stream_nodes=["chat"])</code>. Substitute your actual node name or omit stream_nodes to receive every public model stream.</li>
-<li>Run the following once from the project folder.</li>
-</ol>
-<div class="highlight"><pre><span></span><code>claris<span class="w"> </span>run<span class="w"> </span>ui.py<span class="w"> </span>--import-sqlite
+<h1 id="connect-a-database">Connect a database</h1>
+<p>Claris reads the saver attached to your compiled graph. The graph decides where to persist messages. You never need to give Claris a second database URL.</p>
+<h2 id="choose-who-can-see-earlier-conversations">Choose who can see earlier conversations</h2>
+<table>
+<thead>
+<tr>
+<th>Use case</th>
+<th>Configuration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Shared app or new project</td>
+<td><code>claris.serve(agent=app)</code></td>
+</tr>
+<tr>
+<td>Private app with existing conversations</td>
+<td><code>claris.serve(agent=app, db="auto")</code></td>
+</tr>
+<tr>
+<td>Private app with an exported saver</td>
+<td><code>claris.serve(agent=app, db=checkpoint)</code></td>
+</tr>
+<tr>
+<td>Private app with an exported SQLite connection</td>
+<td><code>claris.serve(agent=app, db=conn)</code></td>
+</tr>
+</tbody>
+</table>
+<p>In all cases start with <code>claris run ui.py</code>. When you omit db, Claris still passes the selected thread ID to the original saver. Only conversations indexed for the current owner appear. This is the default for shared databases.</p>
+<h2 id="personal-history">Personal history</h2>
+<p>Use this mode only when <strong>every thread in the saver belongs to you</strong>. A database thread ID carries no proof of ownership. Use a private local launch without a reverse proxy or tunnel.</p>
+<div class="highlight"><span class="filename">ui.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">main</span><span class="w"> </span><span class="kn">import</span> <span class="n">app</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">claris</span>
+
+<span class="n">claris</span><span class="o">.</span><span class="n">serve</span><span class="p">(</span><span class="n">agent</span><span class="o">=</span><span class="n">app</span><span class="p">,</span> <span class="n">db</span><span class="o">=</span><span class="s2">"auto"</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"My Chatbot"</span><span class="p">)</span>
 </code></pre></div>
-<p>The first browser to open the private server receives the imported index. Check the newest conversation and send another message. Claris continues on the original thread. The importer reads root checkpoint IDs and derives titles from the first human message. It leaves the original checkpoints intact. If there are no conversations, confirm that main.py opens the intended database.</p>
-<p>For subsequent launches use <code>claris run ui.py</code>. Keep the same browser profile, host, port and index location. Import runs once per index. Deleting a conversation removes its sidebar entry and leaves the checkpoint data in place.</p>
-<h2 id="storage-and-access">Storage and access</h2>
-<p>The default index is a SQLite file under .claris. Set storage to a separate persistent index path if you intend to move the application. Never point storage at your model's checkpoint file. The import flag refuses LAN launches and shared indexes. Do not use it behind a proxy, on a public server or for databases with other users' data.</p>
-<p>The node filter applies to live tokens. Use history_mapper to control the final transcript if the graph saves internal messages. See <a href="../langgraph/">graph integration</a>.</p>
+<p>The first local browser claims the personal index. A new browser session scans for additional threads. Refresh after another program adds conversations. The sidebar preserves your titles, pins and deletions. Use the original browser profile, host and port to keep access.</p>
+<p>For the same result with explicit binding, pass the exact object exported from main.py. Claris checks its identity against the attached saver or its connection. A filename, a URL or an unrelated connection will raise ValueError. Configure a different database in your graph and give it a separate index.</p>
+<p><img alt="An existing SQLite conversation continued in Claris" src="../assets/chat.png" /></p>
+<h2 id="how-discovery-works">How discovery works</h2>
+<table>
+<thead>
+<tr>
+<th>Backend</th>
+<th>Discovery path</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Synchronous LangGraph SQLite saver</td>
+<td>Queries root thread IDs in the existing connection and loads state through the graph</td>
+</tr>
+<tr>
+<td>Other synchronous savers</td>
+<td>Uses the public list(None) protocol, deduplicates root IDs and calls get_state</td>
+</tr>
+<tr>
+<td>Asynchronous savers</td>
+<td>Uses alist(None) and aget_state on the running async_loop you supply</td>
+</tr>
+<tr>
+<td>Saver without global listing</td>
+<td>Omit db. New Claris chats still use that saver</td>
+</tr>
+<tr>
+<td>InMemorySaver</td>
+<td>Discovery lasts for the process lifetime</td>
+</tr>
+</tbody>
+</table>
+<p>A generic listing can traverse many checkpoints. Use the default owner-scoped mode on large or multi-tenant databases. Database products and custom savers vary in listing support. Test your actual backend before rolling out.</p>
+<h2 id="where-the-sidebar-lives">Where the sidebar lives</h2>
+<p>The graph owns message history. A small SQLite index under .claris tracks owner, title and execution metadata. Use a stable, separate index file when moving your project.</p>
+<div class="highlight"><span class="filename">ui.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">claris</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">main</span><span class="w"> </span><span class="kn">import</span> <span class="n">app</span>
+
+<span class="n">claris</span><span class="o">.</span><span class="n">serve</span><span class="p">(</span><span class="n">agent</span><span class="o">=</span><span class="n">app</span><span class="p">,</span> <span class="n">storage</span><span class="o">=</span><span class="s2">".claris/support-index.db"</span><span class="p">)</span>
+</code></pre></div>
+<p>Keep the index and graph database together in your backup policy. Never commit them. The legacy --import-sqlite command remains available for older launch scripts.</p>
 
 
 
@@ -1150,7 +1258,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../quickstart/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Quickstart">
+          <a href="../groq/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Build a Groq chatbot with SQLite">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1160,7 +1268,7 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                Quickstart
+                Build a Groq chatbot with SQLite
               </div>
             </div>
           </a>

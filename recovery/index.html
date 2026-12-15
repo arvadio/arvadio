@@ -27,7 +27,7 @@
     
     
       
-        <title>Recovery and reliability - Claris</title>
+        <title>Resume interrupted work - Claris</title>
       
     
     
@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#recovery-and-reliability" class="md-skip">
+        <a href="#resume-interrupted-work" class="md-skip">
           Skip to content
         </a>
       
@@ -110,7 +110,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Recovery and reliability
+              Resume interrupted work
             
           </span>
         </div>
@@ -342,7 +342,7 @@
   <span class="md-ellipsis">
     
   
-    Installation
+    Install Claris
   
 
     
@@ -370,7 +370,35 @@
   <span class="md-ellipsis">
     
   
-    Quickstart
+    Connect your application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../groq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Groq chatbot with SQLite
   
 
     
@@ -398,7 +426,7 @@
   <span class="md-ellipsis">
     
   
-    Restore existing SQLite conversations
+    Connect a database
   
 
     
@@ -543,7 +571,7 @@
   <span class="md-ellipsis">
     
   
-    LangChain integration
+    Serve a LangChain runnable
   
 
     
@@ -571,7 +599,7 @@
   <span class="md-ellipsis">
     
   
-    Human-in-the-loop
+    Ask for human approval
   
 
     
@@ -599,7 +627,7 @@
   <span class="md-ellipsis">
     
   
-    Agent and tool activity
+    Show tool and agent activity
   
 
     
@@ -629,6 +657,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Resume interrupted work
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -636,7 +682,7 @@
   <span class="md-ellipsis">
     
   
-    Recovery and reliability
+    Resume interrupted work
   
 
     
@@ -645,6 +691,47 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#design-a-retry-safe-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design a retry-safe workflow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verify-recovery-before-deployment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify recovery before deployment
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -752,7 +839,7 @@
   <span class="md-ellipsis">
     
   
-    CLI
+    Run and configure the server
   
 
     
@@ -937,34 +1024,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Design decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -992,6 +1051,36 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#design-a-retry-safe-workflow" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Design a retry-safe workflow
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verify-recovery-before-deployment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify recovery before deployment
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -1010,11 +1099,49 @@
   
 
 
-<h1 id="recovery-and-reliability">Recovery and reliability</h1>
-<p>Refresh in the same browser to reconnect to a running job. A background worker continues while the process is alive. The latest execution stores its timeline and incomplete text. A new attempt replaces them. Stopping requests cooperative cancellation. A blocking call may still finish.</p>
-<p>Try examples/recovery.py. Restart the process while the finish node runs. Return to the same chat. If the checkpoint has pending tasks, Continue or Resume task runs the graph with None. A waiting question needs your specific answer instead. If no pending work exists there is no retry button. Inspect the transcript before deciding whether to send another message.</p>
-<p>Checkpoints generally cover super-steps. Partial text cannot restart a function mid-token. Break large operations into nodes and use stable idempotency keys for external writes. Failed nodes may repeat work. No exactly-once guarantee applies.</p>
-<p>Both the index and checkpoint database must survive a crash. An in-memory saver cannot recover across process restarts. Preserve the browser identity and use the same file paths.</p>
+<h1 id="resume-interrupted-work">Resume interrupted work</h1>
+<p>When a user returns, Claris looks up their conversation and checks the original graph state. It never resubmits the last question just because a page reloaded.</p>
+<table>
+<thead>
+<tr>
+<th>What happened</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Browser refresh during a run</td>
+<td>Return in the same browser. The live worker continues, and the UI reads its partial text.</td>
+</tr>
+<tr>
+<td>Waiting for a decision</td>
+<td>Answer the displayed questions. A new prompt cannot resume an interrupt.</td>
+</tr>
+<tr>
+<td>A node failed after a checkpoint</td>
+<td>Inspect the activity and confirm replay is safe. Resume task continues pending work on the same thread.</td>
+</tr>
+<tr>
+<td>Server restart during a node</td>
+<td>Restore the index and saver, reopen the conversation and choose Continue when work is pending.</td>
+</tr>
+<tr>
+<td>No pending checkpoint</td>
+<td>Review saved messages before deciding whether to send a new request.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="design-a-retry-safe-workflow">Design a retry-safe workflow</h2>
+<p>Split a long job into meaningful nodes. For a billing agent, separate fetching an invoice, checking authorization and issuing the credit. Give the last operation a stable idempotency key accepted by the billing service. A crash after the credit but before the next checkpoint can otherwise repeat that action.</p>
+<p>Claris coalesces partial display writes. Some trailing tokens can be lost after a crash. Checkpoints usually cover graph super-steps. Recovery cannot restart at a specific line of Python or a specific token. Cancellation is cooperative and a blocking external call might still finish.</p>
+<h2 id="verify-recovery-before-deployment">Verify recovery before deployment</h2>
+<ol>
+<li>Use a disposable record and durable storage for both graph and sidebar.</li>
+<li>Stop the server after a completed node and before the next one finishes.</li>
+<li>Restart with the same paths, browser origin and authenticated identity.</li>
+<li>Open the previous thread. Confirm pending work is offered once and the completed step has not been repeated.</li>
+</ol>
+<p>An in-memory saver cannot pass this restart test. See <a href="../sqlite/">storage choices</a>.</p>
 
 
 
@@ -1050,7 +1177,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../activity/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Agent and tool activity">
+          <a href="../activity/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Show tool and agent activity">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1060,7 +1187,7 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                Agent and tool activity
+                Show tool and agent activity
               </div>
             </div>
           </a>

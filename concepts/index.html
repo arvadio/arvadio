@@ -344,7 +344,7 @@
   <span class="md-ellipsis">
     
   
-    Installation
+    Install Claris
   
 
     
@@ -372,7 +372,35 @@
   <span class="md-ellipsis">
     
   
-    Quickstart
+    Connect your application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../groq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Groq chatbot with SQLite
   
 
     
@@ -400,7 +428,7 @@
   <span class="md-ellipsis">
     
   
-    Restore existing SQLite conversations
+    Connect a database
   
 
     
@@ -553,7 +581,7 @@
   <span class="md-ellipsis">
     
   
-    LangChain integration
+    Serve a LangChain runnable
   
 
     
@@ -581,7 +609,7 @@
   <span class="md-ellipsis">
     
   
-    Human-in-the-loop
+    Ask for human approval
   
 
     
@@ -609,7 +637,7 @@
   <span class="md-ellipsis">
     
   
-    Agent and tool activity
+    Show tool and agent activity
   
 
     
@@ -637,7 +665,7 @@
   <span class="md-ellipsis">
     
   
-    Recovery and reliability
+    Resume interrupted work
   
 
     
@@ -752,7 +780,7 @@
   <span class="md-ellipsis">
     
   
-    CLI
+    Run and configure the server
   
 
     
@@ -937,34 +965,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Design decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1013,7 +1013,7 @@
 <h1 id="core-concepts">Core concepts</h1>
 <p>A browser session lasts until refresh. The owner identifies a returning browser or authenticated subject. The sidebar holds that owner’s conversations. Each conversation uses its own random LangGraph thread ID. Every submission or continuation gets a new execution ID. The worker compares the previous ID before accepting a new submission.</p>
 <p>The worker publishes partial text and activity as a run proceeds. A periodic UI fragment reads it. Once the run completes the graph’s messages become authoritative. A separate title model receives up to 60 characters of the first prompt and 160 of the answer. Without it, the first prompt supplies a short title. Manually renamed chats retain their titles.</p>
-<p>Search filters titles. Delete removes the index entry only. See <a href="../deployment/">deployment</a> for storage and retention.</p>
+<p>Pin important conversations from their menu. Search filters titles. Delete hides the entry from future discovery and preserves graph checkpoints. See <a href="../deployment/">deployment</a> for storage and retention.</p>
 
 
 
@@ -1049,7 +1049,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../sqlite/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Restore existing SQLite conversations">
+          <a href="../sqlite/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Connect a database">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1059,7 +1059,7 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                Restore existing SQLite conversations
+                Connect a database
               </div>
             </div>
           </a>

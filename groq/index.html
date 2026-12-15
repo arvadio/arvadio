@@ -10,11 +10,13 @@
         <meta name="author" content="Aditya Sarode">
       
       
-        <link rel="canonical" href="https://adityassarode.github.io/claris/decisions/">
+        <link rel="canonical" href="https://adityassarode.github.io/claris/groq/">
       
       
-        <link rel="prev" href="../about/">
+        <link rel="prev" href="../quickstart/">
       
+      
+        <link rel="next" href="../sqlite/">
       
       
         
@@ -25,7 +27,7 @@
     
     
       
-        <title>Design decisions - Claris</title>
+        <title>Build a Groq chatbot with SQLite - Claris</title>
       
     
     
@@ -72,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#design-decisions" class="md-skip">
+        <a href="#build-a-groq-chatbot-with-sqlite" class="md-skip">
           Skip to content
         </a>
       
@@ -108,7 +110,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Design decisions
+              Build a Groq chatbot with SQLite
             
           </span>
         </div>
@@ -278,8 +280,10 @@
       
   
   
+    
   
   
+  
     
     
     
@@ -290,11 +294,11 @@
       
     
     
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
         
           
           <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
@@ -315,7 +319,7 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
           <label class="md-nav__title" for="__nav_2">
             <span class="md-nav__icon md-icon"></span>
             
@@ -340,7 +344,7 @@
   <span class="md-ellipsis">
     
   
-    Installation
+    Install Claris
   
 
     
@@ -368,7 +372,7 @@
   <span class="md-ellipsis">
     
   
-    Quickstart
+    Connect your application
   
 
     
@@ -377,6 +381,125 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Groq chatbot with SQLite
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Groq chatbot with SQLite
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#prepare-the-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Prepare the model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#define-the-backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Define the backend
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#add-the-ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add the UI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#check-persistence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check persistence
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
     </li>
   
 
@@ -396,7 +519,7 @@
   <span class="md-ellipsis">
     
   
-    Restore existing SQLite conversations
+    Connect a database
   
 
     
@@ -539,7 +662,7 @@
   <span class="md-ellipsis">
     
   
-    LangChain integration
+    Serve a LangChain runnable
   
 
     
@@ -567,7 +690,7 @@
   <span class="md-ellipsis">
     
   
-    Human-in-the-loop
+    Ask for human approval
   
 
     
@@ -595,7 +718,7 @@
   <span class="md-ellipsis">
     
   
-    Agent and tool activity
+    Show tool and agent activity
   
 
     
@@ -623,7 +746,7 @@
   <span class="md-ellipsis">
     
   
-    Recovery and reliability
+    Resume interrupted work
   
 
     
@@ -738,7 +861,7 @@
   <span class="md-ellipsis">
     
   
-    CLI
+    Run and configure the server
   
 
     
@@ -847,8 +970,6 @@
       
   
   
-    
-  
   
   
     
@@ -861,11 +982,11 @@
       
     
     
-    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
         
           
           <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="">
@@ -886,7 +1007,7 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_5">
             <span class="md-nav__icon md-icon"></span>
             
@@ -920,103 +1041,6 @@
   
 
       </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-    
-  
-  
-  
-    <li class="md-nav__item md-nav__item--active">
-      
-      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
-      
-      
-        
-      
-      
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Design decisions
-  
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
-      <a href="./" class="md-nav__link md-nav__link--active">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Design decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-      
-        
-
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
-  
-  
-  
-    
-  
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#boundaries" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Boundaries
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#chat-presentation" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Chat presentation
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
-      
     </li>
   
 
@@ -1056,10 +1080,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#boundaries" class="md-nav__link">
+  <a href="#prepare-the-model" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Boundaries
+        Prepare the model
       
     </span>
   </a>
@@ -1067,10 +1091,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#chat-presentation" class="md-nav__link">
+  <a href="#define-the-backend" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Chat presentation
+        Define the backend
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#add-the-ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add the UI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#check-persistence" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Check persistence
       
     </span>
   </a>
@@ -1097,15 +1143,57 @@
   
 
 
-<h1 id="design-decisions">Design decisions</h1>
-<p>Claris 0.2 is an update to the author’s existing PyPI project. The distribution, Python import and command are all named claris.</p>
-<p>Verified with Python 3.12.14, Streamlit 1.68.0, LangChain 1.7.0, langchain-core 1.9.5 and LangGraph 1.3.3. Use the documented v2 stream envelope for messages, custom and values, plus callback run IDs for nested activity. Keep graph construction in an importable module or cached factory so script reruns do not replace the saver. Use one process per app. A SQLite index and a process-local lock coordinate execution. Graph messages remain in the supplied saver. Browser storage holds a random anonymous identifier. Authenticated subjects take precedence.</p>
-<h2 id="boundaries">Boundaries</h2>
-<p>Python 3.11 introduced asyncio.Runner, used to give each async stream its own worker loop. The initial tested lower bounds correspond to the installed framework versions. CI covers minimum and latest versions separately. Script execution starts on browser connection, so syntax errors are checked up front and import failures are reported by Streamlit when the script loads.</p>
-<p>Debug output includes stack frame names and line numbers. The process retains the original exception for inspection while suppressing arbitrary exception messages and local variables in the UI. Regeneration is opt-in. A graph fork can repeat external effects, so only enable it for repeatable final nodes. Additional JSON storage targets small single-process demos. Tool details require a redactor because no general pattern detects all private data.</p>
-<h2 id="chat-presentation">Chat presentation</h2>
-<p>The launcher sets the dark palette and minimal toolbar through Streamlit configuration. A small stylesheet in appearance.py also adjusts composer, header and sidebar elements using Streamlit selectors tested on 1.68.0. Run the Chromium smoke test after upgrading Streamlit. User text is escaped and model replies use Markdown. The clipboard component receives plain data separately from its code.</p>
-<p>The UI does not link arbitrary SQLite threads to a browser by default. The private import flag is an explicit migration for personal installations. It reads thread IDs from the synchronous LangGraph SQLite saver schema and retrieves each transcript through the graph state API.</p>
+<h1 id="build-a-groq-chatbot-with-sqlite">Build a Groq chatbot with SQLite</h1>
+<p>This guide connects a real model to a persistent, single-user application. If your Groq backend already exports a compiled graph and connection, skip to <strong>Add the UI</strong>.</p>
+<h2 id="prepare-the-model">Prepare the model</h2>
+<p><a href="../installation/">Install Claris with SQLite</a> and install the provider integration.</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>langchain-groq<span class="w"> </span>python-dotenv
+</code></pre></div>
+<p>Set <code>GROQ_API_KEY</code> in your environment or an untracked .env file. Model requests may incur charges. Use a model ID available to your Groq account.</p>
+<h2 id="define-the-backend">Define the backend</h2>
+<div class="highlight"><span class="filename">main.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">sqlite3</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">dotenv</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_dotenv</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langchain_groq</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChatGroq</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.checkpoint.sqlite</span><span class="w"> </span><span class="kn">import</span> <span class="n">SqliteSaver</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.graph</span><span class="w"> </span><span class="kn">import</span> <span class="n">START</span><span class="p">,</span> <span class="n">END</span><span class="p">,</span> <span class="n">MessagesState</span><span class="p">,</span> <span class="n">StateGraph</span>
+
+<span class="n">load_dotenv</span><span class="p">()</span>
+<span class="n">llm</span> <span class="o">=</span> <span class="n">ChatGroq</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="s2">"openai/gpt-oss-20b"</span><span class="p">)</span>
+<span class="n">conn</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span>
+    <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="s2">"chatbot.db"</span><span class="p">),</span> <span class="n">check_same_thread</span><span class="o">=</span><span class="kc">False</span>
+<span class="p">)</span>
+<span class="n">checkpoint</span> <span class="o">=</span> <span class="n">SqliteSaver</span><span class="p">(</span><span class="n">conn</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">chat_node</span><span class="p">(</span><span class="n">state</span><span class="p">:</span> <span class="n">MessagesState</span><span class="p">):</span>
+    <span class="n">reply</span> <span class="o">=</span> <span class="n">llm</span><span class="o">.</span><span class="n">invoke</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">])</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[</span><span class="n">reply</span><span class="p">]}</span>
+
+
+<span class="n">graph</span> <span class="o">=</span> <span class="n">StateGraph</span><span class="p">(</span><span class="n">MessagesState</span><span class="p">)</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">add_node</span><span class="p">(</span><span class="s2">"chat"</span><span class="p">,</span> <span class="n">chat_node</span><span class="p">)</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="n">START</span><span class="p">,</span> <span class="s2">"chat"</span><span class="p">)</span>
+<span class="n">graph</span><span class="o">.</span><span class="n">add_edge</span><span class="p">(</span><span class="s2">"chat"</span><span class="p">,</span> <span class="n">END</span><span class="p">)</span>
+<span class="n">app</span> <span class="o">=</span> <span class="n">graph</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="n">checkpointer</span><span class="o">=</span><span class="n">checkpoint</span><span class="p">)</span>
+</code></pre></div>
+<p>MessagesState appends messages using the LangGraph message reducer. Return only the new reply. The database path is relative to the module, so changing the launch directory cannot accidentally create a second chatbot.db.</p>
+<h2 id="add-the-ui">Add the UI</h2>
+<div class="highlight"><span class="filename">ui.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">claris</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">main</span><span class="w"> </span><span class="kn">import</span> <span class="n">app</span><span class="p">,</span> <span class="n">conn</span>
+
+<span class="n">claris</span><span class="o">.</span><span class="n">serve</span><span class="p">(</span>
+    <span class="n">agent</span><span class="o">=</span><span class="n">app</span><span class="p">,</span>
+    <span class="n">db</span><span class="o">=</span><span class="n">conn</span><span class="p">,</span>
+    <span class="n">title</span><span class="o">=</span><span class="s2">"My Chatbot"</span><span class="p">,</span>
+    <span class="n">description</span><span class="o">=</span><span class="s2">"How can I help you today?"</span><span class="p">,</span>
+    <span class="n">stream_nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"chat"</span><span class="p">],</span>
+<span class="p">)</span>
+</code></pre></div>
+<h2 id="check-persistence">Check persistence</h2>
+<p>Run <code>claris run ui.py</code>. Ask the model to remember a short project name. Close the server, start it again and open the same conversation in the same browser. Ask for the project name. The existing thread supplies the model with the earlier messages.</p>
+<p>The <code>db</code> option here is for a private machine. Remove it for a shared deployment. The compiled graph will still write to its attached saver. Review <a href="../deployment/">ownership and deployment</a> before allowing other people to use the app.</p>
 
 
 
@@ -1141,7 +1229,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../about/" class="md-footer__link md-footer__link--prev" aria-label="Previous: About">
+          <a href="../quickstart/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Connect your application">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1151,11 +1239,27 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                About
+                Connect your application
               </div>
             </div>
           </a>
         
+        
+          
+          <a href="../sqlite/" class="md-footer__link md-footer__link--next" aria-label="Next: Connect a database">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Connect a database
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
         
       </nav>
     

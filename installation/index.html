@@ -27,7 +27,7 @@
     
     
       
-        <title>Installation - Claris</title>
+        <title>Install Claris - Claris</title>
       
     
     
@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#installation" class="md-skip">
+        <a href="#install-claris" class="md-skip">
           Skip to content
         </a>
       
@@ -110,7 +110,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Installation
+              Install Claris
             
           </span>
         </div>
@@ -346,6 +346,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Install Claris
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -353,7 +371,7 @@
   <span class="md-ellipsis">
     
   
-    Installation
+    Install Claris
   
 
     
@@ -362,6 +380,58 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#create-an-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create an environment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install-the-current-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install the current build
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -382,7 +452,35 @@
   <span class="md-ellipsis">
     
   
-    Quickstart
+    Connect your application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../groq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Groq chatbot with SQLite
   
 
     
@@ -410,7 +508,7 @@
   <span class="md-ellipsis">
     
   
-    Restore existing SQLite conversations
+    Connect a database
   
 
     
@@ -553,7 +651,7 @@
   <span class="md-ellipsis">
     
   
-    LangChain integration
+    Serve a LangChain runnable
   
 
     
@@ -581,7 +679,7 @@
   <span class="md-ellipsis">
     
   
-    Human-in-the-loop
+    Ask for human approval
   
 
     
@@ -609,7 +707,7 @@
   <span class="md-ellipsis">
     
   
-    Agent and tool activity
+    Show tool and agent activity
   
 
     
@@ -637,7 +735,7 @@
   <span class="md-ellipsis">
     
   
-    Recovery and reliability
+    Resume interrupted work
   
 
     
@@ -752,7 +850,7 @@
   <span class="md-ellipsis">
     
   
-    CLI
+    Run and configure the server
   
 
     
@@ -937,34 +1035,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Design decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -992,6 +1062,47 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#create-an-environment" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Create an environment
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#install-the-current-build" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Install the current build
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#verify" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verify
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -1010,15 +1121,28 @@
   
 
 
-<h1 id="installation">Installation</h1>
-<p>Use Python 3.11 through 3.14. From the repository root, create an environment and install the checkout.</p>
+<h1 id="install-claris">Install Claris</h1>
+<p>Use Python 3.11–3.14. Install Claris in the same environment as your application so it can import your graph and provider packages.</p>
+<h2 id="create-an-environment">Create an environment</h2>
+<p>Skip this step if your project already has an active virtual environment.</p>
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>venv<span class="w"> </span>.venv
 <span class="nb">source</span><span class="w"> </span>.venv/bin/activate
-python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">".[dev]"</span>
-claris<span class="w"> </span>--version
 </code></pre></div>
-<p>On Windows activate with <code>.venv\Scripts\Activate.ps1</code>. A base install with <code>python -m pip install .</code> includes Streamlit for rendering, LangGraph for state and langchain-core for callbacks and runnables, and filelock for local worker coordination. The sqlite extra adds a persistent graph saver. The dev extra includes it.</p>
-<p>After updating the checkout, use <code>python -m pip install --upgrade .</code>. Remove with <code>python -m pip uninstall claris</code>. If the command is missing, activate the same environment and check <code>python -m pip show claris</code>. See <a href="../decisions/">tested versions</a>.</p>
+<p>On Windows PowerShell, activate with <code>.venv\Scripts\Activate.ps1</code>.</p>
+<h2 id="install-the-current-build">Install the current build</h2>
+<p>The 0.4 API is available from GitHub. These commands need Git. For a reproducible deployment replace main with your tested commit SHA and lock the resolved dependencies.</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s2">"claris @ git+https://github.com/adityassarode/claris.git@main"</span>
+</code></pre></div>
+<p>For SQLite persistence install the optional LangGraph SQLite saver with the same command using the sqlite extra.</p>
+<div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s2">"claris[sqlite] @ git+https://github.com/adityassarode/claris.git@main"</span>
+</code></pre></div>
+<p>For other databases, install the saver package required by your graph. Provider SDKs are separate so you can choose a model without installing unrelated dependencies.</p>
+<h2 id="verify">Verify</h2>
+<div class="highlight"><pre><span></span><code>claris<span class="w"> </span>--version
+python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>check
+</code></pre></div>
+<p>Expect version 0.4.0 for the features in this guide. If the version differs, compare <code>python -m pip show claris</code> with the active environment. Run <code>python -m claris.cli --version</code> to bypass an older command on your PATH.</p>
+<p>To remove the package run <code>python -m pip uninstall claris</code>. This leaves your data files in place. Continue with the <a href="../quickstart/">quickstart</a>.</p>
 
 
 
@@ -1071,13 +1195,13 @@ claris<span class="w"> </span>--version
         
         
           
-          <a href="../quickstart/" class="md-footer__link md-footer__link--next" aria-label="Next: Quickstart">
+          <a href="../quickstart/" class="md-footer__link md-footer__link--next" aria-label="Next: Connect your application">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Quickstart
+                Connect your application
               </div>
             </div>
             <div class="md-footer__button md-icon">

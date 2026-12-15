@@ -27,7 +27,7 @@
     
     
       
-        <title>CLI - Claris</title>
+        <title>Run and configure the server - Claris</title>
       
     
     
@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#cli" class="md-skip">
+        <a href="#run-and-configure-the-server" class="md-skip">
           Skip to content
         </a>
       
@@ -110,7 +110,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              CLI
+              Run and configure the server
             
           </span>
         </div>
@@ -342,7 +342,7 @@
   <span class="md-ellipsis">
     
   
-    Installation
+    Install Claris
   
 
     
@@ -370,7 +370,35 @@
   <span class="md-ellipsis">
     
   
-    Quickstart
+    Connect your application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../groq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Groq chatbot with SQLite
   
 
     
@@ -398,7 +426,7 @@
   <span class="md-ellipsis">
     
   
-    Restore existing SQLite conversations
+    Connect a database
   
 
     
@@ -541,7 +569,7 @@
   <span class="md-ellipsis">
     
   
-    LangChain integration
+    Serve a LangChain runnable
   
 
     
@@ -569,7 +597,7 @@
   <span class="md-ellipsis">
     
   
-    Human-in-the-loop
+    Ask for human approval
   
 
     
@@ -597,7 +625,7 @@
   <span class="md-ellipsis">
     
   
-    Agent and tool activity
+    Show tool and agent activity
   
 
     
@@ -625,7 +653,7 @@
   <span class="md-ellipsis">
     
   
-    Recovery and reliability
+    Resume interrupted work
   
 
     
@@ -744,6 +772,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run and configure the server
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -751,7 +797,7 @@
   <span class="md-ellipsis">
     
   
-    CLI
+    Run and configure the server
   
 
     
@@ -760,6 +806,47 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#save-your-defaults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Save your defaults
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -937,34 +1024,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Design decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -992,6 +1051,36 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#save-your-defaults" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Save your defaults
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#commands" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Commands
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -1010,7 +1099,19 @@
   
 
 
-<h1 id="cli">CLI</h1>
+<h1 id="run-and-configure-the-server">Run and configure the server</h1>
+<div class="highlight"><pre><span></span><code>claris<span class="w"> </span>run<span class="w"> </span>ui.py
+</code></pre></div>
+<p>The launcher checks the script syntax, starts a dark Streamlit session and opens the local URL once the health endpoint responds. An app import or provider failure can still occur when the first browser connects. Read the terminal for startup errors.</p>
+<h2 id="save-your-defaults">Save your defaults</h2>
+<p>Create <strong>claris.toml</strong> next to ui.py. There is no need to repeat flags when starting the app.</p>
+<div class="highlight"><span class="filename">claris.toml</span><pre><span></span><code><span class="k">[server]</span>
+<span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">8501</span>
+<span class="n">network</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+<span class="n">open_browser</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span>
+</code></pre></div>
+<p>Use this configuration only on a trusted LAN. The terminal shows both local and network URLs. Anyone with network access to the port may submit work unless your application enforces authentication. Omit db in shared mode. A personal history launch requires the default network setting of false.</p>
+<h2 id="commands">Commands</h2>
 <table>
 <thead>
 <tr>
@@ -1021,30 +1122,35 @@
 <tbody>
 <tr>
 <td><code>claris</code></td>
-<td>Welcome and help</td>
+<td>Show the welcome screen and available commands</td>
 </tr>
 <tr>
-<td><code>claris --help</code></td>
-<td>Argument help</td>
+<td><code>claris run ui.py</code></td>
+<td>Load project defaults and serve the application</td>
 </tr>
 <tr>
-<td><code>claris --version</code></td>
-<td>Installed version</td>
+<td><code>claris run ui.py --port 9000</code></td>
+<td>Override the configured port</td>
 </tr>
 <tr>
-<td><code>claris run examples/minimal.py --port 3000</code></td>
-<td>Start a loopback server</td>
+<td><code>claris run ui.py --no-browser</code></td>
+<td>Keep the browser closed</td>
+</tr>
+<tr>
+<td><code>claris run ui.py --host 127.0.0.1</code></td>
+<td>Override a network configuration for a private session</td>
 </tr>
 <tr>
 <td><code>claris docs</code></td>
-<td>Print the documentation URL and ask the system browser to open it</td>
+<td>Open this documentation</td>
+</tr>
+<tr>
+<td><code>claris --version</code></td>
+<td>Check the installed release</td>
 </tr>
 </tbody>
 </table>
-<p>The launcher uses the active Python environment and forwards extra Streamlit options. The default host is 127.0.0.1 and port is 8501. Usage reporting is off. Claris collects no telemetry.</p>
-<p>Interactive desktop sessions can opt to open docs once. Remove ~/.claris/welcomed to reset the prompt. CI and redirected input or output suppress it. NO_COLOR also disables animation. Installing never launches a browser.</p>
-<p>A desktop launch opens the app once the health check succeeds. Use <code>--no-browser</code> to suppress it. The animated logo respects NO_COLOR and redirected output. The separate documentation prompt appears only with the bare claris command.</p>
-<p>Use <code>claris run ui.py --network</code> on a trusted LAN to listen on all IPv4 interfaces and print local and network URLs. Anyone who can reach the port may submit work unless the application enforces authentication. For a private <a href="../sqlite/">SQLite import</a>, use <code>claris run ui.py --import-sqlite</code> instead.</p>
+<p>Desktop runs animate the launch panel. NO_COLOR and redirected output disable motion. The bare command can offer to open the guides once. Remove ~/.claris/welcomed to reset the prompt. Usage reporting is off.</p>
 
 
 

@@ -342,7 +342,7 @@
   <span class="md-ellipsis">
     
   
-    Installation
+    Install Claris
   
 
     
@@ -370,7 +370,35 @@
   <span class="md-ellipsis">
     
   
-    Quickstart
+    Connect your application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../groq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Groq chatbot with SQLite
   
 
     
@@ -398,7 +426,7 @@
   <span class="md-ellipsis">
     
   
-    Restore existing SQLite conversations
+    Connect a database
   
 
     
@@ -541,7 +569,7 @@
   <span class="md-ellipsis">
     
   
-    LangChain integration
+    Serve a LangChain runnable
   
 
     
@@ -569,7 +597,7 @@
   <span class="md-ellipsis">
     
   
-    Human-in-the-loop
+    Ask for human approval
   
 
     
@@ -597,7 +625,7 @@
   <span class="md-ellipsis">
     
   
-    Agent and tool activity
+    Show tool and agent activity
   
 
     
@@ -625,7 +653,7 @@
   <span class="md-ellipsis">
     
   
-    Recovery and reliability
+    Resume interrupted work
   
 
     
@@ -752,7 +780,7 @@
   <span class="md-ellipsis">
     
   
-    CLI
+    Run and configure the server
   
 
     
@@ -937,34 +965,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Design decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1025,6 +1025,16 @@
 <td>agent · graph, runnable or callable</td>
 <td>required</td>
 <td>A compiled MessagesState graph or a function accepting text</td>
+</tr>
+<tr>
+<td>db · saver, connection, "auto" or None</td>
+<td>None</td>
+<td>Discover prior personal history on a private launch. See <a href="../sqlite/">database setup</a>.</td>
+</tr>
+<tr>
+<td>suggestions · list[str] or None</td>
+<td>None</td>
+<td>Up to four prompt buttons with at most 120 characters each. Clicking submits the prompt.</td>
 </tr>
 <tr>
 <td>title · str</td>
@@ -1124,10 +1134,10 @@
 </tbody>
 </table>
 <p>Limits must be positive integers. Use trusted storage paths. Reset browser access only after reading <a href="../deployment/">deployment</a>.</p>
-<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">examples.tools</span><span class="w"> </span><span class="kn">import</span> <span class="n">build</span>
+<div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">main</span><span class="w"> </span><span class="kn">import</span> <span class="n">app</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">claris</span>
 
-<span class="n">claris</span><span class="o">.</span><span class="n">serve</span><span class="p">(</span><span class="n">agent</span><span class="o">=</span><span class="n">build</span><span class="p">(),</span> <span class="n">agent_names</span><span class="o">=</span><span class="p">{</span><span class="s2">"editor"</span><span class="p">:</span> <span class="s2">"Copy editor"</span><span class="p">},</span>
+<span class="n">claris</span><span class="o">.</span><span class="n">serve</span><span class="p">(</span><span class="n">agent</span><span class="o">=</span><span class="n">app</span><span class="p">,</span> <span class="n">agent_names</span><span class="o">=</span><span class="p">{</span><span class="s2">"editor"</span><span class="p">:</span> <span class="s2">"Copy editor"</span><span class="p">},</span>
              <span class="n">show_tool_details</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">redact</span><span class="o">=</span><span class="k">lambda</span> <span class="n">value</span><span class="p">:</span> <span class="s2">"[private]"</span><span class="p">)</span>
 </code></pre></div>
 
@@ -1165,7 +1175,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../recovery/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Recovery and reliability">
+          <a href="../recovery/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Resume interrupted work">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1175,20 +1185,20 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                Recovery and reliability
+                Resume interrupted work
               </div>
             </div>
           </a>
         
         
           
-          <a href="../cli/" class="md-footer__link md-footer__link--next" aria-label="Next: CLI">
+          <a href="../cli/" class="md-footer__link md-footer__link--next" aria-label="Next: Run and configure the server">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                CLI
+                Run and configure the server
               </div>
             </div>
             <div class="md-footer__button md-icon">

@@ -342,7 +342,7 @@
   <span class="md-ellipsis">
     
   
-    Installation
+    Install Claris
   
 
     
@@ -370,7 +370,35 @@
   <span class="md-ellipsis">
     
   
-    Quickstart
+    Connect your application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../groq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Groq chatbot with SQLite
   
 
     
@@ -398,7 +426,7 @@
   <span class="md-ellipsis">
     
   
-    Restore existing SQLite conversations
+    Connect a database
   
 
     
@@ -541,7 +569,7 @@
   <span class="md-ellipsis">
     
   
-    LangChain integration
+    Serve a LangChain runnable
   
 
     
@@ -569,7 +597,7 @@
   <span class="md-ellipsis">
     
   
-    Human-in-the-loop
+    Ask for human approval
   
 
     
@@ -597,7 +625,7 @@
   <span class="md-ellipsis">
     
   
-    Agent and tool activity
+    Show tool and agent activity
   
 
     
@@ -625,7 +653,7 @@
   <span class="md-ellipsis">
     
   
-    Recovery and reliability
+    Resume interrupted work
   
 
     
@@ -742,7 +770,7 @@
   <span class="md-ellipsis">
     
   
-    CLI
+    Run and configure the server
   
 
     
@@ -996,34 +1024,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Design decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1101,7 +1101,7 @@
 
 <h1 id="api-reference">API reference</h1>
 <h2 id="clarisserve">claris.serve</h2>
-<div class="highlight"><pre><span></span><code>claris.serve(agent: Any, *, title: str = 'Claris', description: str | None = None, stream: bool = True, threads: bool = True, title_model: Any = None, agent_names: dict[str, str] | None = None, show_tool_details: bool = False, redact: collections.abc.Callable[[str], str] | None = None, storage: str | os.PathLike | None = None, debug: bool = False, max_chars: int = 16000, max_active: int = 3, requests_per_minute: int = 30, allow_regenerate: bool = False, async_loop: asyncio.events.AbstractEventLoop | None = None, max_workers: int = 32, input_mapper: collections.abc.Callable[[str], dict] | None = None, history_mapper: collections.abc.Callable[[dict], list[tuple[str, str]]] | None = None) -&gt; None
+<div class="highlight"><pre><span></span><code>claris.serve(agent: Any, *, title: str = 'Claris', db: Any = None, suggestions: list[str] | None = None, description: str | None = None, stream: bool = True, stream_nodes: list[str] | None = None, threads: bool = True, title_model: Any = None, agent_names: dict[str, str] | None = None, show_tool_details: bool = False, redact: collections.abc.Callable[[str], str] | None = None, storage: str | os.PathLike | None = None, debug: bool = False, max_chars: int = 16000, max_active: int = 3, requests_per_minute: int = 30, allow_regenerate: bool = False, async_loop: asyncio.events.AbstractEventLoop | None = None, max_workers: int = 32, input_mapper: collections.abc.Callable[[str], dict] | None = None, history_mapper: collections.abc.Callable[[dict], list[tuple[str, str]]] | None = None) -&gt; None
 </code></pre></div>
 <p>Call once at the top level of your Streamlit script. Returns None. Outside Streamlit it prints startup instructions. Unsupported agents and non-boolean switches raise TypeError. Invalid labels, limits, paths, title models and option combinations raise ValueError. Runtime failures appear in the conversation.</p>
 <p>See <a href="../configuration/">configuration</a> for option types, <a href="../quickstart/">quickstart</a> for complete examples and <a href="../langgraph/">graph integration</a> for the expected state shape.</p>

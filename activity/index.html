@@ -27,7 +27,7 @@
     
     
       
-        <title>Agent and tool activity - Claris</title>
+        <title>Show tool and agent activity - Claris</title>
       
     
     
@@ -74,7 +74,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#agent-and-tool-activity" class="md-skip">
+        <a href="#show-tool-and-agent-activity" class="md-skip">
           Skip to content
         </a>
       
@@ -110,7 +110,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Agent and tool activity
+              Show tool and agent activity
             
           </span>
         </div>
@@ -342,7 +342,7 @@
   <span class="md-ellipsis">
     
   
-    Installation
+    Install Claris
   
 
     
@@ -370,7 +370,35 @@
   <span class="md-ellipsis">
     
   
-    Quickstart
+    Connect your application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../groq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Groq chatbot with SQLite
   
 
     
@@ -398,7 +426,7 @@
   <span class="md-ellipsis">
     
   
-    Restore existing SQLite conversations
+    Connect a database
   
 
     
@@ -543,7 +571,7 @@
   <span class="md-ellipsis">
     
   
-    LangChain integration
+    Serve a LangChain runnable
   
 
     
@@ -571,7 +599,7 @@
   <span class="md-ellipsis">
     
   
-    Human-in-the-loop
+    Ask for human approval
   
 
     
@@ -601,6 +629,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Show tool and agent activity
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -608,7 +654,7 @@
   <span class="md-ellipsis">
     
   
-    Agent and tool activity
+    Show tool and agent activity
   
 
     
@@ -617,6 +663,58 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#name-agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Name agents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#report-progress-from-a-graph-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Report progress from a graph node
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inspect-tools-safely" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inspect tools safely
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -637,7 +735,7 @@
   <span class="md-ellipsis">
     
   
-    Recovery and reliability
+    Resume interrupted work
   
 
     
@@ -752,7 +850,7 @@
   <span class="md-ellipsis">
     
   
-    CLI
+    Run and configure the server
   
 
     
@@ -937,34 +1035,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Design decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -992,6 +1062,47 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#name-agents" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Name agents
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#report-progress-from-a-graph-node" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Report progress from a graph node
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inspect-tools-safely" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inspect tools safely
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -1010,10 +1121,22 @@
   
 
 
-<h1 id="agent-and-tool-activity">Agent and tool activity</h1>
-<p>Run <code>claris run examples/tools.py</code> and submit a sentence. Expand the timeline to see the editor, the word count tool and a progress message. The team example runs two branches in parallel. Parent labels show the callback hierarchy when available. Explicit agent_names distinguish agents from ordinary nodes.</p>
-<p>Automatic callbacks report start and completion or failure. A plain function has no internal progress unless you send it. Inside a graph node, call get_stream_writer from langgraph.config and send a dictionary with type set to status and a public message. For a runnable, use dispatch_custom_event with the name claris_status and a string.</p>
-<p>Keep all status messages and node names safe for display. Tool arguments and results are hidden by default. For inspection, supply a redact function returning only approved text and enable show_tool_details. Never send secrets or reasoning as chat content. The Thinking label indicates a running worker.</p>
+<h1 id="show-tool-and-agent-activity">Show tool and agent activity</h1>
+<p>Ordinary chat turns finish with the answer and a copy action. An expandable activity view appears for tool runs, named agents and custom progress. Tools inherit the callback hierarchy when the workflow propagates its run configuration. Parallel calls have separate statuses.</p>
+<h2 id="name-agents">Name agents</h2>
+<p>Map graph node names to labels with <code>agent_names={"research": "Research", "review": "Editor"}</code>. Unmapped nodes keep their technical names in the detailed timeline. The label Thinking indicates that a worker is active.</p>
+<h2 id="report-progress-from-a-graph-node">Report progress from a graph node</h2>
+<p>For a long-running search, emit a short public status inside the node. This is optional. Tool and model callbacks still work without it.</p>
+<div class="highlight"><span class="filename">A node in main.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">langgraph.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_stream_writer</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">count_draft</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
+    <span class="n">writer</span> <span class="o">=</span> <span class="n">get_stream_writer</span><span class="p">()</span>
+    <span class="n">writer</span><span class="p">({</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"status"</span><span class="p">,</span> <span class="s2">"message"</span><span class="p">:</span> <span class="s2">"Checking draft length"</span><span class="p">})</span>
+    <span class="n">size</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">state</span><span class="p">[</span><span class="s2">"messages"</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">text</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"messages"</span><span class="p">:</span> <span class="p">[(</span><span class="s2">"assistant"</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"Your draft contains </span><span class="si">{</span><span class="n">size</span><span class="si">}</span><span class="s2"> words."</span><span class="p">)]}</span>
+</code></pre></div>
+<h2 id="inspect-tools-safely">Inspect tools safely</h2>
+<p>Tool arguments and results are hidden by default. Enabling show_tool_details requires a redact function returning safe display text. Prefer an allowlist. Progress, labels and final messages are separate public channels. Never send credentials, system instructions or private reasoning through them.</p>
 
 
 
@@ -1049,7 +1172,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../human/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Human-in-the-loop">
+          <a href="../human/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Ask for human approval">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -1059,20 +1182,20 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                Human-in-the-loop
+                Ask for human approval
               </div>
             </div>
           </a>
         
         
           
-          <a href="../recovery/" class="md-footer__link md-footer__link--next" aria-label="Next: Recovery and reliability">
+          <a href="../recovery/" class="md-footer__link md-footer__link--next" aria-label="Next: Resume interrupted work">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Recovery and reliability
+                Resume interrupted work
               </div>
             </div>
             <div class="md-footer__button md-icon">

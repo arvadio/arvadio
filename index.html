@@ -72,7 +72,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#give-your-graph-a-chat-interface" class="md-skip">
+        <a href="#a-chat-interface-for-your-agent" class="md-skip">
           Skip to content
         </a>
       
@@ -316,10 +316,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#choose-a-workflow" class="md-nav__link">
+  <a href="#build-for-your-use-case" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Choose a workflow
+        Build for your use case
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-pieces-fit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the pieces fit
       
     </span>
   </a>
@@ -400,7 +411,7 @@
   <span class="md-ellipsis">
     
   
-    Installation
+    Install Claris
   
 
     
@@ -428,7 +439,35 @@
   <span class="md-ellipsis">
     
   
-    Quickstart
+    Connect your application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="groq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Groq chatbot with SQLite
   
 
     
@@ -456,7 +495,7 @@
   <span class="md-ellipsis">
     
   
-    Restore existing SQLite conversations
+    Connect a database
   
 
     
@@ -599,7 +638,7 @@
   <span class="md-ellipsis">
     
   
-    LangChain integration
+    Serve a LangChain runnable
   
 
     
@@ -627,7 +666,7 @@
   <span class="md-ellipsis">
     
   
-    Human-in-the-loop
+    Ask for human approval
   
 
     
@@ -655,7 +694,7 @@
   <span class="md-ellipsis">
     
   
-    Agent and tool activity
+    Show tool and agent activity
   
 
     
@@ -683,7 +722,7 @@
   <span class="md-ellipsis">
     
   
-    Recovery and reliability
+    Resume interrupted work
   
 
     
@@ -798,7 +837,7 @@
   <span class="md-ellipsis">
     
   
-    CLI
+    Run and configure the server
   
 
     
@@ -983,34 +1022,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Design decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1047,10 +1058,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#choose-a-workflow" class="md-nav__link">
+  <a href="#build-for-your-use-case" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Choose a workflow
+        Build for your use case
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-pieces-fit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the pieces fit
       
     </span>
   </a>
@@ -1079,26 +1101,55 @@
   
 
 
-<div class="eyebrow">CLARIS &nbsp; / &nbsp; DEVELOPER GUIDES &nbsp; · &nbsp; 0.3</div>
+<div class="eyebrow">CLARIS &nbsp; / &nbsp; PYTHON &nbsp; · &nbsp; 0.4</div>
 
-<h1 id="give-your-graph-a-chat-interface">Give your graph a chat interface.</h1>
-<p>Connect an existing LangGraph or LangChain workflow. Keep your tools, model and database. Claris handles the conversation, streaming and human approvals.</p>
-<p><a class="md-button md-button--primary" href="quickstart/">Get started →</a>
-<a class="md-button" href="installation/">Install Claris</a></p>
-<div class="highlight"><span class="filename">ui.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">examples.minimal</span><span class="w"> </span><span class="kn">import</span> <span class="n">build</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">claris</span>
+<h1 id="a-chat-interface-for-your-agent">A chat interface for your agent</h1>
+<p>Connect a compiled LangGraph workflow or a LangChain runnable. Claris renders the conversation, streams replies and brings a user back into the loop when your graph asks a question.</p>
+<p><a class="md-button md-button--primary" href="quickstart/">Start building →</a>
+<a class="md-button" href="api/">API reference</a></p>
+<p>If your application already exports a compiled graph named <code>app</code> from <code>main.py</code>, add one file beside it.</p>
+<div class="highlight"><span class="filename">ui.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">claris</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">main</span><span class="w"> </span><span class="kn">import</span> <span class="n">app</span>
 
-<span class="n">claris</span><span class="o">.</span><span class="n">serve</span><span class="p">(</span><span class="n">agent</span><span class="o">=</span><span class="n">build</span><span class="p">(),</span> <span class="n">title</span><span class="o">=</span><span class="s2">"My Chatbot"</span><span class="p">)</span>
+<span class="n">claris</span><span class="o">.</span><span class="n">serve</span><span class="p">(</span><span class="n">agent</span><span class="o">=</span><span class="n">app</span><span class="p">,</span> <span class="n">title</span><span class="o">=</span><span class="s2">"My Chatbot"</span><span class="p">)</span>
 </code></pre></div>
-<p>Run <code>claris run ui.py</code> from the checkout. The example works offline. Replace <code>build()</code> with your compiled graph when you are ready.</p>
-<h2 id="choose-a-workflow">Choose a workflow</h2>
+<p>Run <code>claris run ui.py</code>. Your agent keeps its model, tools and checkpointer. The server opens a browser when it is ready.</p>
+<p><img alt="Claris chat workspace" src="assets/welcome.png" /></p>
+<h2 id="build-for-your-use-case">Build for your use case</h2>
 <div class="routes">
-<p><a href="sqlite/"><strong>01 &nbsp; Restore SQLite chats</strong><br>Bring existing threads into your sidebar and continue where you left off. ↗</a></p>
-<p><a href="langgraph/"><strong>02 &nbsp; Connect a graph</strong><br>Map custom state, select streaming nodes and reuse your saver. ↗</a></p>
-<p><a href="human/"><strong>03 &nbsp; Ask for approval</strong><br>Collect structured feedback before a graph takes action. ↗</a></p>
-<p><a href="recovery/"><strong>04 &nbsp; Recover a run</strong><br>Inspect pending work and resume from a durable checkpoint. ↗</a></p>
+<p><a href="sqlite/"><strong>Connect an existing database</strong><br>Reuse your saver and find earlier personal chats without copying messages. ↗</a></p>
+<p><a href="groq/"><strong>Build a Groq chatbot</strong><br>Stream a model response with LangGraph and SQLite, from an empty project. ↗</a></p>
+<p><a href="human/"><strong>Request human approval</strong><br>Pause before a tool changes a record and resume on the same thread. ↗</a></p>
+<p><a href="deployment/"><strong>Deploy a shared app</strong><br>Separate owners, protect tool access and size worker capacity. ↗</a></p>
 </div>
-<p>Streamlit renders the chat. LangChain supplies callbacks and LangGraph manages checkpoints. See <a href="deployment/">deployment</a> for identity, privacy and scaling considerations.</p>
+<h2 id="how-the-pieces-fit">How the pieces fit</h2>
+<table>
+<thead>
+<tr>
+<th>Layer</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Your application</td>
+<td>Model, prompts, tool permissions and business logic</td>
+</tr>
+<tr>
+<td>LangGraph</td>
+<td>State transitions, durable checkpoints and interrupts</td>
+</tr>
+<tr>
+<td>Claris</td>
+<td>Chat UI, owners, thread selection, background jobs and activity</td>
+</tr>
+<tr>
+<td>Streamlit</td>
+<td>Browser connection, rendering and interaction events</td>
+</tr>
+</tbody>
+</table>
+<p>For a single text transformation you can <a href="langchain/">serve a runnable</a> directly. Choose a graph with a persistent checkpointer when you need <a href="recovery/">recovery</a> after a restart.</p>
 
 
 
@@ -1142,13 +1193,13 @@
         
         
           
-          <a href="installation/" class="md-footer__link md-footer__link--next" aria-label="Next: Installation">
+          <a href="installation/" class="md-footer__link md-footer__link--next" aria-label="Next: Install Claris">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Installation
+                Install Claris
               </div>
             </div>
             <div class="md-footer__button md-icon">

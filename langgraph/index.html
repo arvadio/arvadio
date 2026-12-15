@@ -342,7 +342,7 @@
   <span class="md-ellipsis">
     
   
-    Installation
+    Install Claris
   
 
     
@@ -370,7 +370,35 @@
   <span class="md-ellipsis">
     
   
-    Quickstart
+    Connect your application
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../groq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Build a Groq chatbot with SQLite
   
 
     
@@ -398,7 +426,7 @@
   <span class="md-ellipsis">
     
   
-    Restore existing SQLite conversations
+    Connect a database
   
 
     
@@ -568,10 +596,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#custom-workflow-state" class="md-nav__link">
+  <a href="#stream-only-the-final-node" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Custom workflow state
+        Stream only the final node
       
     </span>
   </a>
@@ -579,10 +607,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#regeneration" class="md-nav__link">
+  <a href="#map-a-custom-schema" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Regeneration
+        Map a custom schema
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#async-databases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Async databases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#regenerate-a-response" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Regenerate a response
       
     </span>
   </a>
@@ -612,7 +662,7 @@
   <span class="md-ellipsis">
     
   
-    LangChain integration
+    Serve a LangChain runnable
   
 
     
@@ -640,7 +690,7 @@
   <span class="md-ellipsis">
     
   
-    Human-in-the-loop
+    Ask for human approval
   
 
     
@@ -668,7 +718,7 @@
   <span class="md-ellipsis">
     
   
-    Agent and tool activity
+    Show tool and agent activity
   
 
     
@@ -696,7 +746,7 @@
   <span class="md-ellipsis">
     
   
-    Recovery and reliability
+    Resume interrupted work
   
 
     
@@ -811,7 +861,7 @@
   <span class="md-ellipsis">
     
   
-    CLI
+    Run and configure the server
   
 
     
@@ -996,34 +1046,6 @@
 
               
             
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../decisions/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Design decisions
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
           </ul>
         </nav>
       
@@ -1058,10 +1080,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#custom-workflow-state" class="md-nav__link">
+  <a href="#stream-only-the-final-node" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Custom workflow state
+        Stream only the final node
       
     </span>
   </a>
@@ -1069,10 +1091,32 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#regeneration" class="md-nav__link">
+  <a href="#map-a-custom-schema" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Regeneration
+        Map a custom schema
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#async-databases" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Async databases
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#regenerate-a-response" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Regenerate a response
       
     </span>
   </a>
@@ -1100,14 +1144,49 @@
 
 
 <h1 id="langgraph-integration">LangGraph integration</h1>
-<p>Import an already compiled graph or use a cached factory as in examples/minimal.py. A chat graph accepts a messages state with an append reducer and returns an AI message. Claris sends a HumanMessage and supplies configurable.thread_id on each turn. It reads get_state from the original graph. Without a saver the next turn receives only its own input.</p>
-<p>The v2 messages stream supplies text, custom carries progress and values supplies the final root state. Callbacks track nested and parallel work, including subgraphs. Name known agents with agent_names. Tag internal model calls nostream and keep private output outside the public messages channel.</p>
-<p>Graphs with InMemorySaver or no saver use astream. The default durable path uses synchronous get_state and stream with a thread-safe connection. Pass async_loop to use aget_state and astream on a persistent background loop. See examples/async_sqlite.py for initialization and cleanup.</p>
-<p>Use <a href="../human/">interrupts</a> for user decisions and <a href="../recovery/">checkpoint recovery</a> for pending work. See the <a href="https://docs.langchain.com/oss/python/langgraph/streaming">LangGraph streaming guide</a>.</p>
-<h2 id="custom-workflow-state">Custom workflow state</h2>
-<p>Run <code>claris run examples/custom_state.py</code>. Type “invoice” to route to Billing. The input mapper translates each new prompt to the existing graph schema. The history mapper reads the public transcript from checkpoint values, including empty state before the first message. Return a list of pairs with user or assistant as the role and a plain string as the second value. Keep both mappers deterministic. Set stream=False when intermediate model text must stay private.</p>
-<h2 id="regeneration">Regeneration</h2>
-<p>Enable allow_regenerate only for workflows whose final node can run again safely. For standard message graphs Claris checks the latest checkpoint’s parent. It must have one pending node, no pending interrupt and a human message at the end. Its visible transcript must match the current transcript minus the final response. Claris continues from that checkpoint ID on the same thread, preserving the previous branch in the saver. Custom mappers, stateless graphs and missing checkpoint history cannot use this feature.</p>
+<p>Pass the compiled graph directly. Claris keeps its saver, nodes, tools and callbacks. The default adapter sends a HumanMessage under messages and reads public human and assistant messages from the latest root state. A new chat gets a new configurable.thread_id. Switching chats restores the previous ID.</p>
+<h2 id="stream-only-the-final-node">Stream only the final node</h2>
+<p>A graph may call several models while planning and answering. If your final response comes from a node named chat, use its exact graph name.</p>
+<div class="highlight"><span class="filename">ui.py</span><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">main</span><span class="w"> </span><span class="kn">import</span> <span class="n">app</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">claris</span>
+
+<span class="n">claris</span><span class="o">.</span><span class="n">serve</span><span class="p">(</span>
+    <span class="n">agent</span><span class="o">=</span><span class="n">app</span><span class="p">,</span>
+    <span class="n">stream_nodes</span><span class="o">=</span><span class="p">[</span><span class="s2">"chat"</span><span class="p">],</span>
+    <span class="n">agent_names</span><span class="o">=</span><span class="p">{</span><span class="s2">"search"</span><span class="p">:</span> <span class="s2">"Research"</span><span class="p">,</span> <span class="s2">"chat"</span><span class="p">:</span> <span class="s2">"Writer"</span><span class="p">},</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>Claris reads the langgraph_node field from the v2 messages stream. The node filter applies to live tokens. The completed transcript comes from state, so keep private intermediate results out of messages or supply a history mapper. Tag internal model calls nostream to exclude their tokens at the source. See <a href="https://docs.langchain.com/oss/python/langgraph/streaming">LangGraph streaming</a>.</p>
+<h2 id="map-a-custom-schema">Map a custom schema</h2>
+<p>A ticket service may store two parallel lists named requests and results. Map one new question into an update and project the current state into display rows. The graph must append those list updates using its reducers.</p>
+<div class="highlight"><span class="filename">ui.py</span><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">claris</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">main</span><span class="w"> </span><span class="kn">import</span> <span class="n">app</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">to_state</span><span class="p">(</span><span class="n">question</span><span class="p">):</span>
+    <span class="k">return</span> <span class="p">{</span><span class="s2">"requests"</span><span class="p">:</span> <span class="p">[</span><span class="n">question</span><span class="p">]}</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">to_chat</span><span class="p">(</span><span class="n">state</span><span class="p">):</span>
+    <span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">answers</span> <span class="o">=</span> <span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"results"</span><span class="p">,</span> <span class="p">[])</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">question</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">state</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"requests"</span><span class="p">,</span> <span class="p">[])):</span>
+        <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"user"</span><span class="p">,</span> <span class="n">question</span><span class="p">))</span>
+        <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">answers</span><span class="p">):</span>
+            <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="s2">"assistant"</span><span class="p">,</span> <span class="n">answers</span><span class="p">[</span><span class="n">i</span><span class="p">]))</span>
+    <span class="k">return</span> <span class="n">rows</span>
+
+<span class="n">claris</span><span class="o">.</span><span class="n">serve</span><span class="p">(</span>
+    <span class="n">agent</span><span class="o">=</span><span class="n">app</span><span class="p">,</span>
+    <span class="n">input_mapper</span><span class="o">=</span><span class="n">to_state</span><span class="p">,</span>
+    <span class="n">history_mapper</span><span class="o">=</span><span class="n">to_chat</span><span class="p">,</span>
+    <span class="n">stream</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<span class="p">)</span>
+</code></pre></div>
+<p>The input mapper runs on fresh prompts only. The history mapper must tolerate empty state and unanswered turns. Roles are user and assistant. Keep these functions free of side effects.</p>
+<h2 id="async-databases">Async databases</h2>
+<p>In-memory graphs use astream. The default durable path uses get_state and stream with a thread-safe connection. For an async-only saver, construct the connection, saver and graph on a persistent background event loop. Export both app and loop and pass <code>async_loop=loop</code> to serve. The worker uses aget_state and astream on that loop. Its lifetime must cover the server session. Calling asyncio.run once to build the graph closes the loop too early.</p>
+<h2 id="regenerate-a-response">Regenerate a response</h2>
+<p>Enable allow_regenerate only for repeatable final nodes. Claris inspects the parent checkpoint. A replay needs one pending node, no waiting interrupt, a final human message and a visible history matching the transcript before the last response. The worker continues with None on that checkpoint ID. The original branch remains in the saver. Custom mappers and stateless graphs cannot use this feature.</p>
+<p>Read <a href="https://docs.langchain.com/oss/python/langgraph/persistence">persistence</a> for saver semantics and <a href="../recovery/">recovery</a> for user-facing continuation rules.</p>
 
 
 
@@ -1160,13 +1239,13 @@
         
         
           
-          <a href="../langchain/" class="md-footer__link md-footer__link--next" aria-label="Next: LangChain integration">
+          <a href="../langchain/" class="md-footer__link md-footer__link--next" aria-label="Next: Serve a LangChain runnable">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                LangChain integration
+                Serve a LangChain runnable
               </div>
             </div>
             <div class="md-footer__button md-icon">
