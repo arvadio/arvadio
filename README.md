@@ -2,172 +2,75 @@
 
 *The application framework for AI workflows.*
 
-Claris is an open-source Python framework for turning LangChain and LangGraph workflows into interactive, production-ready applications. Build, customize, run, and deploy AI applications using a simple Python API, without building the frontend or backend from scratch.
+Claris turns your existing LangChain and LangGraph application into an interactive AI app without making you build the chat UI yourself. Start with one `claris.serve()` call and get streaming, conversations, agent activity, and human-in-the-loop support.
 
-> **Release status: 0.1.0 (alpha)**
+Your graph already knows how to run a workflow. Claris gives people a place to follow it, answer questions and return to unfinished work. It runs in Streamlit and reads conversation history from your existing graph checkpointer.
 
+## Install and try it
 
-## Install
+From this checkout with Python 3.11–3.14, run the following in a virtual environment.
 
 ```bash
-pip install claris
+python -m pip install -e ".[dev]"
+claris run examples/minimal.py
 ```
 
-## Quickstart
+Open the printed address. Send two messages, select **New chat**, then switch back to the first title. The offline model numbers each turn so you can see which conversation continued. No provider keys are required.
 
-Create `main.py`:
+## Connect a workflow
+
+Save this as `ui.py` in the checkout root and run `claris run ui.py`. Replace the example factory with your imported compiled graph to reuse its attached checkpointer.
 
 ```python
+from examples.minimal import build
 import claris
 
-
-class GreetingWorkflow:
-    def invoke(self, inputs: dict[str, str]) -> str:
-        return f"Hello, {inputs['name']}!"
-
-
-app = claris.serve(
-    GreetingWorkflow(),
-    title="My AI Application",
-    description="A small application powered by a Python workflow.",
-    input_key="name",
-)
-
-if __name__ == "__main__":
-    app.run()
+claris.serve(agent=build())
 ```
 
-Start the application:
-
-```bash
-python main.py
-```
-
-Claris starts a local web server at `http://127.0.0.1:8000` and opens it in your browser by default.
-
-## Use the CLI
-
-Run an application defined in a Python file:
-
-```bash
-claris run main.py
-```
-
-Run an application exported from a module:
-
-```bash
-claris run main:app
-```
-
-Useful options:
-
-```bash
-claris run main.py --host 0.0.0.0 --port 9000
-claris run main.py --no-open-browser
-claris run main.py --no-branding
-claris --version
-```
-
-## Use a LangChain Runnable
-
-Install the optional dependency:
-
-```bash
-pip install "claris[langchain]"
-```
-
-Then pass a Runnable to `claris.serve()`:
+For a LangChain runnable, use a string input and return text or a chat message.
 
 ```python
 from langchain_core.runnables import RunnableLambda
 import claris
 
-
-workflow = RunnableLambda(
-    lambda values: f"You asked: {values['query']}"
-)
-
-app = claris.serve(workflow, input_key="query")
-
-if __name__ == "__main__":
-    app.run()
+claris.serve(agent=RunnableLambda(lambda text: text.upper()))
 ```
 
-## API
+## Follow a run
 
-```python
-claris.serve(
-    runnable,
-    *,
-    title="Claris Application",
-    description=None,
-    input_key="input",
-    branding=True,
-)
-```
+- Run `claris run examples/tools.py` and enter a paragraph. Expand the timeline to see the editor, word-count tool and custom progress.
+- Run `claris run examples/team.py` to see the supervisor dispatch two parallel checks.
+- Run `claris run examples/approval.py`, enter a draft and choose Approve. Submit `{"edition": 2}` in JSON mode. Reject ends the review immediately.
+- Run `claris run examples/recovery.py` to try SQLite checkpoints. Stop the server during the finish node, restart it and refresh the same browser. Continue pending work only when replaying the node is safe.
 
-| Argument | Description |
-| --- | --- |
-| `runnable` | An object with a callable `invoke()` or `ainvoke()` method. |
-| `title` | Application title shown in the interface. |
-| `description` | Optional description shown below the title. |
-| `input_key` | Dictionary key used for the submitted message. Use `None` to pass the message as a raw string. |
-| `branding` | Shows the Claris footer by default. Set to `False` to hide it. |
+In-memory checkpoints disappear on restart. A stream fragment cannot resume execution. A pending node may repeat external effects. Use durable storage and idempotency keys for production.
 
-The returned application provides:
+## CLI and documentation
 
-- `app.run(host="127.0.0.1", port=8000, open_browser=True)` to start the local server.
-- `app.asgi_app` to access the underlying FastAPI ASGI application.
-
-## Current scope
-
-Claris 0.1.0 currently includes:
-
-- A Python API for wrapping `invoke()` and `ainvoke()` workflows.
-- A bundled web interface for submitting inputs and viewing outputs.
-- A FastAPI application and ASGI entry point.
-- A CLI for launching an application from a Python file or module.
-- Optional dependency groups for LangChain and LangGraph.
-
-Not included in this release:
-
-- Token streaming or streaming UI.
-- Conversation history, sessions, or persistent state.
-- LangGraph-specific state mapping, checkpointing, or interrupt/resume.
-- File uploads, authentication, or structured forms.
-- Custom application branding or creator-credit configuration.
-- Deployment exporters and production deployment management.
-
-The current interface treats each submission as a separate workflow invocation. It does not maintain conversation state between requests.
-
-## Examples
-
-The `examples/` directory contains:
-
-- `hello_python.py`: a dependency-light example using a plain Python workflow.
-- `hello_langchain.py`: an example using a LangChain Runnable.
+`claris` prints help, `claris --version` prints the release and `claris docs` opens the repository guides. Run `mkdocs serve` for a local searchable copy. See the [guides](docs/index.md), [configuration](docs/configuration.md), [examples](examples/) and [migration notes](CHANGELOG.md).
 
 ## Development
 
-Clone or download the source, then install the project with its development dependencies:
+Run `python -m pytest`, `ruff check src tests examples`, `mkdocs build --strict` and `python -m build`. Read [Contributing](CONTRIBUTING.md) before changing the execution protocol.
+
+## License and author
+
+No license has been selected. Created by [Aditya Sarode](https://adityasarode.com) · hello@adityasarode.com · [GitHub](https://github.com/adityassarode/claris)
+
+## Test the 0.2 update from a ZIP
+
+Extract the archive and open a terminal in the folder containing pyproject.toml. Use Python 3.12 for the tested configuration.
 
 ```bash
+python -m venv .venv
+source .venv/bin/activate
 python -m pip install -e ".[dev]"
+claris --version
+python -m pytest
+claris run examples/minimal.py --port 3000
 ```
 
-Run the tests:
+In Windows PowerShell use `.venv\Scripts\Activate.ps1` for activation. The package, command and import name are all `claris`. Until 0.2 is released, installing by name from PyPI can give you the earlier version.
 
-```bash
-pytest
-```
-
-## Project details
-
-- **Package:** `claris`
-- **Version:** `0.1.0`
-- **Author:** Aditya Sarode
-- **Contact:** hello@adityasarode.com
-
-## License
-
-The project license has not yet been selected. A license file and matching package metadata should be added before describing the published package as an open-source project. See the release notes and package metadata for the current release status.
+For a larger workflow, try `claris run examples/async_sqlite.py`. Send two turns, regenerate the last reply, restart the server and refresh. Try `claris run examples/custom_state.py` to map application-specific fields into the chat. Read [deployment limits](docs/deployment.md) before running multiple workers.

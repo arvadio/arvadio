@@ -2,4 +2,6 @@ include README.md
 include CHANGELOG.md
 recursive-include examples *.py
 recursive-include tests *.py
-recursive-include src/claris/static *.html
+include CONTRIBUTING.md mkdocs.yml
+recursive-include docs *.md *.css
+recursive-include scripts *.py

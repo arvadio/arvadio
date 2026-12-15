@@ -1,14 +1,8 @@
 # Changelog
 
-## 0.1.0
+## 0.2.0 — unreleased
 
-Initial alpha release.
+Breaking change from 0.1.0. Replace the previous HTTP wrapper and static UI with a Streamlit script. Remove the module launcher and the old application class. Replace calls to app.run with a top-level claris.serve(agent=workflow) and launch the script with claris run. Adapt dictionary inputs using RunnableLambda.
 
-- Add `claris.serve()` and the `ClarisApp` runtime.
-- Add a bundled browser interface for invoking workflows.
-- Support synchronous `invoke()` and asynchronous `ainvoke()` methods.
-- Expose the underlying FastAPI application through `app.asgi_app`.
-- Add the `claris run` command.
-- Add basic Python and LangChain examples.
-
-This release is an early runtime foundation. See the README for implemented features and limitations.
+New features include checkpoint-backed chat, timelines, approvals, partial output, replay controls, owner-scoped metadata, offline examples and searchable guides.
+The claris distribution now supports async saver loops, custom graph schemas, opt-in checkpoint forks, paginated history and same-host SQLite execution locks.
