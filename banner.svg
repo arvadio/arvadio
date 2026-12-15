@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 500" width="1500" height="500" role="img" aria-label="Arvadio. The freedom to build.">
-<defs><linearGradient id="v" x2="1" y2="1"><stop stop-color="#8546ff"/><stop offset="1" stop-color="#6116ef"/></linearGradient></defs>
-<path fill="#020208" d="M0 0h1500v500H0z"/><path stroke="#9687ab" stroke-width=".8" d="M52 0v500M0 451h1500"/><path fill="url(#v)" d="M46 445h12v12H46z"/>
-<g fill="#fff" font-family="Inter,Arial,sans-serif" font-weight="700" letter-spacing="-4">
-<path d="M353 259l94-131q10-15 25-15h25q15 0 25 15l56 78h-45q-15 0-22-11l-17-24q-10-14-20 0l-53 76q-9 12-24 12z"/>
-<path fill="url(#v)" d="M458 260l25-36q5-7 13-7h75l-26 36q-5 7-12 7z"/>
-<text x="608" y="237" font-size="130" textLength="542" lengthAdjust="spacingAndGlyphs">Arvadio</text>
-<text x="289" y="355" font-size="86" textLength="922" lengthAdjust="spacingAndGlyphs">The freedom to <tspan fill="url(#v)">build</tspan>.</text>
-</g></svg>
