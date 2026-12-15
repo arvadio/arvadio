@@ -419,6 +419,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#using-uv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Using uv
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#verify" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1091,6 +1102,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#using-uv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Using uv
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#verify" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1137,11 +1159,18 @@
 <div class="highlight"><pre><span></span><code>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s2">"claris[sqlite] @ git+https://github.com/adityassarode/claris.git@main"</span>
 </code></pre></div>
 <p>For other databases, install the saver package required by your graph. Provider SDKs are separate so you can choose a model without installing unrelated dependencies.</p>
+<h2 id="using-uv">Using uv</h2>
+<p>Run this from the directory containing your project's pyproject.toml. The sqlite extra includes the LangGraph SQLite saver. Claris 0.4.1 supports Rich 15.</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"claris[sqlite] @ git+https://github.com/adityassarode/claris.git@main"</span>
+uv<span class="w"> </span>run<span class="w"> </span>claris<span class="w"> </span>--version
+uv<span class="w"> </span>run<span class="w"> </span>claris<span class="w"> </span>run<span class="w"> </span>ui.py
+</code></pre></div>
+<p>If your lockfile already points to an older main commit, run <code>uv lock --upgrade-package claris</code> and then <code>uv sync</code>.</p>
 <h2 id="verify">Verify</h2>
 <div class="highlight"><pre><span></span><code>claris<span class="w"> </span>--version
 python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>check
 </code></pre></div>
-<p>Expect version 0.4.0 for the features in this guide. If the version differs, compare <code>python -m pip show claris</code> with the active environment. Run <code>python -m claris.cli --version</code> to bypass an older command on your PATH.</p>
+<p>Expect version 0.4.1 for the features in this guide. If the version differs, compare <code>python -m pip show claris</code> with the active environment. Run <code>python -m claris.cli --version</code> to bypass an older command on your PATH.</p>
 <p>To remove the package run <code>python -m pip uninstall claris</code>. This leaves your data files in place. Continue with the <a href="../quickstart/">quickstart</a>.</p>
 
 
