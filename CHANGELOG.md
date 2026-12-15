@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1
+
+Allow Rich 15 alongside Rich 13.9 and 14 so existing uv projects can install Claris without downgrading Rich.
 ## 0.4.0 — unreleased
 
 Reuse attached saver connections for personal history, persist project launch settings, and add animated terminal panels, pinned chats, live search and custom starter prompts.
