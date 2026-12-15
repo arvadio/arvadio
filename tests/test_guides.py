@@ -76,7 +76,7 @@ def test_guide(file, tmp_path, monkeypatch):
         )
 
     def launch(agent, **options):
-        for key in ("port", "host", "open_browser"):
+        for key in ("port", "host", "open_browser", "share"):
             options.pop(key, None)
         app = arvadio.create_app(agent, **options)
         manager = app.state.manager
@@ -100,7 +100,13 @@ def test_guide(file, tmp_path, monkeypatch):
             "tools": "express",
             "structured-output": "Duplicate charge",
         }
-        row, waiting, _ = turn(prompt=prompts.get(file.stem, "shipping"))
+        if file.stem == "uploads":
+            doc = arvadio.UploadedFile(
+                "policy.txt", "text/plain", b"Shipping takes two days."
+            )
+            row, waiting, _ = turn(prompt="shipping", files=(doc,))
+        else:
+            row, waiting, _ = turn(prompt=prompts.get(file.stem, "shipping"))
         if waiting:
             row, _, _ = turn(answers={waiting[0].id: "Reject"})
         assert row["status"] == "completed", manager.errors

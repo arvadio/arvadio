@@ -22,6 +22,8 @@ arvadio.serve(lambda prompt: "Server is ready.", title="Local app")
 | --port 8700 | Select an available port |
 | --debug | Show local stack locations for startup and run failures. See [error codes](/errors/). |
 | --no-browser | Print the URL without opening it |
+| --no-share | Disable automatic LAN and Cloudflare sharing |
+| --share | Request LAN and Cloudflare links |
 | --network | Bind to all IPv4 interfaces for a trusted network |
 | --host 127.0.0.1 | Bind to a specific address |
 | arvadio docs | Open https://arvadio.github.io/ |
@@ -32,3 +34,30 @@ Save defaults in arvadio.toml beside the script. CLI flags override file setting
 ## Next steps
 
 [Server configuration](/deployment/) · [Python API](/reference/)
+
+## Share a running app
+
+With a regular browser-history app, `uv run arvadio run app.py` starts three access routes. Keep the terminal running while others use the app.
+
+| Terminal row | Who can open it |
+| --- | --- |
+| Local | Open `http://127.0.0.1:8501` on this computer. |
+| Network | Copy the complete HTTP link to a device on the same trusted LAN. A firewall may block inbound traffic. |
+| Cloudflare | Copy the complete temporary HTTPS link after the tunnel connects. No deployment or Cloudflare account is required. |
+
+**Treat both share links as private.** Include the entire `#share=` suffix. Anyone with the link can call the app, use its tools and incur provider charges. LAN HTTP is unencrypted. Cloudflare handles tunnel traffic. Separate browser histories do not protect data your own tools return. Stop the server with Ctrl+C to revoke links. Restarting creates new links.
+
+Use `uv run arvadio run app.py --no-share` for private work. To keep this setting in a project, save the following in `arvadio.toml`.
+
+```toml
+[server]
+share = false
+```
+
+Personal database history and debug mode stay local. CI and explicit host settings skip automatic tunnels. `--share` explicitly requests both links. `--network` alone retains LAN-only mode for trusted networks without a share code. Avoid explicit public binds for private apps.
+
+### When the tunnel is unavailable
+
+Arvadio looks for `cloudflared` on PATH. On supported Linux, macOS and Windows machines it can download a pinned Cloudflare release on first use, verify its SHA-256 and cache the executable under `~/.arvadio/bin`. If installation fails, [install cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and restart. Check outbound network access and Cloudflare’s Quick Tunnel configuration restrictions. Local chat works even if sharing fails.
+
+[Quick Tunnels](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) are temporary and do not support SSE. The client polls for updates every half second during a remote reply. Local and network connections use SSE. See [deployment](/deployment/) for persistent services.

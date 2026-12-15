@@ -16,7 +16,7 @@ arvadio.serve(measure, title="Character count", max_chars=2000)
 
 ## arvadio.serve
 
-`serve(agent, *, host=None, port=None, open_browser=None, **options)` starts a blocking Uvicorn server. Defaults to loopback and port 8501. Run as a script or through the CLI.
+`serve(agent, *, host=None, port=None, open_browser=None, share=None, **options)` starts a blocking Uvicorn server. Uses port 8501 and [temporary sharing](/cli/) by default. Use `share=False` for a private launch. Run as a script or through the CLI.
 
 ## arvadio.create_app
 
@@ -63,3 +63,7 @@ api = arvadio.create_app(
 ```
 
 Use a graph history mapper for saved state instead of an output mapper. See the [compatibility matrix](/compatibility/) for supported combinations.
+
+## Document input
+
+Pass `file_mapper(question, files)` to either entry point to enable [PDF and text uploads](/langchain/uploads/). It receives a tuple of `arvadio.UploadedFile` objects and returns the runnable input or graph update. With no attachment the usual `input_mapper` is used. Disable regeneration for file-based inputs because the original bytes are not saved.

@@ -55,6 +55,7 @@ class Manager:
         allow_regenerate=False,
         async_loop=None,
         max_workers=32,
+        file_mapper=None,
         input_mapper=None,
         output_mapper=None,
         context=None,
@@ -69,6 +70,7 @@ class Manager:
         self.limit, self.max_chars, self.rate = limit, max_chars, rate
         self.stream_nodes = frozenset(stream_nodes or [])
         self.allow_regenerate = allow_regenerate
+        self.file_mapper = file_mapper
         self.input_mapper = input_mapper
         self.output_mapper = output_mapper
         self.context = context
@@ -170,8 +172,22 @@ class Manager:
                 self.active[owner, tid].request_drain("Cancelled by user")
 
     def submit(
-        self, owner, tid, expected, *, prompt=None, answers=None, regenerate=False
+        self,
+        owner,
+        tid,
+        expected,
+        *,
+        prompt=None,
+        answers=None,
+        regenerate=False,
+        files=(),
     ):
+        if files and (
+            not self.file_mapper or answers is not None or regenerate or prompt is None
+        ):
+            raise SubmissionError(
+                "Attach files to a new question in an app with file_mapper enabled."
+            )
         key = owner, tid
         with self.store.lock, ExitStack() as guard:
             self.store.get(*key)
@@ -267,7 +283,7 @@ class Manager:
             worker_guard = guard.pop_all()
             worker = Thread(
                 target=self.run,
-                args=(key, execution, data, row, stop, replay, worker_guard),
+                args=(key, execution, data, row, stop, replay, worker_guard, files),
                 daemon=True,
             )
             try:
@@ -284,7 +300,7 @@ class Manager:
                 raise
             return worker
 
-    def run(self, key, execution, data, row, stop, replay, guard):
+    def run(self, key, execution, data, row, stop, replay, guard, files):
         _owner, tid = key
 
         def update(**changes):
@@ -315,7 +331,9 @@ class Manager:
         info = {"thread_id": tid, "execution_id": execution}
         log.info("Started workflow", extra=info)
         try:
-            if self.input_mapper and isinstance(data, dict):
+            if files and self.graph:
+                data = self.file_mapper(data["messages"][0].content, files)
+            elif self.input_mapper and isinstance(data, dict):
                 data = self.input_mapper(data["messages"][0].content)
             if self.graph:
                 values = {}
@@ -381,7 +399,9 @@ class Manager:
                     raise OutputError("Expected an assistant message")
             else:
                 prompt = data
-                if self.input_mapper:
+                if files:
+                    data = self.file_mapper(prompt, files)
+                elif self.input_mapper:
                     data = self.input_mapper(prompt)
                 chunks = runnable_stream(self.agent, data, config, self.output_mapper)
                 for chunk in chunks:

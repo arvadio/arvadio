@@ -57,7 +57,22 @@ def start(agent, host, port, open_browser, options):
     if "ARVADIO_HOST" not in os.environ:
         terminal.banner(animate=interactive())
 
-    host = host or os.getenv("ARVADIO_HOST", "127.0.0.1")
+    from .sharing import LinkAccess, Links
+
+    host = host or os.getenv("ARVADIO_HOST")
+    private = (
+        options.get("debug")
+        or os.getenv("ARVADIO_DEBUG") == "1"
+        or options.get("db") is not None
+        or options.get("history") == "local"
+    )
+    share = options.pop("share", None)
+    if share is None:
+        share = os.getenv("ARVADIO_SHARE", "auto")
+        share = share == "1" or (share == "auto" and not host and not os.getenv("CI"))
+    share = share and not private and host in (None, "", "0.0.0.0")
+    host = host or ("0.0.0.0" if share else "127.0.0.1")
+    links = Links() if share else None
     port = port or int(os.getenv("ARVADIO_PORT", "8501"))
     if open_browser is None:
         open_browser = desktop() and os.getenv("ARVADIO_BROWSER", "1") == "1"
@@ -74,6 +89,8 @@ def start(agent, host, port, open_browser, options):
             "Use debug mode only on 127.0.0.1. Turn off network sharing or remove --debug."
         )
     app = create_app(agent, **options)
+    if links:
+        app = LinkAccess(app, links)
     local = "127.0.0.1" if host == "0.0.0.0" else host
     url = f"http://{local}:{port}"
     with socket.socket() as sock:
@@ -105,19 +122,27 @@ def start(agent, host, port, open_browser, options):
                     return
                 time.sleep(0.04)
             ip = lan_ip() if host == "0.0.0.0" else None
+            network = f"http://{ip}:{port}" if ip else None
             terminal.ready(
                 Path(sys.argv[0]),
                 url,
-                f"http://{ip}:{port}" if ip else None,
+                links.link(network) if links and network else network,
+                sharing=bool(links),
                 personal=options.get("db") is not None
                 or options.get("history") == "local",
                 debug=options.get("debug", False),
             )
+            if links:
+                threading.Thread(target=links.connect, args=(url,), daemon=True).start()
             if open_browser:
                 open_url(url)
 
         threading.Thread(target=ready, daemon=True).start()
-        server.run(sockets=[sock])
+        try:
+            server.run(sockets=[sock])
+        finally:
+            if links:
+                links.close()
 
 
 def settings(path):
@@ -129,7 +154,7 @@ def settings(path):
     if not isinstance(values, dict):
         raise TypeError("Use a [server] table in arvadio.toml.")
     for name, value in values.items():
-        if name not in {"port", "network", "open_browser"}:
+        if name not in {"port", "network", "share", "open_browser"}:
             raise ValueError(f"Unknown server option {name}")
         if type(value) is not (int if name == "port" else bool):
             raise ValueError(f"Invalid value for {name}")
@@ -160,6 +185,11 @@ def main():
         action="store_true",
         help="Show local diagnostic locations without exception bodies",
     )
+    run.add_argument(
+        "--share",
+        action=argparse.BooleanOptionalAction,
+        help="Create LAN and temporary Cloudflare links. Use --no-share for local only.",
+    )
     run.add_argument("--no-browser", action="store_true")
     commands.add_parser("docs", help="Open the documentation")
     args, extra = parser.parse_known_args()
@@ -188,14 +218,18 @@ def main():
         parser.error(str(exc))
     if args.port is None:
         args.port = config.get("port", 8501)
-    args.host = args.host or ("0.0.0.0" if config.get("network") else "127.0.0.1")
+    if args.share is None:
+        args.share = config.get("share")
+    if args.host is None and "network" in config and args.share is None:
+        args.host = "0.0.0.0" if config["network"] else "127.0.0.1"
     args.no_browser = args.no_browser or not config.get("open_browser", True)
     if not 1 <= args.port <= 65535:
         parser.error("Port must be 1–65535.")
     welcome(offer=False)
     os.environ.update(
         ARVADIO_DEBUG="1" if args.debug else "0",
-        ARVADIO_HOST=args.host,
+        ARVADIO_HOST=args.host or "",
+        ARVADIO_SHARE="auto" if args.share is None else str(int(args.share)),
         ARVADIO_PORT=str(args.port),
         ARVADIO_BROWSER="0" if args.no_browser else "1",
     )

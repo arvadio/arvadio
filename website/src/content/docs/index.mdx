@@ -8,6 +8,16 @@ hero:
 ---
 import { CardGrid, LinkCard } from '@astrojs/starlight/components'
 
+## Start with one small project
+
+<CardGrid>
+<LinkCard title="First LangChain app" description="Connect a prompt, a practice model and a parser. Translate a greeting without an API key." href="/first-chain/" />
+<LinkCard title="First LangGraph app" description="Trace a message through one node. Learn what state, edges and compile mean." href="/first-graph/" />
+<LinkCard title="Ask a PDF" description="Drop a policy into chat. Split, embed and cite its pages in your own Python code." href="/langchain/uploads/" />
+<LinkCard title="Share a demo" description="Open on your phone or send a temporary Cloudflare link to a teammate." href="/cli/" />
+</CardGrid>
+
+
 ## Already have a graph?
 
 If `main.py` exports a compiled graph called `app`, add this file beside it.
@@ -33,3 +43,18 @@ arvadio.serve(app, title="Support desk")
 ## Resolve a problem
 
 Look up a [run error](/errors/), check the [integration matrix](/compatibility/) or review the [Python API](/reference/).
+
+## Which framework fits your project?
+
+Choose based on what you want to build and which parts of the interface you want to own. These tools can work together. Arvadio itself uses FastAPI and React.
+
+| Framework | A good starting point for | How you build |
+| --- | --- | --- |
+| **Arvadio** | A chat interface for an existing LangChain or LangGraph project | Pass a runnable or graph to `serve`. The bundled client handles streaming, threads, tool activity and approval prompts. |
+| [Streamlit](https://docs.streamlit.io/) | A dashboard with chat beside charts and filters | Write Python widgets and manage reruns, session state and chat history. |
+| [FastAPI](https://fastapi.tiangolo.com/) | A custom backend for multiple web or mobile clients | Define endpoints and response models. Pair them with a frontend of your choice. |
+| [Gradio](https://www.gradio.app/docs) | A shareable model demo with inputs such as images and audio | Wrap a prediction function in an interface or arrange components with Blocks. |
+| [Chainlit](https://docs.chainlit.io/) | A conversational app with custom steps and actions | Define message handlers and lifecycle hooks in Python. |
+| [Panel](https://panel.holoviz.org/) | An interactive data exploration workspace | Combine reactive Python views, plots and chat components. |
+| [Dash](https://dash.plotly.com/) | An analytics application with linked charts | Define layouts and callbacks connecting controls to visualizations. |
+| [React](https://react.dev/) | A bespoke product interface | Build your components, interactions and connection to an API in JavaScript or TypeScript. |

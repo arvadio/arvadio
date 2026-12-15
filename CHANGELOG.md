@@ -1,3 +1,9 @@
+# Arvadio 0.8.0
+
+- Share development chats with temporary LAN and Cloudflare links. Use --no-share for private apps.
+- Add file_mapper and UploadedFile for turn-scoped PDF and text retrieval.
+- Add first LangChain and LangGraph projects, a PDF guide and a framework comparison.
+
 # Arvadio 0.7.0
 
 - Show live tool progress, actionable failure codes and matching server run IDs.

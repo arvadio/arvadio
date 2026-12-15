@@ -13,8 +13,8 @@ export default defineConfig({
     customCss: ['./src/theme.css'],
     components: {Hero:'./src/components/Hero.astro',SocialIcons:'./src/components/Links.astro'},
     sidebar: [
-      {label:'Get started',items:['installation','quickstart',{slug:'examples',label:'Project examples',badge:'Try it'},'providers','concepts','customize']},
-      {label:'LangChain',items:['langchain/models','langchain/chains','langchain/agents','langchain/tools','langchain/retrieval','langchain/rag','langchain/structured-output','langchain/middleware','langchain/fallbacks']},
+      {label:'Get started',items:['installation','first-chain','first-graph','quickstart',{slug:'examples',label:'Project examples',badge:'Try it'},'providers','concepts','customize']},
+      {label:'LangChain',items:['langchain/models','langchain/chains','langchain/agents','langchain/tools','langchain/retrieval','langchain/rag','langchain/uploads','langchain/structured-output','langchain/middleware','langchain/fallbacks']},
       {label:'LangGraph',items:['langgraph/graphs','langgraph/state','langgraph/routing','langgraph/command','langgraph/send','langgraph/subgraphs','langgraph/functional','workflows','langgraph/context','langgraph/store','langgraph/recovery']},
       {label:'Memory and streaming',items:['chat-history','memory/savers','memory/async','streaming']},
       {label:'Operations',items:['deployment','testing','errors','troubleshooting']},

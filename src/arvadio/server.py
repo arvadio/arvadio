@@ -21,9 +21,11 @@ from .engine import Manager, SubmissionError
 from .feedback import diagnosis, storage_error
 from .migration import HistoryConflict, sync_history
 from .store import ConversationUnavailable
+from .uploads import BodyLimit, Document, decode
 
 
 class Turn(BaseModel):
+    files: list[Document] = Field(default_factory=list, max_length=5)
     id: str
     execution: str
     prompt: str | None = None
@@ -68,6 +70,8 @@ def application(
     app = FastAPI(title=title, docs_url=None, redoc_url=None, openapi_url=None)
     cookie = "arvadio_" + key
     app.state.manager = manager
+
+    app.add_middleware(BodyLimit)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, exc: RequestValidationError):
@@ -151,6 +155,7 @@ def application(
             "accent": accent,
             "placeholder": placeholder,
             "suggestions": suggestions or [],
+            "uploads": manager.file_mapper is not None,
             "maxChars": manager.max_chars,
             "personal": personal,
             "temporary": temporary or (not saver and path == ":memory:"),
@@ -213,6 +218,7 @@ def application(
             owner,
             body.id,
             body.execution,
+            files=decode(body.files),
             prompt=body.prompt,
             answers=body.answers,
             regenerate=body.regenerate,

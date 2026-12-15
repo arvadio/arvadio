@@ -150,3 +150,90 @@ def test_progress_reaches_sse_before_completion():
         for event in chunk.get("events", [])
     )
     assert row["status"] == "completed"
+
+
+def test_pdf_and_text_turns():
+    import base64
+
+    def mapper(question, files):
+        assert files[0].name == "policy.pdf"
+        assert files[0].open().read() == b"%PDF-1.7"
+        return question + files[1].data.decode()
+
+    c = client(arvadio.create_app(lambda x: x, file_mapper=mapper))
+    tid = c.post("/api/chats").json()["id"]
+    files = [
+        {"name": "../policy.pdf", "data": base64.b64encode(b"%PDF-1.7").decode()},
+        {"name": "notes.txt", "data": "eWVz"},
+    ]
+    row, _ = turn(c, tid, prompt="Return? ", files=files)
+    assert row["history"] == [["user", "Return? "], ["assistant", "Return? yes"]]
+    row, _ = turn(c, tid, row["execution"], prompt="Plain")
+    assert row["history"][-1][1] == "Plain"
+    for bad in [
+        files * 3,
+        [{"name": "a.pdf", "data": "eWVz"}],
+        [{"name": "a.txt", "data": "!invalid"}],
+    ]:
+        assert (
+            c.post(
+                "/api/run",
+                json={
+                    "id": tid,
+                    "execution": row["execution"],
+                    "prompt": "Read",
+                    "files": bad,
+                },
+            ).status_code
+            == 422
+        )
+
+
+def test_graph_upload():
+    from langchain_core.messages import HumanMessage
+
+    graph = StateGraph(MessagesState)
+    graph.add_node(
+        "reply",
+        lambda state: {"messages": [AIMessage(content=state["messages"][-1].content)]},
+    )
+    graph.add_edge(START, "reply")
+    c = client(
+        arvadio.create_app(
+            graph.compile(),
+            file_mapper=lambda q, files: {
+                "messages": [HumanMessage(content=q + files[0].name)]
+            },
+        )
+    )
+    tid = c.post("/api/chats").json()["id"]
+    row, _ = turn(
+        c, tid, prompt="Read ", files=[{"name": "policy.txt", "data": "eWVz"}]
+    )
+    assert row["history"][-1][1] == "Read policy.txt"
+
+
+def test_shared_api_and_tunnel_origin():
+    from arvadio.sharing import LinkAccess, Links
+
+    links = Links()
+    links.tunnel = "https://example.trycloudflare.com"
+    app = LinkAccess(arvadio.create_app(str), links)
+    with TestClient(
+        app,
+        base_url="http://example.trycloudflare.com",
+        client=("127.0.0.1", 4000),
+        headers={"origin": links.tunnel, "x-arvadio": "1"},
+    ) as c:
+        assert c.get("/api/config").status_code == 403
+        c.headers["x-arvadio-share"] = links.secret
+        r = c.get("/api/config")
+        assert r.status_code == 200 and "Secure" in r.headers["set-cookie"]
+    assert client(app).get("/api/config").status_code == 200
+    remote = TestClient(
+        app,
+        base_url="http://127.0.0.1",
+        client=("192.168.1.7", 4010),
+        headers={"x-arvadio": "1"},
+    )
+    assert remote.get("/api/config").status_code == 403

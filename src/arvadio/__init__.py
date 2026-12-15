@@ -2,12 +2,26 @@
 
 from asyncio import AbstractEventLoop
 from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from io import BytesIO
 from os import PathLike
 from pathlib import Path
 from typing import Any
 
-__version__ = "0.7.0"
-__all__ = ["__version__", "create_app", "serve"]
+
+@dataclass(frozen=True, slots=True)
+class UploadedFile:
+    name: str
+    content_type: str
+    data: bytes
+
+    def open(self) -> BytesIO:
+        """Create an independent seekable stream for a parser."""
+        return BytesIO(self.data)
+
+
+__version__ = "0.8.0"
+__all__ = ["UploadedFile", "__version__", "create_app", "serve"]
 
 
 def create_app(
@@ -36,6 +50,7 @@ def create_app(
     allow_regenerate: bool = False,
     async_loop: AbstractEventLoop | None = None,
     max_workers: int = 32,
+    file_mapper: Callable[[str, tuple[UploadedFile, ...]], Any] | None = None,
     input_mapper: Callable[[str], Any] | None = None,
     output_mapper: Callable[[Any], str] | None = None,
     context: Any = None,
@@ -130,6 +145,10 @@ def create_app(
         for fn in (input_mapper, output_mapper, history_mapper)
     ):
         raise ValueError("Provide callable input, output and history mappers.")
+    if file_mapper is not None and (not callable(file_mapper) or allow_regenerate):
+        raise ValueError(
+            "Provide a callable file_mapper and disable regeneration for uploads."
+        )
     if not is_graph and (history_mapper is not None or context is not None):
         raise ValueError("Use history_mapper and context with compiled graphs only.")
     if is_graph and output_mapper is not None:
@@ -180,6 +199,7 @@ def create_app(
             "allow_regenerate": allow_regenerate,
             "async_loop": async_loop,
             "max_workers": max_workers,
+            "file_mapper": file_mapper,
             "input_mapper": input_mapper,
             "output_mapper": output_mapper,
             "context": context,
@@ -188,8 +208,20 @@ def create_app(
     )
 
 
-def serve(agent: Any, *, host=None, port=None, open_browser=None, **options) -> None:
+def serve(
+    agent: Any,
+    *,
+    host=None,
+    port=None,
+    open_browser=None,
+    share: bool | None = None,
+    **options,
+) -> None:
     """Run the packaged chat application. See create_app for chat options."""
     from .cli import start
 
+    if share is not None:
+        if type(share) is not bool:
+            raise TypeError("Set share to True or False.")
+        options["share"] = share
     start(agent, host, port, open_browser, options)

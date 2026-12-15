@@ -41,6 +41,10 @@ uv run arvadio run app.py
 
 Once the release is on PyPI, use `pip install arvadio` or `uv add arvadio`. Add the `agents` extra for LangChain agents, `sqlite` for SQLite checkpoints or both with `arvadio[agents,sqlite]`. Your model provider package is installed separately.
 
+**Sharing is active by default for ordinary development runs.** The terminal prints local, trusted LAN and temporary Cloudflare addresses when available. Keep links private. Recipients can invoke models and tools. Use `arvadio run app.py --no-share` for local work. [Sharing and privacy](https://arvadio.github.io/cli/).
+
+New to Python AI apps? Start with [a LangChain translator](https://arvadio.github.io/first-chain/) or [a one-node LangGraph](https://arvadio.github.io/first-graph/). To handle PDFs in `main.py` without paths, see [file uploads and retrieval](https://arvadio.github.io/langchain/uploads/).
+
 The default server opens [127.0.0.1:8501](http://127.0.0.1:8501). Use `--no-browser` on a remote host and Ctrl+C to stop. Node.js is only needed to work on frontend source.
 
 ## Start with a working example

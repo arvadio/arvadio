@@ -9,7 +9,7 @@ import arvadio
 def health_reply(prompt):
     return "The model endpoint is ready for testing."
 
-arvadio.serve(health_reply, port=8800, open_browser=False)
+arvadio.serve(health_reply, port=8800, open_browser=False, share=False)
 ```
 
 The wheel bundles the React application. FastAPI serves static files, JSON endpoints and a server-sent event stream. Uvicorn starts with the Python process.

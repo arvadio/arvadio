@@ -178,3 +178,30 @@ def test_missing_model_setting(tmp_path):
     path.write_text('raise KeyError("CHAT_MODEL")')
     result = cli("run", str(path))
     assert result.returncode == 2 and "Set CHAT_MODEL" in result.stderr
+
+
+def test_tunnel_waits_for_registration(monkeypatch, capsys):
+    from arvadio import sharing
+
+    links = sharing.Links()
+
+    class Child:
+        def terminate(self):
+            pass
+
+        def wait(self):
+            pass
+
+        @property
+        def stdout(self):
+            yield "error from https://api.trycloudflare.com/tunnel"
+            yield "| https://sample-123.trycloudflare.com |"
+            assert not links.tunnel
+            yield "Registered tunnel connection"
+            assert links.tunnel == "https://sample-123.trycloudflare.com"
+
+    monkeypatch.setattr(sharing, "client_binary", lambda: "cloudflared")
+    monkeypatch.setattr(sharing.subprocess, "Popen", lambda *a, **kw: Child())
+    links.connect("http://127.0.0.1:8501")
+    assert links.link("https://sample-123.trycloudflare.com") in capsys.readouterr().out
+    assert links.tunnel is None

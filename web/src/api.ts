@@ -8,6 +8,7 @@ export type Config = {
   suggestions: string[];
   maxChars: number;
   personal: boolean;
+  uploads: boolean;
   temporary: boolean;
 };
 export type Chat = {
@@ -31,7 +32,17 @@ export type Row = Chat & {
   events: { label: string; status: string; type: string; details?: string[] }[];
   waiting: { id: string; value: unknown }[];
 };
-export const headers = { "X-Arvadio": "1", "Content-Type": "application/json" };
+const invite = new URLSearchParams(location.hash.slice(1)).get("share");
+if (invite) {
+  sessionStorage.setItem("arvadioShare", invite);
+  history.replaceState(null, "", location.pathname + location.search);
+}
+const share = sessionStorage.getItem("arvadioShare");
+export const headers: Record<string, string> = {
+  ...(share ? { "X-Arvadio-Share": share } : {}),
+  "X-Arvadio": "1",
+  "Content-Type": "application/json",
+};
 export async function api<T>(
   path: string,
   method = "GET",

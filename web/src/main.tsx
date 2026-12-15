@@ -51,6 +51,24 @@ import {
 import "./style.css";
 
 const attachments = new SimpleTextAttachmentAdapter();
+class Documents extends SimpleTextAttachmentAdapter {
+  accept =
+    ".pdf,.txt,.csv,.md,.json,application/pdf,text/plain,text/markdown,text/csv,application/json";
+  async send(a: Parameters<SimpleTextAttachmentAdapter["send"]>[0]) {
+    return { ...a, status: { type: "complete" as const }, content: [] };
+  }
+}
+const documents = new Documents();
+function encode(file: File) {
+  return new Promise<{ name: string; data: string }>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () =>
+      resolve({ name: file.name, data: String(reader.result).split(",")[1] });
+    reader.onerror = () =>
+      reject(Error("Could not read the attachment. Please select it again."));
+    reader.readAsDataURL(file);
+  });
+}
 const chatPath = (id: string) => "chat?" + new URLSearchParams({ id });
 const RichText = lazy(() => import("./Markdown"));
 function Markdown() {
@@ -116,8 +134,14 @@ function Composer({ config, busy }: { config: Config; busy: boolean }) {
         <div className="flex items-center justify-between">
           <C.AddAttachment
             className="tool"
-            aria-label="Attach text file"
-            title="Attach text, CSV, Markdown or JSON"
+            aria-label={
+              config.uploads ? "Attach PDF or text file" : "Attach text file"
+            }
+            title={
+              config.uploads
+                ? "PDF, TXT, CSV, Markdown or JSON · 5 files, 10 MiB total"
+                : "Attach text, CSV, Markdown or JSON"
+            }
           >
             <Plus />
           </C.AddAttachment>
@@ -235,6 +259,28 @@ function Room({
   useEffect(() => {
     if (!busy || !row) return;
     const ac = new AbortController();
+    if (location.hostname.endsWith(".trycloudflare.com")) {
+      let timer: number;
+      async function poll() {
+        try {
+          const next = await api<Row>(chatPath(id));
+          if (ac.signal.aborted) return;
+          set(next);
+          if (next.status !== "running") {
+            refresh();
+            return;
+          }
+        } catch (e) {
+          if (!ac.signal.aborted) fail(explain(e));
+        }
+        if (!ac.signal.aborted) timer = window.setTimeout(poll, 500);
+      }
+      void poll();
+      return () => {
+        ac.abort();
+        clearTimeout(timer);
+      };
+    }
     void subscribe(
       id,
       row.execution,
@@ -285,7 +331,7 @@ function Room({
     convertMessage: (m) => m,
     isRunning: busy,
     isDisabled: sending || !!(id && !row),
-    adapters: { attachments },
+    adapters: { attachments: config.uploads ? documents : attachments },
     onNew: async (m) => {
       const prompt = [
         ...m.content,
@@ -299,6 +345,30 @@ function Room({
             config.maxChars +
             " characters.",
         );
+        return;
+      }
+      const files = (m.attachments || []).flatMap((a) =>
+        a.file ? [a.file] : [],
+      );
+      if (config.uploads && files.length) {
+        if (
+          files.length > 5 ||
+          files.some((f) => !f.size) ||
+          files.reduce((n, f) => n + f.size, 0) > 10 * 1024 * 1024
+        ) {
+          fail("Attach up to five nonempty documents totaling at most 10 MiB.");
+          return;
+        }
+        try {
+          await run({
+            prompt: prompt.trim()
+              ? prompt
+              : "Summarize the attached documents.",
+            files: await Promise.all(files.map(encode)),
+          });
+        } catch (e) {
+          fail(explain(e));
+        }
         return;
       }
       await run({ prompt });

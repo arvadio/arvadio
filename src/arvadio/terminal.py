@@ -39,15 +39,16 @@ def banner(animate=False):
     console.print(header("bold #996bff"))
 
 
-def ready(path, url, network, *, personal=False, debug=False):
+def ready(path, url, network, *, personal=False, debug=False, sharing=False):
     console = Console(highlight=False)
     table = Table.grid(padding=(0, 3), pad_edge=True)
     table.add_column(style="#aaa6b8")
     table.add_column(overflow="fold")
     table.add_row(Text("● Ready", style="bold #90dbc0"), Text(path.name, style="bold"))
     table.add_row("  Local", Text(url, style=f"underline link {url}"))
-    if network:
-        table.add_row("  Network", Text(network, style=f"underline link {network}"))
+    if not sharing:
+        table.add_row("  Network", Text(network or "Off · local only"))
+        table.add_row("  Cloudflare", "Off · local or LAN only")
     table.add_row(
         "  History",
         "Personal database · all local browsers"
@@ -58,6 +59,16 @@ def ready(path, url, network, *, personal=False, debug=False):
         table.add_row("  Debug", "Enabled · stack locations visible")
     console.print()
     console.print(table)
+    if sharing:
+        print(
+            "   Network      " + (network or "Unavailable · check your network"),
+            flush=True,
+        )
+        print("   Cloudflare   Connecting…", flush=True)
+        print(
+            "   Anyone with a complete link can run your app and use its tools. Keep links private.",
+            flush=True,
+        )
     console.print(
         Text("   Ctrl+C  Stop server    ·    arvadio docs  Open guides\n", style="dim")
     )
