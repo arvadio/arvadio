@@ -83,3 +83,33 @@ def test_node_filter(monkeypatch):
     manager.submit("alice", tid, "", prompt="hi").join(5)
     assert chunks and all("answer".startswith(value) for value in chunks)
     assert manager.view("alice", tid)[0]["history"][-1] == ["assistant", "answer"]
+
+
+def test_database_binding(tmp_path):
+    from claris.migration import sync_history, validate_db
+
+    conn = sqlite3.connect(tmp_path / "chatbot.db", check_same_thread=False)
+    saver = SqliteSaver(conn)
+    graph = (
+        StateGraph(MessagesState)
+        .add_node("chat", lambda state: {"messages": [("assistant", "hi")]})
+        .add_edge(START, "chat")
+        .compile(checkpointer=saver)
+    )
+    for db in ("auto", conn, saver):
+        validate_db(graph, db)
+    with pytest.raises(ValueError):
+        validate_db(graph, "another.db")
+    manager = Manager(graph, tmp_path / "history.db")
+    assert sync_history(manager, "owner") == 0
+    graph.invoke(
+        {"messages": [("user", "original")]}, {"configurable": {"thread_id": "old"}}
+    )
+    assert sync_history(manager, "owner") == 1
+    manager.store.update("owner", "old", title="Keep this title", edited=True)
+    graph.invoke(
+        {"messages": [("user", "newer")]}, {"configurable": {"thread_id": "new"}}
+    )
+    assert sync_history(manager, "owner") == 1
+    assert manager.store.get("owner", "old")["title"] == "Keep this title"
+    conn.close()

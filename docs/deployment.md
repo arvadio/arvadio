@@ -1,6 +1,6 @@
 # Deployment
 
-Start locally with the [CLI](cli.md). For a container, copy the project into a Python 3.12 image, install the sqlite extra and run `claris run examples/recovery.py --host 0.0.0.0 --port 8501`. Mount .claris on persistent storage and expose the service only behind authenticated HTTPS with WebSocket support.
+Start locally with the [CLI](cli.md). For a container, copy the project into a Python 3.12 image, install the sqlite extra and run `claris run ui.py --host 0.0.0.0 --port 8501`. Mount .claris on persistent storage and expose the service only behind authenticated HTTPS with WebSocket support.
 
 ## Ownership
 

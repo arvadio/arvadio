@@ -1,17 +1,60 @@
 # LangGraph integration
 
-Import an already compiled graph or use a cached factory as in examples/minimal.py. A chat graph accepts a messages state with an append reducer and returns an AI message. Claris sends a HumanMessage and supplies configurable.thread_id on each turn. It reads get_state from the original graph. Without a saver the next turn receives only its own input.
+Pass the compiled graph directly. Claris keeps its saver, nodes, tools and callbacks. The default adapter sends a HumanMessage under messages and reads public human and assistant messages from the latest root state. A new chat gets a new configurable.thread_id. Switching chats restores the previous ID.
 
-The v2 messages stream supplies text, custom carries progress and values supplies the final root state. Callbacks track nested and parallel work, including subgraphs. Name known agents with agent_names. Tag internal model calls nostream and keep private output outside the public messages channel.
+## Stream only the final node
 
-Graphs with InMemorySaver or no saver use astream. The default durable path uses synchronous get_state and stream with a thread-safe connection. Pass async_loop to use aget_state and astream on a persistent background loop. See examples/async_sqlite.py for initialization and cleanup.
+A graph may call several models while planning and answering. If your final response comes from a node named chat, use its exact graph name.
 
-Use [interrupts](human.md) for user decisions and [checkpoint recovery](recovery.md) for pending work. See the [LangGraph streaming guide](https://docs.langchain.com/oss/python/langgraph/streaming).
+```python title="ui.py"
+from main import app
+import claris
 
-## Custom workflow state
+claris.serve(
+    agent=app,
+    stream_nodes=["chat"],
+    agent_names={"search": "Research", "chat": "Writer"},
+)
+```
 
-Run `claris run examples/custom_state.py`. Type “invoice” to route to Billing. The input mapper translates each new prompt to the existing graph schema. The history mapper reads the public transcript from checkpoint values, including empty state before the first message. Return a list of pairs with user or assistant as the role and a plain string as the second value. Keep both mappers deterministic. Set stream=False when intermediate model text must stay private.
+Claris reads the langgraph_node field from the v2 messages stream. The node filter applies to live tokens. The completed transcript comes from state, so keep private intermediate results out of messages or supply a history mapper. Tag internal model calls nostream to exclude their tokens at the source. See [LangGraph streaming](https://docs.langchain.com/oss/python/langgraph/streaming).
 
-## Regeneration
+## Map a custom schema
 
-Enable allow_regenerate only for workflows whose final node can run again safely. For standard message graphs Claris checks the latest checkpoint’s parent. It must have one pending node, no pending interrupt and a human message at the end. Its visible transcript must match the current transcript minus the final response. Claris continues from that checkpoint ID on the same thread, preserving the previous branch in the saver. Custom mappers, stateless graphs and missing checkpoint history cannot use this feature.
+A ticket service may store two parallel lists named requests and results. Map one new question into an update and project the current state into display rows. The graph must append those list updates using its reducers.
+
+```python title="ui.py"
+import claris
+from main import app
+
+def to_state(question):
+    return {"requests": [question]}
+
+def to_chat(state):
+    rows = []
+    answers = state.get("results", [])
+    for i, question in enumerate(state.get("requests", [])):
+        rows.append(("user", question))
+        if i < len(answers):
+            rows.append(("assistant", answers[i]))
+    return rows
+
+claris.serve(
+    agent=app,
+    input_mapper=to_state,
+    history_mapper=to_chat,
+    stream=False,
+)
+```
+
+The input mapper runs on fresh prompts only. The history mapper must tolerate empty state and unanswered turns. Roles are user and assistant. Keep these functions free of side effects.
+
+## Async databases
+
+In-memory graphs use astream. The default durable path uses get_state and stream with a thread-safe connection. For an async-only saver, construct the connection, saver and graph on a persistent background event loop. Export both app and loop and pass `async_loop=loop` to serve. The worker uses aget_state and astream on that loop. Its lifetime must cover the server session. Calling asyncio.run once to build the graph closes the loop too early.
+
+## Regenerate a response
+
+Enable allow_regenerate only for repeatable final nodes. Claris inspects the parent checkpoint. A replay needs one pending node, no waiting interrupt, a final human message and a visible history matching the transcript before the last response. The worker continues with None on that checkpoint ID. The original branch remains in the saver. Custom mappers and stateless graphs cannot use this feature.
+
+Read [persistence](https://docs.langchain.com/oss/python/langgraph/persistence) for saver semantics and [recovery](recovery.md) for user-facing continuation rules.

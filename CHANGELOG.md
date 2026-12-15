@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.3.0 — unreleased
+## 0.4.0 — unreleased
+
+Reuse attached saver connections for personal history, persist project launch settings, and add animated terminal panels, pinned chats, live search and custom starter prompts.
+
+## 0.3.0
 
 Dark chat layout, clipboard actions, private SQLite thread import, streaming node filters, desktop launch and a redesigned guide site.
 

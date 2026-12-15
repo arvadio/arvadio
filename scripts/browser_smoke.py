@@ -31,7 +31,7 @@ with sync_playwright() as p:
     page.get_by_role("button", name="Copy response").first.click()
     assert page.evaluate("navigator.clipboard.readText()") == reply
     page.get_by_text("New chat", exact=True).click()
-    page.get_by_text("Send a message to try streaming chat.", exact=False).wait_for()
+    page.get_by_text("What’s on your mind?", exact=False).wait_for()
     page.locator("textarea").last.fill("another")
     page.locator("textarea").last.press("Enter")
     page.get_by_text("Turn 1 · You said another", exact=True).first.wait_for()

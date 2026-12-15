@@ -1,14 +1,41 @@
-# Installation
+# Install Claris
 
-Use Python 3.11 through 3.14. From the repository root, create an environment and install the checkout.
+Use Python 3.11–3.14. Install Claris in the same environment as your application so it can import your graph and provider packages.
+
+## Create an environment
+
+Skip this step if your project already has an active virtual environment.
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate
-python -m pip install -e ".[dev]"
-claris --version
 ```
 
-On Windows activate with `.venv\Scripts\Activate.ps1`. A base install with `python -m pip install .` includes Streamlit for rendering, LangGraph for state and langchain-core for callbacks and runnables, and filelock for local worker coordination. The sqlite extra adds a persistent graph saver. The dev extra includes it.
+On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`.
 
-After updating the checkout, use `python -m pip install --upgrade .`. Remove with `python -m pip uninstall claris`. If the command is missing, activate the same environment and check `python -m pip show claris`. See [tested versions](decisions.md).
+## Install the current build
+
+The 0.4 API is available from GitHub. These commands need Git. For a reproducible deployment replace main with your tested commit SHA and lock the resolved dependencies.
+
+```bash
+python -m pip install --upgrade "claris @ git+https://github.com/adityassarode/claris.git@main"
+```
+
+For SQLite persistence install the optional LangGraph SQLite saver with the same command using the sqlite extra.
+
+```bash
+python -m pip install --upgrade "claris[sqlite] @ git+https://github.com/adityassarode/claris.git@main"
+```
+
+For other databases, install the saver package required by your graph. Provider SDKs are separate so you can choose a model without installing unrelated dependencies.
+
+## Verify
+
+```bash
+claris --version
+python -m pip check
+```
+
+Expect version 0.4.0 for the features in this guide. If the version differs, compare `python -m pip show claris` with the active environment. Run `python -m claris.cli --version` to bypass an older command on your PATH.
+
+To remove the package run `python -m pip uninstall claris`. This leaves your data files in place. Continue with the [quickstart](quickstart.md).

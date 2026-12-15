@@ -1,25 +1,56 @@
-# Restore existing SQLite conversations
+# Connect a database
 
-Your compiled graph already has a checkpointer. Claris supplies the selected thread ID and calls the graph’s state and streaming methods. The separate sidebar index starts empty because an existing SQLite thread ID carries no browser ownership information.
+Claris reads the saver attached to your compiled graph. The graph decides where to persist messages. You never need to give Claris a second database URL.
 
-## Import your personal database
+## Choose who can see earlier conversations
 
-Use this only on a trusted single-user machine with a database containing only your conversations. Back up the database first. Keep the original working directory if your database filename is relative.
+| Use case | Configuration |
+|---|---|
+| Shared app or new project | `claris.serve(agent=app)` |
+| Private app with existing conversations | `claris.serve(agent=app, db="auto")` |
+| Private app with an exported saver | `claris.serve(agent=app, db=checkpoint)` |
+| Private app with an exported SQLite connection | `claris.serve(agent=app, db=conn)` |
 
-1. In main.py use a synchronous LangGraph SqliteSaver with a SQLite connection opened with `check_same_thread=False`. Keep the existing database path. Export the compiled graph as app.
-2. In ui.py import app from main and call `claris.serve(agent=app, title="My Chatbot", stream_nodes=["chat"])`. Substitute your actual node name or omit stream_nodes to receive every public model stream.
-3. Run the following once from the project folder.
+In all cases start with `claris run ui.py`. When you omit db, Claris still passes the selected thread ID to the original saver. Only conversations indexed for the current owner appear. This is the default for shared databases.
 
-```bash
-claris run ui.py --import-sqlite
+## Personal history
+
+Use this mode only when **every thread in the saver belongs to you**. A database thread ID carries no proof of ownership. Use a private local launch without a reverse proxy or tunnel.
+
+```python title="ui.py"
+from main import app
+import claris
+
+claris.serve(agent=app, db="auto", title="My Chatbot")
 ```
 
-The first browser to open the private server receives the imported index. Check the newest conversation and send another message. Claris continues on the original thread. The importer reads root checkpoint IDs and derives titles from the first human message. It leaves the original checkpoints intact. If there are no conversations, confirm that main.py opens the intended database.
+The first local browser claims the personal index. A new browser session scans for additional threads. Refresh after another program adds conversations. The sidebar preserves your titles, pins and deletions. Use the original browser profile, host and port to keep access.
 
-For subsequent launches use `claris run ui.py`. Keep the same browser profile, host, port and index location. Import runs once per index. Deleting a conversation removes its sidebar entry and leaves the checkpoint data in place.
+For the same result with explicit binding, pass the exact object exported from main.py. Claris checks its identity against the attached saver or its connection. A filename, a URL or an unrelated connection will raise ValueError. Configure a different database in your graph and give it a separate index.
 
-## Storage and access
+![An existing SQLite conversation continued in Claris](assets/chat.png)
 
-The default index is a SQLite file under .claris. Set storage to a separate persistent index path if you intend to move the application. Never point storage at your model's checkpoint file. The import flag refuses LAN launches and shared indexes. Do not use it behind a proxy, on a public server or for databases with other users' data.
+## How discovery works
 
-The node filter applies to live tokens. Use history_mapper to control the final transcript if the graph saves internal messages. See [graph integration](langgraph.md).
+| Backend | Discovery path |
+|---|---|
+| Synchronous LangGraph SQLite saver | Queries root thread IDs in the existing connection and loads state through the graph |
+| Other synchronous savers | Uses the public list(None) protocol, deduplicates root IDs and calls get_state |
+| Asynchronous savers | Uses alist(None) and aget_state on the running async_loop you supply |
+| Saver without global listing | Omit db. New Claris chats still use that saver |
+| InMemorySaver | Discovery lasts for the process lifetime |
+
+A generic listing can traverse many checkpoints. Use the default owner-scoped mode on large or multi-tenant databases. Database products and custom savers vary in listing support. Test your actual backend before rolling out.
+
+## Where the sidebar lives
+
+The graph owns message history. A small SQLite index under .claris tracks owner, title and execution metadata. Use a stable, separate index file when moving your project.
+
+```python title="ui.py"
+import claris
+from main import app
+
+claris.serve(agent=app, storage=".claris/support-index.db")
+```
+
+Keep the index and graph database together in your backup policy. Never commit them. The legacy --import-sqlite command remains available for older launch scripts.

@@ -1,25 +1,59 @@
-# Quickstart
+# Connect your application
 
-Run `claris run examples/minimal.py`. Send “apples” followed by “pears”. The second reply should say “Turn 2”. Start a new chat, then select apples to return. Plain replies have a copy button. Tool workflows include expandable activity.
+This guide assumes you have [installed Claris](installation.md). Start in your application directory. Keep your model initialization and graph compilation in an importable module. Streamlit reruns the UI script when users interact with the page.
 
-![A conversation with a copy action](assets/chat.png)
+## 1. Export your graph
 
-For your own script at the repository root, start with this cached graph factory.
+If `main.py` already exports `app = graph.compile(...)`, keep it and continue to step 2. Put terminal input loops under a main guard so importing the module returns immediately.
 
-```python
-import claris
-from examples.minimal import build
+For a self-contained first run, the following support router works without API keys. It records each request in memory and includes the turn number so you can check thread switching.
 
-claris.serve(agent=build(), title="Notebook")
+```python title="main.py"
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import START, END, MessagesState, StateGraph
+
+
+def route(state: MessagesState):
+    messages = state["messages"]
+    text = messages[-1].text.lower()
+    queue = "Billing" if "invoice" in text else "Support"
+    turn = len(messages) // 2 + 1
+    return {"messages": [("assistant", f"Request {turn} goes to {queue}.")]}
+
+
+graph = StateGraph(MessagesState)
+graph.add_node("route", route)
+graph.add_edge(START, "route")
+graph.add_edge("route", END)
+app = graph.compile(checkpointer=InMemorySaver())
 ```
 
-For a plain LangChain workflow, try this separate script.
+## 2. Add the interface
 
-```python
+```python title="ui.py"
 import claris
-from langchain_core.runnables import RunnableLambda
+from main import app
 
-claris.serve(agent=RunnableLambda(lambda text: text.upper()))
+claris.serve(
+    agent=app,
+    title="Support desk",
+    description="What can we help you with?",
+    suggestions=["Find my invoice", "Report a problem"],
+)
 ```
 
-Save either as ui.py and run `claris run ui.py`. Use [configuration](configuration.md) to adjust streaming and history.
+Suggestion buttons submit their text as a real message. Omit them for an empty composer.
+
+## 3. Start the server
+
+```bash
+claris run ui.py
+```
+
+Select **Find my invoice**. The offline router replies “Request 1 goes to Billing.” Send another message and confirm the number advances. Select **New chat** and send a new request. The number starts at one. Choose the earlier conversation in **Recent** to continue it.
+
+The current conversation’s menu lets you pin, rename and delete the chat. Search filters by title. Deleting removes the sidebar entry and leaves the graph’s checkpoints intact.
+
+## 4. Keep conversations after restart
+
+InMemorySaver stores graph history in the Python process. Replace it in your backend with a durable saver for persistent conversations. Read [connect a database](sqlite.md) to recover earlier personal chats, or follow the [Groq integration](groq.md) for a complete model-backed workflow.

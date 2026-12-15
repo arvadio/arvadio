@@ -4,4 +4,4 @@ A browser session lasts until refresh. The owner identifies a returning browser 
 
 The worker publishes partial text and activity as a run proceeds. A periodic UI fragment reads it. Once the run completes the graph’s messages become authoritative. A separate title model receives up to 60 characters of the first prompt and 160 of the answer. Without it, the first prompt supplies a short title. Manually renamed chats retain their titles.
 
-Search filters titles. Delete removes the index entry only. See [deployment](deployment.md) for storage and retention.
+Pin important conversations from their menu. Search filters titles. Delete hides the entry from future discovery and preserves graph checkpoints. See [deployment](deployment.md) for storage and retention.

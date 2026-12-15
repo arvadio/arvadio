@@ -1,9 +1,26 @@
-# Recovery and reliability
+# Resume interrupted work
 
-Refresh in the same browser to reconnect to a running job. A background worker continues while the process is alive. The latest execution stores its timeline and incomplete text. A new attempt replaces them. Stopping requests cooperative cancellation. A blocking call may still finish.
+When a user returns, Claris looks up their conversation and checks the original graph state. It never resubmits the last question just because a page reloaded.
 
-Try examples/recovery.py. Restart the process while the finish node runs. Return to the same chat. If the checkpoint has pending tasks, Continue or Resume task runs the graph with None. A waiting question needs your specific answer instead. If no pending work exists there is no retry button. Inspect the transcript before deciding whether to send another message.
+| What happened | What to do |
+|---|---|
+| Browser refresh during a run | Return in the same browser. The live worker continues, and the UI reads its partial text. |
+| Waiting for a decision | Answer the displayed questions. A new prompt cannot resume an interrupt. |
+| A node failed after a checkpoint | Inspect the activity and confirm replay is safe. Resume task continues pending work on the same thread. |
+| Server restart during a node | Restore the index and saver, reopen the conversation and choose Continue when work is pending. |
+| No pending checkpoint | Review saved messages before deciding whether to send a new request. |
 
-Checkpoints generally cover super-steps. Partial text cannot restart a function mid-token. Break large operations into nodes and use stable idempotency keys for external writes. Failed nodes may repeat work. No exactly-once guarantee applies.
+## Design a retry-safe workflow
 
-Both the index and checkpoint database must survive a crash. An in-memory saver cannot recover across process restarts. Preserve the browser identity and use the same file paths.
+Split a long job into meaningful nodes. For a billing agent, separate fetching an invoice, checking authorization and issuing the credit. Give the last operation a stable idempotency key accepted by the billing service. A crash after the credit but before the next checkpoint can otherwise repeat that action.
+
+Claris coalesces partial display writes. Some trailing tokens can be lost after a crash. Checkpoints usually cover graph super-steps. Recovery cannot restart at a specific line of Python or a specific token. Cancellation is cooperative and a blocking external call might still finish.
+
+## Verify recovery before deployment
+
+1. Use a disposable record and durable storage for both graph and sidebar.
+2. Stop the server after a completed node and before the next one finishes.
+3. Restart with the same paths, browser origin and authenticated identity.
+4. Open the previous thread. Confirm pending work is offered once and the completed step has not been repeated.
+
+An in-memory saver cannot pass this restart test. See [storage choices](sqlite.md).

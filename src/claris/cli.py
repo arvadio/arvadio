@@ -1,25 +1,17 @@
 import argparse
 import os
-import shutil
 import socket
 import subprocess
 import sys
 import time
+import tomllib
 import webbrowser
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
-from . import __version__
+from . import __version__, terminal
 
 DOCS = "https://adityassarode.github.io/claris/"
-LOGO = r"""
- ██████╗██╗      █████╗ ██████╗ ██╗███████╗
-██╔════╝██║     ██╔══██╗██╔══██╗██║██╔════╝
-██║     ██║     ███████║██████╔╝██║███████╗
-██║     ██║     ██╔══██║██╔══██╗██║╚════██║
-╚██████╗███████╗██║  ██║██║  ██║██║███████║
- ╚═════╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚══════╝
-"""
 
 
 def interactive():
@@ -34,20 +26,7 @@ def desktop():
 
 
 def welcome(*, offer=True):
-    animate = interactive() and "NO_COLOR" not in os.environ
-    if shutil.get_terminal_size().columns >= 46 and "█".encode(
-        sys.stdout.encoding or "utf8", errors="ignore"
-    ):
-        for i, line in enumerate(LOGO.splitlines()):
-            print(
-                f"\033[38;2;{155 + i * 12};{192 + i * 8};255m{line}\033[0m"
-                if animate
-                else line,
-                flush=True,
-            )
-            if animate:
-                time.sleep(0.04)
-    print(f"  Claris  v{__version__}\n", flush=True)
+    terminal.banner(animate=interactive())
     if offer and interactive() and desktop():
         marker = Path.home() / ".claris" / "welcomed"
         try:
@@ -88,6 +67,7 @@ def launch(path, args, extra):
         STREAMLIT_THEME_TEXT_COLOR="#f4f4f4",
         STREAMLIT_THEME_PRIMARY_COLOR="#b2c7ff",
         STREAMLIT_LOGGER_LEVEL="warning",
+        CLARIS_PRIVATE="1" if host == "127.0.0.1" else "0",
         CLARIS_IMPORT_SQLITE="1" if args.import_sqlite else "0",
     )
     command = [
@@ -105,38 +85,30 @@ def launch(path, args, extra):
     ]
     child = subprocess.Popen(command, env=env)
     try:
-        deadline = time.monotonic() + 45
-        while child.poll() is None:
-            conn = HTTPConnection(local, port, timeout=0.5)
-            try:
-                conn.request("GET", "/_stcore/health")
-                if conn.getresponse().read() == b"ok":
-                    break
-            except (OSError, HTTPException):
-                pass
-            finally:
-                conn.close()
-            if time.monotonic() > deadline:
-                print(
-                    "Claris could not reach the server. Check the address and port.",
-                    file=sys.stderr,
-                )
-                return 1
-            time.sleep(0.12)
+        with terminal.starting():
+            deadline = time.monotonic() + 45
+            while child.poll() is None:
+                conn = HTTPConnection(local, port, timeout=0.5)
+                try:
+                    conn.request("GET", "/_stcore/health")
+                    if conn.getresponse().read() == b"ok":
+                        break
+                except (OSError, HTTPException):
+                    pass
+                finally:
+                    conn.close()
+                if time.monotonic() > deadline:
+                    print(
+                        "Claris could not reach the server. Check the address and port.",
+                        file=sys.stderr,
+                    )
+                    return 1
+                time.sleep(0.12)
         if child.poll() is not None:
             return child.returncode
         url = f"http://{local}:{port}"
-        print(f"  Local     {url}", flush=True)
-        if host == "0.0.0.0":
-            address = lan_ip()
-            print(
-                f"  Network   http://{address}:{port}"
-                if address
-                else "  Network   No LAN address detected",
-                flush=True,
-            )
-        else:
-            print("  Network   Off · use --network on a trusted LAN", flush=True)
+        address = lan_ip() if host == "0.0.0.0" else None
+        terminal.ready(Path(path), url, f"http://{address}:{port}" if address else None)
         if desktop() and not args.no_browser:
             webbrowser.open(url)
         return child.wait()
@@ -152,6 +124,22 @@ def launch(path, args, extra):
                 child.wait()
 
 
+def settings(path):
+    config = path.with_name("claris.toml")
+    if not config.is_file():
+        return {}
+    with config.open("rb") as source:
+        values = tomllib.load(source).get("server", {})
+    if not isinstance(values, dict):
+        raise TypeError("Use a [server] table in claris.toml.")
+    for name, value in values.items():
+        if name not in {"port", "network", "open_browser"}:
+            raise ValueError(f"Unknown server option {name}")
+        if type(value) is not (int if name == "port" else bool):
+            raise ValueError(f"Invalid value for {name}")
+    return values
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="claris",
@@ -161,9 +149,9 @@ def main():
     commands = parser.add_subparsers(dest="command")
     run = commands.add_parser("run", help="Start a chat app")
     run.add_argument("file")
-    run.add_argument("--port", type=int, default=8501)
+    run.add_argument("--port", type=int)
     hosts = run.add_mutually_exclusive_group()
-    hosts.add_argument("--host", default="127.0.0.1")
+    hosts.add_argument("--host")
     hosts.add_argument(
         "--network",
         dest="host",
@@ -196,6 +184,14 @@ def main():
         compile(path.read_bytes(), str(path), "exec")
     except SyntaxError as exc:
         parser.error(f"Syntax error at line {exc.lineno}")
+    try:
+        config = settings(path)
+    except (ValueError, TypeError, OSError) as exc:
+        parser.error(str(exc))
+    if args.port is None:
+        args.port = config.get("port", 8501)
+    args.host = args.host or ("0.0.0.0" if config.get("network") else "127.0.0.1")
+    args.no_browser = args.no_browser or not config.get("open_browser", True)
     if not 1 <= args.port <= 65535:
         parser.error("Port must be 1–65535.")
     if args.import_sqlite and (args.host != "127.0.0.1" or extra):

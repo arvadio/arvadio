@@ -80,3 +80,14 @@ def test_custom_state_ui():
     a = app("custom_state")
     send(a, "an invoice")
     assert a.markdown[0].value == "Billing"
+
+
+def test_pin_and_suggestion():
+    a = app("minimal")
+    click(a, "Brainstorm ideas")
+    assert a.markdown[0].value.endswith("Brainstorm ideas")
+    click(a, "Pin chat")
+    assert any(b.label == "Unpin chat" for b in a.button)
+    click(a, "New chat")
+    click(a, "New chat")
+    assert sum(b.label == "Brainstorm ideas" for b in a.sidebar.button) == 1

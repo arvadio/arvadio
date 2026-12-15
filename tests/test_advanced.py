@@ -136,3 +136,49 @@ with manager.store.lease(sys.argv[2]):
         ["user", "one"],
         ["assistant", "one"],
     ]
+
+
+def test_generic_history_sync(tmp_path):
+    from langgraph.checkpoint.memory import InMemorySaver
+    from langgraph.graph import START, MessagesState, StateGraph
+
+    from claris.migration import sync_history
+
+    saver = InMemorySaver()
+    g = (
+        StateGraph(MessagesState)
+        .add_node("respond", lambda state: {"messages": [("assistant", "saved")]})
+        .add_edge(START, "respond")
+        .compile(checkpointer=saver)
+    )
+    m = Manager(g, tmp_path / "index.db")
+    config = {"configurable": {"thread_id": "external"}}
+    g.invoke({"messages": [("user", "first")]}, config)
+    g.invoke({"messages": [("user", "second")]}, config)
+    assert sync_history(m, "alice") == 1
+    assert sync_history(m, "alice") == 0
+    m.store.update("alice", "external", pinned=True)
+    assert m.store.summaries("alice")[0]["pinned"]
+    assert len(m.view("alice", "external")[0]["history"]) == 4
+    m.store.delete("alice", "external")
+    assert sync_history(m, "alice") == 0
+
+
+def test_async_history_sync(tmp_path):
+    from claris.adapters import on_loop
+    from claris.migration import sync_history
+
+    service = Service(tmp_path / "graph.db")
+    try:
+        on_loop(
+            service.loop,
+            service.graph.ainvoke(
+                {"messages": [("user", "async chat")]},
+                {"configurable": {"thread_id": "remote"}},
+            ),
+        )
+        manager = Manager(service.graph, tmp_path / "index.db", async_loop=service.loop)
+        assert sync_history(manager, "owner") == 1
+        assert manager.store.summaries("owner")[0]["title"] == "async chat"
+    finally:
+        service.close()

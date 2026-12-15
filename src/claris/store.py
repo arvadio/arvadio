@@ -40,6 +40,10 @@ class Store:
         )
 
         self.db.execute(
+            "CREATE TABLE IF NOT EXISTS hidden_threads(id TEXT PRIMARY KEY)"
+        )
+        self.db.execute("CREATE INDEX IF NOT EXISTS chat_ids ON chats(id)")
+        self.db.execute(
             "CREATE INDEX IF NOT EXISTS chat_recency ON chats(owner,updated DESC)"
         )
 
@@ -57,13 +61,18 @@ class Store:
     def summaries(self, owner):
         with self.lock:
             rows = self.db.execute(
-                """SELECT id,json_extract(data,'$.title'),json_extract(data,'$.status')
+                """SELECT id,json_extract(data,'$.title'),json_extract(data,'$.status'),json_extract(data,'$.pinned')
                     FROM chats WHERE owner=? ORDER BY updated DESC""",
                 (owner,),
             )
             return [
-                {"id": tid, "title": title, "status": status}
-                for tid, title, status in rows
+                {
+                    "id": tid,
+                    "title": title,
+                    "status": status,
+                    **({"pinned": True} if pinned else {}),
+                }
+                for tid, title, status, pinned in rows
             ]
 
     def create(self, owner: str) -> str:
@@ -108,6 +117,7 @@ class Store:
         with self.lock, self.db:
             if self.get(owner, tid)["status"] == "running":
                 raise ValueError("Stop the task before deleting.")
+            self.db.execute("INSERT OR IGNORE INTO hidden_threads VALUES(?)", (tid,))
             self.db.execute("DELETE FROM chats WHERE owner=? AND id=?", (owner, tid))
 
 

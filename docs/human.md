@@ -1,9 +1,46 @@
-# Human-in-the-loop
+# Ask for human approval
 
-Run `claris run examples/approval.py`. Submit a draft. Pick Approve and enter `{"edition":2}` in JSON mode. A second question appears because the node calls interrupt twice. Reject completes the first step without another prompt.
+Use a LangGraph interrupt before an action that needs human authorization. For example, a support assistant can draft a customer reply, ask a reviewer to approve the wording and route a rejection back to editing.
 
-Strings appear as questions. Other JSON payloads appear as code. A choices list of scalar values supplies exact radio options. Use format set to json for structured replies. Otherwise text stays text, including whitespace. For an unknown schema, inspect the question and select JSON manually if needed.
+## Add a review node
 
-Each response is associated with its interrupt ID. Parallel questions must all be answered before submission. Claris sends Command with the ID-to-value mapping on the same thread. A static breakpoint has no question and continues with None. A fresh message cannot answer a pending question.
+This complete offline workflow records a decision without sending any external message. Save it as main.py and use the UI from the [quickstart](quickstart.md).
 
-The interrupted node starts again from its beginning. Keep interrupt order stable and make earlier effects repeatable. See [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts).
+```python title="main.py"
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.graph import START, END, MessagesState, StateGraph
+from langgraph.types import interrupt
+
+def review(state):
+    decision = interrupt({
+        "question": "Approve this draft?",
+        "details": state["messages"][-1].text,
+        "choices": ["Approve", "Reject"],
+    })
+    if decision == "Approve":
+        return {"messages": [("assistant", "Approved for delivery.")]}
+    reason = interrupt("What should change?")
+    return {"messages": [("assistant", f"Revision requested — {reason}")]}
+
+graph = StateGraph(MessagesState)
+graph.add_node("review", review)
+graph.add_edge(START, "review")
+graph.add_edge("review", END)
+app = graph.compile(checkpointer=InMemorySaver())
+```
+
+Start the app and submit a draft. Choose Reject and explain the change. The second question resumes on the original thread. The graph receives exactly the submitted value.
+
+## Response formats
+
+| Payload | Control |
+|---|---|
+| A string | Plain question and a text response |
+| A dictionary with a choices list | A single selection preserving the scalar type |
+| A dictionary with format set to json | JSON editor with parsing before submission |
+| Other JSON | Readable payload with a text or JSON reply |
+| A static breakpoint | Continue without submitting a value |
+
+Claris associates answers with interrupt IDs. Parallel questions must all be answered before submission. Validate decisions and authorization in your graph before performing the requested action.
+
+A resumed node starts again from its beginning. Keep interrupt order stable and place irreversible effects in a separate node behind the decision. Use durable checkpoints when a review might outlive the server. See [LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts).

@@ -5,6 +5,8 @@ Pass the agent first. All other options are keyword-only. Keep the same configur
 | Option and type | Default | Use |
 |---|---|---|
 | agent · graph, runnable or callable | required | A compiled MessagesState graph or a function accepting text |
+| db · saver, connection, "auto" or None | None | Discover prior personal history on a private launch. See [database setup](sqlite.md). |
+| suggestions · list[str] or None | None | Up to four prompt buttons with at most 120 characters each. Clicking submits the prompt. |
 | title · str | Claris | Nonempty page title such as Notebook |
 | description · str or None | None | Welcome copy such as Enter a draft |
 | stream · bool | True | False hides incremental text |
@@ -28,9 +30,9 @@ Pass the agent first. All other options are keyword-only. Keep the same configur
 Limits must be positive integers. Use trusted storage paths. Reset browser access only after reading [deployment](deployment.md).
 
 ```python
-from examples.tools import build
+from main import app
 import claris
 
-claris.serve(agent=build(), agent_names={"editor": "Copy editor"},
+claris.serve(agent=app, agent_names={"editor": "Copy editor"},
              show_tool_details=True, redact=lambda value: "[private]")
 ```

@@ -25,6 +25,7 @@ nav:
   - Get started:
     - installation.md
     - quickstart.md
+    - groq.md
     - sqlite.md
     - concepts.md
   - Workflows:
@@ -41,10 +42,11 @@ nav:
     - troubleshooting.md
   - Project:
     - about.md
-    - decisions.md
+
 site_url: https://adityassarode.github.io/claris/
 extra_css: [assets/claris.css]
 exclude_docs: |
   PROGRESS.md
+  decisions.md
 extra:
   generator: false

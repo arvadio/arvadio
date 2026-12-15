@@ -23,7 +23,10 @@ def cli(*args):
 
 
 def test_commands(tmp_path):
-    assert "Claris  v" in cli().stdout and "██" in cli().stdout
+    assert (
+        "Claris  v" in cli().stdout
+        and "The application framework for AI workflows." in cli().stdout
+    )
     assert claris.__version__ in cli("--version").stdout
     assert "docs" in cli("--help").stdout
     assert cli("run", "missing.py").returncode == 2
@@ -99,6 +102,7 @@ def test_first_launch(monkeypatch, tmp_path):
     seen = []
     monkeypatch.setattr("claris.cli.interactive", lambda: True)
     monkeypatch.setenv("DISPLAY", ":1")
+    monkeypatch.delenv("CI", raising=False)
     monkeypatch.setenv("NO_COLOR", "1")
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     monkeypatch.setattr("builtins.input", lambda _: seen.append("offer") or "n")
@@ -165,3 +169,15 @@ def test_desktop_launch_opens_after_health(monkeypatch, capsys):
     assert events == ["ready", "http://127.0.0.1:8501"]
     output = capsys.readouterr().out
     assert "http://192.168.1.23:8501" in output and "Streamlit" not in output
+
+
+def test_project_settings(tmp_path):
+    from claris.cli import settings
+
+    ui = tmp_path / "ui.py"
+    path = tmp_path / "claris.toml"
+    path.write_text("[server]\nnetwork = true\nport = 9191\nopen_browser = false")
+    assert settings(ui) == {"network": True, "port": 9191, "open_browser": False}
+    path.write_text('[server]\nnetwork = "false"')
+    with pytest.raises(ValueError):
+        settings(ui)

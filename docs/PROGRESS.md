@@ -15,3 +15,7 @@ M8 • The replacement suite passed 26 offline tests on Python 3.12. The documen
 ## Advanced runtime update
 
 The author confirmed the existing claris distribution. Added async saver support, opt-in graph regeneration, custom state mapping, per-process worker limits, local SQLite execution locks and pagination. Tests cover restart, forks, custom schemas and contention. Multi-host orchestration is outside this local worker implementation.
+
+## 0.4
+
+Added explicit personal discovery through the attached saver or connection, live sidebar search and pins, prompt suggestions, Rich terminal output and per-project launch configuration. Chromium verified an imported legacy chat with a real SQLite database, a second turn, refresh, pinning and mobile layout. The Groq guide uses a fake provider during automated testing.

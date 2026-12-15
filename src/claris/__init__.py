@@ -6,7 +6,7 @@ from os import PathLike
 from pathlib import Path
 from typing import Any
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 __all__ = ["__version__", "serve"]
 
 
@@ -14,6 +14,8 @@ def serve(
     agent: Any,
     *,
     title: str = "Claris",
+    db: Any = None,
+    suggestions: list[str] | None = None,
     description: str | None = None,
     stream: bool = True,
     stream_nodes: list[str] | None = None,
@@ -36,6 +38,20 @@ def serve(
     """Render one chat application from a Streamlit entry script."""
     from langchain_core.runnables import Runnable, RunnableLambda
 
+    if db is not None:
+        from .migration import validate_db
+
+        validate_db(agent, db)
+        if storage and str(storage).endswith(".json"):
+            raise ValueError("Use a SQLite metadata index with db.")
+    if suggestions is not None and (
+        not isinstance(suggestions, list)
+        or len(suggestions) > 4
+        or not all(
+            isinstance(x, str) and x.strip() and len(x) <= 120 for x in suggestions
+        )
+    ):
+        raise ValueError("Provide up to four short prompt suggestions.")
     if stream_nodes is not None and (
         not isinstance(stream_nodes, list)
         or not stream_nodes
@@ -122,6 +138,8 @@ def serve(
         description,
         threads,
         storage,
+        db is not None,
+        suggestions,
         {
             "stream": stream,
             "stream_nodes": stream_nodes,

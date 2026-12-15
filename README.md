@@ -8,29 +8,26 @@ Your graph already knows how to run a workflow. Claris gives people a place to f
 
 ![Claris chat interface](docs/assets/welcome.png)
 
-Already have a LangGraph SQLite database? See [restore your chats](docs/sqlite.md). For local and LAN links, run `claris run ui.py --network` on a trusted network.
+See [connect your database](docs/sqlite.md) to discover personal history or [save server defaults](docs/cli.md) to configure LAN access.
 
-## Install and try it
+## Add Claris to your project
 
-From this checkout with Python 3.11–3.14, run the following in a virtual environment.
+Install the current GitHub version in your application's environment.
 
 ```bash
-python -m pip install -e ".[dev]"
-claris run examples/minimal.py
+python -m pip install "claris[sqlite] @ git+https://github.com/adityassarode/claris.git@main"
 ```
 
-Open the printed address. Send two messages, select **New chat**, then switch back to the first title. The offline model numbers each turn so you can see which conversation continued. No provider keys are required.
-
-## Connect a workflow
-
-Save this as `ui.py` in the checkout root and run `claris run ui.py`. Replace the example factory with your imported compiled graph to reuse its attached checkpointer.
+If main.py exports your compiled graph, save this as ui.py.
 
 ```python
-from examples.minimal import build
+from main import app
 import claris
 
-claris.serve(agent=build())
+claris.serve(agent=app, title="My Chatbot")
 ```
+
+Run `claris run ui.py`. The original saver handles each turn. Add `db="auto"` to discover existing conversations only on a private local database. For a shared database keep the owner-scoped default. Read the [complete Groq guide](https://adityassarode.github.io/claris/groq/).
 
 For a LangChain runnable, use a string input and return text or a chat message.
 
@@ -62,7 +59,7 @@ Run `python -m pytest`, `ruff check src tests examples`, `mkdocs build --strict`
 
 No license has been selected. Created by [Aditya Sarode](https://adityasarode.com) · hello@adityasarode.com · [GitHub](https://github.com/adityassarode/claris)
 
-## Test the 0.3 update from a ZIP
+## Test the 0.4 update from a ZIP
 
 Extract the archive and open a terminal in the folder containing pyproject.toml. Use Python 3.12 for the tested configuration.
 
@@ -75,6 +72,6 @@ python -m pytest
 claris run examples/minimal.py --port 3000
 ```
 
-In Windows PowerShell use `.venv\Scripts\Activate.ps1` for activation. The package, command and import name are all `claris`. Until 0.3 is released, installing by name from PyPI can give you the earlier version.
+In Windows PowerShell use `.venv\Scripts\Activate.ps1` for activation. The package, command and import name are all `claris`. Until 0.4 is released, installing by name from PyPI can give you the earlier version.
 
 For a larger workflow, try `claris run examples/async_sqlite.py`. Send two turns, regenerate the last reply, restart the server and refresh. Try `claris run examples/custom_state.py` to map application-specific fields into the chat. Read [deployment limits](docs/deployment.md) before running multiple workers.

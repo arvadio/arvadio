@@ -1,7 +1,25 @@
-# Agent and tool activity
+# Show tool and agent activity
 
-Run `claris run examples/tools.py` and submit a sentence. Expand the timeline to see the editor, the word count tool and a progress message. The team example runs two branches in parallel. Parent labels show the callback hierarchy when available. Explicit agent_names distinguish agents from ordinary nodes.
+Ordinary chat turns finish with the answer and a copy action. An expandable activity view appears for tool runs, named agents and custom progress. Tools inherit the callback hierarchy when the workflow propagates its run configuration. Parallel calls have separate statuses.
 
-Automatic callbacks report start and completion or failure. A plain function has no internal progress unless you send it. Inside a graph node, call get_stream_writer from langgraph.config and send a dictionary with type set to status and a public message. For a runnable, use dispatch_custom_event with the name claris_status and a string.
+## Name agents
 
-Keep all status messages and node names safe for display. Tool arguments and results are hidden by default. For inspection, supply a redact function returning only approved text and enable show_tool_details. Never send secrets or reasoning as chat content. The Thinking label indicates a running worker.
+Map graph node names to labels with `agent_names={"research": "Research", "review": "Editor"}`. Unmapped nodes keep their technical names in the detailed timeline. The label Thinking indicates that a worker is active.
+
+## Report progress from a graph node
+
+For a long-running search, emit a short public status inside the node. This is optional. Tool and model callbacks still work without it.
+
+```python title="A node in main.py"
+from langgraph.config import get_stream_writer
+
+def count_draft(state):
+    writer = get_stream_writer()
+    writer({"type": "status", "message": "Checking draft length"})
+    size = len(state["messages"][-1].text.split())
+    return {"messages": [("assistant", f"Your draft contains {size} words.")]}
+```
+
+## Inspect tools safely
+
+Tool arguments and results are hidden by default. Enabling show_tool_details requires a redact function returning safe display text. Prefer an allowlist. Progress, labels and final messages are separate public channels. Never send credentials, system instructions or private reasoning through them.

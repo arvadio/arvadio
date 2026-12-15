@@ -28,5 +28,11 @@ def build():
 if __name__ == "__main__":
     claris.serve(
         agent=build(),
-        description="Send a message to try streaming chat. This example runs offline.",
+        description="What’s on your mind?",
+        suggestions=[
+            "Brainstorm ideas",
+            "Write a draft",
+            "Explain code",
+            "Plan a trip",
+        ],
     )

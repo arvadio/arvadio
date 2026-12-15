@@ -3,36 +3,49 @@ hide:
   - toc
 ---
 
-<div class="eyebrow">CLARIS &nbsp; / &nbsp; DEVELOPER GUIDES &nbsp; · &nbsp; 0.3</div>
+<div class="eyebrow">CLARIS &nbsp; / &nbsp; PYTHON &nbsp; · &nbsp; 0.4</div>
 
-# Give your graph a chat interface.
+# A chat interface for your agent
 
-Connect an existing LangGraph or LangChain workflow. Keep your tools, model and database. Claris handles the conversation, streaming and human approvals.
+Connect a compiled LangGraph workflow or a LangChain runnable. Claris renders the conversation, streams replies and brings a user back into the loop when your graph asks a question.
 
-[Get started →](quickstart.md){ .md-button .md-button--primary }
-[Install Claris](installation.md){ .md-button }
+[Start building →](quickstart.md){ .md-button .md-button--primary }
+[API reference](api.md){ .md-button }
+
+If your application already exports a compiled graph named `app` from `main.py`, add one file beside it.
 
 ```python title="ui.py"
-from examples.minimal import build
 import claris
+from main import app
 
-claris.serve(agent=build(), title="My Chatbot")
+claris.serve(agent=app, title="My Chatbot")
 ```
 
-Run `claris run ui.py` from the checkout. The example works offline. Replace `build()` with your compiled graph when you are ready.
+Run `claris run ui.py`. Your agent keeps its model, tools and checkpointer. The server opens a browser when it is ready.
 
-## Choose a workflow
+![Claris chat workspace](assets/welcome.png)
+
+## Build for your use case
 
 <div class="routes" markdown>
 
-[**01 &nbsp; Restore SQLite chats**<br>Bring existing threads into your sidebar and continue where you left off. ↗](sqlite.md)
+[**Connect an existing database**<br>Reuse your saver and find earlier personal chats without copying messages. ↗](sqlite.md)
 
-[**02 &nbsp; Connect a graph**<br>Map custom state, select streaming nodes and reuse your saver. ↗](langgraph.md)
+[**Build a Groq chatbot**<br>Stream a model response with LangGraph and SQLite, from an empty project. ↗](groq.md)
 
-[**03 &nbsp; Ask for approval**<br>Collect structured feedback before a graph takes action. ↗](human.md)
+[**Request human approval**<br>Pause before a tool changes a record and resume on the same thread. ↗](human.md)
 
-[**04 &nbsp; Recover a run**<br>Inspect pending work and resume from a durable checkpoint. ↗](recovery.md)
+[**Deploy a shared app**<br>Separate owners, protect tool access and size worker capacity. ↗](deployment.md)
 
 </div>
 
-Streamlit renders the chat. LangChain supplies callbacks and LangGraph manages checkpoints. See [deployment](deployment.md) for identity, privacy and scaling considerations.
+## How the pieces fit
+
+| Layer | Responsibility |
+|---|---|
+| Your application | Model, prompts, tool permissions and business logic |
+| LangGraph | State transitions, durable checkpoints and interrupts |
+| Claris | Chat UI, owners, thread selection, background jobs and activity |
+| Streamlit | Browser connection, rendering and interaction events |
+
+For a single text transformation you can [serve a runnable](langchain.md) directly. Choose a graph with a persistent checkpointer when you need [recovery](recovery.md) after a restart.
