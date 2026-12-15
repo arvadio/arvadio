@@ -16,6 +16,7 @@ from langgraph.types import Command
 
 from .activity import Activity, safe
 from .adapters import graph_stream, on_loop, sync_iter, transcript, visible
+from .feedback import service_hint
 from .store import JSONStore, Store
 
 log = logging.getLogger("claris")
@@ -413,10 +414,8 @@ class Manager:
                 hint = "Return an assistant message from your graph or text from your runnable."
             elif isinstance(exc, SubmissionError):
                 hint = str(exc)
-            elif isinstance(exc, (ConnectionError, TimeoutError)):
-                hint = (
-                    "The service did not respond. Check connectivity before retrying."
-                )
+            elif explanation := service_hint(exc):
+                hint = explanation
             else:
                 failed = [
                     e for e in activity.events.values() if e["status"] == "failed"

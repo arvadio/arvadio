@@ -15,7 +15,9 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from .appearance import STYLE, copy_action
 from .engine import Manager, SubmissionError
-from .migration import import_sqlite, sync_history
+from .feedback import storage_error
+from .migration import HistoryConflict, import_sqlite, separate_profile, sync_history
+from .store import ConversationUnavailable
 
 
 @st.cache_resource(show_spinner=False)
@@ -334,21 +336,27 @@ def chat(m, owner, title, description, threads, suggestions):
         st.caption("Partial response saved · Incomplete")
         st.markdown(row["partial"])
     if row["status"] in ("failed", "cancelled", "interrupted"):
-        st.warning(
-            "Execution "
-            + row["status"]
-            + ". Check the history above for saved messages. "
-            + ("" if pending else "Safe resume is unavailable.")
-        )
+        message = {
+            "failed": "The reply couldn’t finish.",
+            "cancelled": "You stopped this reply.",
+            "interrupted": "The server stopped before the reply finished.",
+        }[row["status"]]
+        st.warning(message)
         if row.get("hint"):
             st.text(row["hint"])
+        if not pending:
+            st.caption(
+                "There’s no saved step to resume. Review the messages above before sending another request."
+            )
         if m.debug and row["error"]:
             with st.expander("Developer details"):
                 st.code(row["error"])
     if waiting:
         questions(waiting, submit, execution, m.max_chars)
     elif pending:
-        st.warning("Ready to resume. The pending node can repeat side effects.")
+        st.warning(
+            "You can continue from the last saved step. If that step sent a message or changed a record, check it first to avoid doing it twice."
+        )
         if st.button(
             "Continue" if row["status"] == "paused" else "Resume task",
             key="continue" + execution,
@@ -390,6 +398,31 @@ def chat(m, owner, title, description, threads, suggestions):
             submit(prompt=prompt)
 
 
+def history_options(store, owner, title):
+    st.title(title, anchor=False)
+    st.subheader("Your earlier chats aren’t available in this window.")
+    st.write(
+        "Your saved chats haven’t been deleted. Claris keeps them private when it can’t recognize the browser or when several people use the same chat list."
+    )
+    port = st.get_option("server.port")
+    st.write(
+        "To see your earlier chats, use the browser profile and address you used before. A private window, cleared site data or a different port can change which chats appear."
+    )
+    if (st.context.url or "").startswith(("http://127.0.0.1:", "http://localhost:")):
+        other = "localhost" if "127.0.0.1" in st.context.url else "127.0.0.1"
+        alternate = f"http://{other}:{port}"
+        st.link_button(f"Try {alternate}", alternate)
+    st.divider()
+    st.write(
+        "You can also chat here with a separate history. This won’t copy, move or erase anyone’s conversations."
+    )
+    if st.button("Continue with separate chats", type="primary"):
+        separate_profile(store, owner)
+        st.session_state.pop("chat", None)
+        st.session_state.import_done = owner
+        st.rerun()
+
+
 def render(agent, title, description, threads, storage, personal, suggestions, options):
     st.set_page_config(
         page_title=title,
@@ -412,43 +445,50 @@ def render(agent, title, description, threads, storage, personal, suggestions, o
         owner = owner_id()
         m = manager(app, path, agent, options)
         legacy = os.getenv("CLARIS_IMPORT_SQLITE") == "1"
-        if (personal or legacy) and not st.session_state.get("import_done"):
+        if st.session_state.get("active_owner") != owner:
+            st.session_state.pop("chat", None)
+            st.session_state.active_owner = owner
+        if (personal or legacy) and st.session_state.get("import_done") != owner:
             if (
                 st.get_option("server.address") != "127.0.0.1"
                 or os.getenv("CLARIS_PRIVATE") != "1"
             ):
                 st.error(
-                    "Personal history needs a private local launch. For shared apps remove db and use the owner-scoped index."
+                    "To load your personal chats, turn off network sharing in claris.toml and run Claris locally. For a shared app, remove db from claris.serve()."
                 )
                 return
             try:
                 count = (import_sqlite if legacy else sync_history)(m, owner)
-            except PermissionError:
+            except HistoryConflict:
+                if not m.store.summaries(owner):
+                    history_options(m.store, owner, title)
+                    return
+                count = 0
+                st.toast("Showing only chats saved for this browser.")
+            except (NotImplementedError, AttributeError, ValueError, TypeError):
                 st.error(
-                    "This personal history belongs to another browser. Reopen the original browser profile and port."
+                    "Your database doesn’t support listing earlier chats. Remove db from claris.serve() to keep using the graph with its existing database."
                 )
                 return
-            except (
-                NotImplementedError,
-                AttributeError,
-                TypeError,
-                ValueError,
-                sqlite3.Error,
-            ):
-                st.error(
-                    "Could not list existing threads. For SQLite use check_same_thread=False. For savers without listing support, omit db."
-                )
-                return
-            st.session_state.import_done = True
+            st.session_state.import_done = owner
             if count:
                 st.toast(f"Restored {count} conversations")
         chat(m, owner, title, description, threads, suggestions)
-    except (PermissionError, ValueError):
+    except ConversationUnavailable:
         st.error(
-            "Could not access the conversation. Check the storage configuration and account."
+            "This chat is no longer available in this window. It may have been deleted in another tab."
         )
-    except (sqlite3.Error, OSError):
-        st.error("Storage unavailable. Check the database path and write permissions.")
+        if st.button("Back to chats"):
+            st.session_state.pop("chat", None)
+            st.rerun()
+    except (sqlite3.Error, OSError) as exc:
+        st.error(storage_error(exc))
+        if st.button("Try again"):
+            st.rerun()
+    except ValueError:
+        st.error(
+            "Claris couldn’t open this chat. Check that the graph and its saved messages use the same format."
+        )
     except Exception as exc:  # noqa: BLE001 - isolate framework and user errors
         st.error(
             "Could not load this conversation. Verify the graph and its checkpointer."

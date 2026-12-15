@@ -48,6 +48,6 @@ claris --version
 python -m pip check
 ```
 
-Expect version 0.4.1 for the features in this guide. If the version differs, compare `python -m pip show claris` with the active environment. Run `python -m claris.cli --version` to bypass an older command on your PATH.
+Expect version 0.4.2 for the features in this guide. If the version differs, compare `python -m pip show claris` with the active environment. Run `python -m claris.cli --version` to bypass an older command on your PATH.
 
 To remove the package run `python -m pip uninstall claris`. This leaves your data files in place. Continue with the [quickstart](quickstart.md).

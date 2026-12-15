@@ -5,11 +5,11 @@ import subprocess
 import sys
 import time
 import tomllib
-import webbrowser
 from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
 from . import __version__, terminal
+from .browser import open_url
 
 DOCS = "https://adityassarode.github.io/claris/"
 
@@ -36,7 +36,7 @@ def welcome(*, offer=True):
             return
         try:
             if input("Open the documentation? [y/N] ").lower() == "y":
-                webbrowser.open(DOCS)
+                open_url(DOCS)
         except EOFError:
             return
 
@@ -83,6 +83,24 @@ def launch(path, args, extra):
         host,
         *extra,
     ]
+    try:
+        with socket.socket() as probe:
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            probe.bind((host, port))
+    except OSError as exc:
+        import errno
+
+        if exc.errno == errno.EADDRINUSE:
+            print(
+                f"Port {port} is already in use. Stop the other server or choose a different port with --port {port + 1 if port < 65535 else 8501}.",
+                file=sys.stderr,
+            )
+        else:
+            print(
+                f"Claris could not listen on {host}:{port}. Check the host and choose a port above 1024.",
+                file=sys.stderr,
+            )
+        return 1
     child = subprocess.Popen(command, env=env)
     try:
         with terminal.starting():
@@ -105,12 +123,16 @@ def launch(path, args, extra):
                     return 1
                 time.sleep(0.12)
         if child.poll() is not None:
-            return child.returncode
+            print(
+                "The server stopped before it was ready. Check the settings in claris.toml and the error above.",
+                file=sys.stderr,
+            )
+            return child.returncode or 1
         url = f"http://{local}:{port}"
         address = lan_ip() if host == "0.0.0.0" else None
         terminal.ready(Path(path), url, f"http://{address}:{port}" if address else None)
         if desktop() and not args.no_browser:
-            webbrowser.open(url)
+            open_url(url)
         return child.wait()
     except KeyboardInterrupt:
         return 130
@@ -171,7 +193,7 @@ def main():
         parser.error("Unknown arguments")
     if args.command == "docs":
         print(DOCS)
-        webbrowser.open(DOCS)
+        open_url(DOCS)
         return
     if not args.command:
         welcome()
@@ -183,7 +205,9 @@ def main():
     try:
         compile(path.read_bytes(), str(path), "exec")
     except SyntaxError as exc:
-        parser.error(f"Syntax error at line {exc.lineno}")
+        parser.error(
+            f"Python could not read {path.name} at line {exc.lineno}. {exc.msg}. Fix that line and start Claris again."
+        )
     try:
         config = settings(path)
     except (ValueError, TypeError, OSError) as exc:

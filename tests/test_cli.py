@@ -73,7 +73,7 @@ def test_server():
 
 def test_docs(monkeypatch):
     seen = []
-    monkeypatch.setattr("webbrowser.open", seen.append)
+    monkeypatch.setattr("claris.cli.open_url", seen.append)
     monkeypatch.setattr(sys, "argv", ["claris", "docs"])
     main()
     assert len(seen) == 1
@@ -106,7 +106,7 @@ def test_first_launch(monkeypatch, tmp_path):
     monkeypatch.setenv("NO_COLOR", "1")
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     monkeypatch.setattr("builtins.input", lambda _: seen.append("offer") or "n")
-    monkeypatch.setattr("webbrowser.open", seen.append)
+    monkeypatch.setattr("claris.cli.open_url", seen.append)
     welcome()
     welcome()
     assert seen == ["offer"]
@@ -161,7 +161,7 @@ def test_desktop_launch_opens_after_health(monkeypatch, capsys):
     monkeypatch.setattr(launcher, "lan_ip", lambda: "192.168.1.23")
     monkeypatch.setattr(launcher, "HTTPConnection", Connection)
     monkeypatch.setattr(launcher.subprocess, "Popen", Child)
-    monkeypatch.setattr(launcher.webbrowser, "open", events.append)
+    monkeypatch.setattr(launcher, "open_url", events.append)
     opts = SimpleNamespace(
         host="0.0.0.0", port=8501, no_browser=False, import_sqlite=False
     )
@@ -181,3 +181,44 @@ def test_project_settings(tmp_path):
     path.write_text('[server]\nnetwork = "false"')
     with pytest.raises(ValueError):
         settings(ui)
+
+
+def test_busy_port():
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        listener.listen()
+        port = str(listener.getsockname()[1])
+        result = cli("run", "examples/minimal.py", "--port", port)
+    assert result.returncode == 1
+    assert f"Port {port} is already in use" in result.stderr
+
+
+def test_browser_launch(monkeypatch, capsys):
+    from claris.browser import open_url
+
+    url = "http://127.0.0.1:8501"
+
+    def launch(command, **kwargs):
+        assert command[-1] == url
+        assert kwargs["stderr"] == kwargs["stdout"] == subprocess.DEVNULL
+        raise subprocess.TimeoutExpired(command, 8)
+
+    monkeypatch.setattr(subprocess, "run", launch)
+    assert not open_url(url)
+    assert url in capsys.readouterr().err
+
+
+def test_friendly_hints():
+    import sqlite3
+
+    from claris.feedback import service_hint
+
+    class RateLimit(Exception):
+        status_code = 429
+
+    hint = service_hint(RateLimit("private data"))
+    assert "quota" in hint and "private data" not in hint
+    error = sqlite3.OperationalError("private data")
+    error.sqlite_errorcode = sqlite3.SQLITE_BUSY
+    hint = service_hint(error)
+    assert "database edits" in hint and "private data" not in hint

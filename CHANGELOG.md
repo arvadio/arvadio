@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2
+
+Keep browser startup logs out of the terminal, offer separate chats when a browser cannot access personal history, and explain common port, database and model errors.
+
 ## 0.4.1
 
 Allow Rich 15 alongside Rich 13.9 and 14 so existing uv projects can install Claris without downgrading Rich.

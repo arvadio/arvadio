@@ -8,6 +8,10 @@ from .adapters import loop_stream
 from .store import Store, new_row
 
 
+class HistoryConflict(PermissionError):
+    """The index belongs to a different browser or contains several owners."""
+
+
 def validate_db(agent, db):
     saver = getattr(agent, "checkpointer", None)
     if not saver:
@@ -53,6 +57,15 @@ def thread_ids(manager):
     return sorted(latest, key=latest.get)
 
 
+def separate_profile(store, owner):
+    """Record a separate, empty sidebar. Never change an existing owner."""
+    with store.lock, store.db:
+        store.db.execute(
+            "CREATE TABLE IF NOT EXISTS separate_profiles(owner TEXT PRIMARY KEY)"
+        )
+        store.db.execute("INSERT OR IGNORE INTO separate_profiles VALUES(?)", (owner,))
+
+
 def sync_history(manager, owner):
     store = manager.store
     if not isinstance(store, Store):
@@ -61,7 +74,14 @@ def sync_history(manager, owner):
         store.db.execute(
             "CREATE TABLE IF NOT EXISTS personal_import(id INTEGER PRIMARY KEY,owner TEXT)"
         )
+        store.db.execute(
+            "CREATE TABLE IF NOT EXISTS separate_profiles(owner TEXT PRIMARY KEY)"
+        )
         store.db.execute("BEGIN IMMEDIATE")
+        if store.db.execute(
+            "SELECT 1 FROM separate_profiles WHERE owner=?", (owner,)
+        ).fetchone():
+            return 0  # This profile only lists its own Claris conversations.
         store.db.execute("INSERT OR IGNORE INTO personal_import VALUES(1,?)", (owner,))
         if (
             store.db.execute("SELECT owner FROM personal_import WHERE id=1").fetchone()[
@@ -69,11 +89,12 @@ def sync_history(manager, owner):
             ]
             != owner
         ):
-            raise PermissionError("History belongs to another browser.")
+            raise HistoryConflict("History belongs to another browser.")
         if store.db.execute(
-            "SELECT 1 FROM chats WHERE owner<>? LIMIT 1", (owner,)
+            "SELECT 1 FROM chats WHERE owner<>? AND owner NOT IN (SELECT owner FROM separate_profiles) LIMIT 1",
+            (owner,),
         ).fetchone():
-            raise PermissionError("Personal history is disabled for a shared index.")
+            raise HistoryConflict("Personal history is disabled for a shared index.")
         known = {
             item[0]
             for item in store.db.execute(

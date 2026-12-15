@@ -11,6 +11,10 @@ from uuid import uuid4
 from filelock import FileLock
 
 
+class ConversationUnavailable(PermissionError):
+    """The conversation was removed or is unavailable to this profile."""
+
+
 def new_row(tid):
     return {
         "id": tid,
@@ -101,7 +105,9 @@ class Store:
                 "SELECT data FROM chats WHERE owner=? AND id=?", (owner, tid)
             ).fetchone()
             if not row:
-                raise PermissionError("Conversation unavailable for this owner.")
+                raise ConversationUnavailable(
+                    "Conversation unavailable for this owner."
+                )
             return json.loads(row[0])
 
     def update(self, owner, tid, **fields):
@@ -169,7 +175,9 @@ class JSONStore:
     def get(self, owner, tid):
         with self.lock:
             if tid not in self.data["owners"].get(owner, {}):
-                raise PermissionError("Conversation unavailable for this owner.")
+                raise ConversationUnavailable(
+                    "Conversation unavailable for this owner."
+                )
             return json.loads(json.dumps(self.data["owners"][owner][tid]))
 
     def list(self, owner):

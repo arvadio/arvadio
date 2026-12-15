@@ -5,7 +5,7 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import START, MessagesState, StateGraph
 
 from claris.engine import Manager
-from claris.migration import import_sqlite
+from claris.migration import import_sqlite, separate_profile
 
 
 def test_existing_database(tmp_path):
@@ -41,6 +41,17 @@ def test_existing_database(tmp_path):
     assert not m.store.summaries("other")
     with pytest.raises(PermissionError):
         import_sqlite(m, "other")
+    separate_profile(m.store, "other")
+    tid = m.store.create("other")
+    m.submit("other", tid, "", prompt="private").join(5)
+    graph.invoke(
+        {"messages": [("user", "external")]},
+        {"configurable": {"thread_id": "external"}},
+    )
+    assert import_sqlite(m, "other") == 0
+    assert import_sqlite(m, "owner") == 1
+    assert [r["id"] for r in m.store.summaries("other")] == [tid]
+    assert tid not in [r["id"] for r in m.store.summaries("owner")]
     m.store.delete("owner", "recent")
     assert import_sqlite(Manager(graph, tmp_path / "index.db"), "owner") == 0
     conn.close()
