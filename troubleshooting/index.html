@@ -856,6 +856,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -872,6 +890,47 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#my-earlier-chats-are-missing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        My earlier chats are missing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#browser-startup-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Browser startup messages
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -992,6 +1051,36 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#my-earlier-chats-are-missing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        My earlier chats are missing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#browser-startup-messages" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Browser startup messages
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -1054,6 +1143,19 @@
 </tbody>
 </table>
 <p>Use debug=True only in a private environment. It reports the exception class and stack locations without exception bodies. To report a bug include the Python and dependency versions, a minimal offline graph, the last status and sanitized steps to reproduce.</p>
+<h2 id="my-earlier-chats-are-missing">My earlier chats are missing</h2>
+<p>Claris links personal history to the original browser profile or signed-in identity. Your graph still uses its configured database. If you see “Your earlier chats aren’t available in this window”, Claris has stopped automatic import to protect those conversations.</p>
+<ol>
+<li>Use your usual browser profile and the same port you used before. If you used a regular window, leave private browsing.</li>
+<li>Try the alternate address on the page. Browsers store separate site data for <code>http://localhost:8501</code> and <code>http://127.0.0.1:8501</code>.</li>
+<li>Choose <strong>Continue with separate chats</strong> to start a conversation here. This profile can revisit its own chats. The original profile keeps its history.</li>
+</ol>
+<p>If you cleared your browser data, Claris cannot automatically recover the old anonymous identity. Keep your graph database and the <code>.claris</code> directory intact. Separate chats use the same graph and database with separate conversation lists. Use personal import only with a single person's database.</p>
+<h2 id="browser-startup-messages">Browser startup messages</h2>
+<p>If an older Claris version shows “Opening in existing browser session” or “zygote … Broken pipe” and the page opens, the browser emitted those messages during launch. You can open the printed local address yourself with automatic opening disabled.</p>
+<div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>claris<span class="w"> </span>run<span class="w"> </span>app.py<span class="w"> </span>--no-browser
+</code></pre></div>
+<p>If the port is busy, check whether your app is already running there. Stop your previous server with Ctrl+C before restarting to keep the same browser address.</p>
 
 
 
