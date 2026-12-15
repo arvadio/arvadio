@@ -1,38 +1,61 @@
 ---
 title: "State graphs and messages"
-description: "Compile a workflow with a messages reducer and keep the conversation across turns."
 ---
-Compile a workflow with a messages reducer and keep the conversation across turns.
+Keep a running handover for an operations team. Each message adds a note. The graph reconstructs the checklist from earlier user messages in the same thread.
 
-## Run the example
+This example runs locally without a model account.
 
-Send two messages in one thread. You should see **Turn 1** followed by **Turn 2**. Start a new chat and the count starts again.
+## 1. Build with LangGraph
+
+Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+
+```python title="main.py"
+from langgraph.graph import START, MessagesState, StateGraph
+from langgraph.checkpoint.memory import InMemorySaver
+
+def collect(state):
+    notes = [m.text for m in state["messages"] if m.type == "human"]
+    summary = "## Shift handover\n\n" + "\n".join(f"- {n}" for n in notes)
+    return {"messages": [("assistant", summary)]}
+
+builder = StateGraph(MessagesState)
+builder.add_node("collect", collect)
+builder.add_edge(START, "collect")
+app = builder.compile(checkpointer=InMemorySaver())
+```
+
+You can call the compiled graph directly. Supply a thread ID when the graph has a saver.
+
+```python
+from main import app
+result = app.invoke(
+    {"messages": [("user", "Check dock 3")]},
+    {"configurable": {"thread_id": "trial-shift"}},
+)
+print(result["messages"][-1].text)
+```
+
+## 2. Connect Arvadio
+
+Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
 
 ```python title="app.py"
 import arvadio
-from langgraph.checkpoint.memory import InMemorySaver
-from langgraph.graph import START, MessagesState, StateGraph
+from main import app
 
-def reply(state):
-    count = sum(m.type == "human" for m in state["messages"])
-    return {"messages": [("assistant", f"Turn {count}")]}
-
-builder = StateGraph(MessagesState)
-builder.add_node("reply", reply)
-builder.add_edge(START, "reply")
-app = builder.compile(checkpointer=InMemorySaver())
-arvadio.serve(app, title="Turn counter")
+arvadio.serve(app, title="Shift handover", placeholder="Add an update")
 ```
 
-## Trace the state update
+## 3. Check the result
 
-1. Arvadio sends a HumanMessage under the current thread ID.
-2. The MessagesState reducer appends it to the checkpointed messages.
-3. The reply node returns only its new assistant message.
-4. Arvadio reads the final checkpoint and renders the visible conversation.
+```bash
+uv run arvadio run app.py
+```
 
-Return a state update from a node. Returning the full history with new IDs can duplicate earlier messages. Without a checkpointer, each invocation starts independently even when the browser shows previous turns.
+Enter `Carrier pickup moved to 16:00` and then `Check dock 3`. The second response should contain both notes. Choose **New chat** to start a separate handover.
 
-## Next steps
+## Before deployment
 
-[Custom state](/langgraph/state/) · [Graph API](https://docs.langchain.com/oss/python/langgraph/graph-api)
+MessagesState appends updates by ID. Return only the latest assistant message. Without a saver, the graph cannot read prior notes. InMemorySaver loses state when Python exits. Bound the number of notes or compact long histories to control checkpoint size.
+
+[Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)

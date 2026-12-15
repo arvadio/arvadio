@@ -35,9 +35,19 @@ import {
   Compass,
   Ellipsis,
   RotateCcw,
+  CircleAlert,
+  CornerDownLeft,
 } from "lucide-react";
 import { Button } from "./components/ui/button";
-import { api, subscribe, type Row, type Chat, type Config } from "./api";
+import { ChatDialog, type Edit } from "./ChatDialog";
+import {
+  api,
+  explain,
+  subscribe,
+  type Row,
+  type Chat,
+  type Config,
+} from "./api";
 import "./style.css";
 
 const attachments = new SimpleTextAttachmentAdapter();
@@ -212,7 +222,7 @@ function Room({
       const data = await api<Row>(chatPath(id));
       if (mounted.current) set(data);
     } catch (e) {
-      fail(String(e));
+      fail(explain(e));
     }
   }
   useEffect(() => {
@@ -230,6 +240,7 @@ function Room({
       row.execution,
       ac.signal,
       (text) => set((r) => r && { ...r, partial: text }),
+      (events) => set((r) => r && { ...r, events }),
       () => {
         void load();
         refresh();
@@ -254,7 +265,7 @@ function Room({
       else await load();
       refresh();
     } catch (e) {
-      fail(String(e));
+      fail(explain(e));
     } finally {
       lock(false);
     }
@@ -296,7 +307,7 @@ function Room({
       try {
         await api("stop", "POST", { id, execution: row?.execution });
       } catch (e) {
-        fail(String(e));
+        fail(explain(e));
       }
     },
   });
@@ -308,6 +319,9 @@ function Room({
       <T.Root className="room">
         {!id ? (
           <section className="welcome">
+            <div className="intro-mark">
+              <img src="/logo.png" alt="" width="54" height="54" />
+            </div>
             <h1>{config.title}</h1>
             <p>{config.description || "What can I help with?"}</p>
             <Composer config={config} busy={false} />
@@ -322,6 +336,7 @@ function Room({
                   >
                     <Icon />
                     {s}
+                    <CornerDownLeft className="enter-icon" />
                   </Button>
                 );
               })}
@@ -336,7 +351,14 @@ function Room({
                   components={{ UserMessage: User, AssistantMessage: Reply }}
                 />
                 {busy && !row?.partial && (
-                  <span className="thinking">Thinking…</span>
+                  <span className="thinking" role="status">
+                    <i />
+                    {tools
+                      ?.slice()
+                      .reverse()
+                      .find((e) => e.status === "running")?.label ||
+                      "Thinking…"}
+                  </span>
                 )}
                 {!!tools?.length && (
                   <details>
@@ -354,9 +376,35 @@ function Room({
                 {row && !busy && (
                   <>
                     {row.status === "failed" && (
-                      <div role="alert">
-                        The reply couldn’t finish. {row.hint}
-                        {row.error && <pre>{row.error}</pre>}
+                      <div role="alert" className="failure">
+                        <CircleAlert size={18} />
+                        <div>
+                          <strong>
+                            {row.partial
+                              ? "The reply stopped early"
+                              : "Couldn’t finish this reply"}
+                          </strong>
+                          <p>{row.hint}</p>
+                          <div className="trace">
+                            <a
+                              href={
+                                "https://arvadio.github.io/errors/#" +
+                                (row.error_code || "RUN01").toLowerCase()
+                              }
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {row.error_code || "RUN01"} · Help ↗
+                            </a>{" "}
+                            <span>Run {row.execution.slice(0, 10)}</span>
+                          </div>
+                          {row.error && (
+                            <details>
+                              <summary>Developer details</summary>
+                              <pre>{row.error}</pre>
+                            </details>
+                          )}
+                        </div>
                       </div>
                     )}
                     {row.status === "cancelled" && (
@@ -424,6 +472,7 @@ function App() {
   const [id, select] = useState("");
   const [list, update] = useState<Chat[]>([]);
   const [query, search] = useState("");
+  const [edit, editChat] = useState<Edit>();
   const [menu, show] = useState("");
   const [error, fail] = useState("");
   const [open, toggle] = useState(innerWidth > 800);
@@ -451,7 +500,7 @@ function App() {
             rows[0].id,
         );
     } catch (e) {
-      fail(String(e));
+      fail(explain(e));
     }
   }
   useEffect(() => {
@@ -462,8 +511,24 @@ function App() {
         document.documentElement.style.setProperty("--accent", c.accent);
         void refresh(true, true);
       })
-      .catch((e) => fail(String(e)));
+      .catch((e) => fail(explain(e)));
     const shortcuts = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === "o"
+      ) {
+        e.preventDefault();
+        search("");
+        choose("");
+        requestAnimationFrame(() =>
+          document
+            .querySelector<HTMLTextAreaElement>("textarea[name=input]")
+            ?.focus(),
+        );
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         toggle(true);
@@ -473,7 +538,7 @@ function App() {
       }
       if (e.key === "Escape") {
         show("");
-        if (mobile()) toggle(false);
+        if (mobile() && !document.querySelector("dialog[open]")) toggle(false);
       }
     };
     window.addEventListener("keydown", shortcuts);
@@ -481,21 +546,31 @@ function App() {
   }, []);
   async function change(r: Chat, patch?: object) {
     try {
-      if (!patch && !confirm("Remove this conversation from the sidebar?"))
-        return;
       await api(chatPath(r.id), patch ? "PATCH" : "DELETE", patch);
       if (!patch && id === r.id) choose("");
       show("");
       void refresh();
     } catch (e) {
-      fail(String(e));
+      fail(explain(e));
     }
   }
   const rows = list
     .filter((r) => r.title.toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
   return (
-    <div className="shell">
+    <div
+      className="shell"
+      onClick={(e) => {
+        if (menu && !(e.target as Element).closest(".item")) show("");
+      }}
+    >
+      {edit && (
+        <ChatDialog
+          edit={edit}
+          close={() => editChat(undefined)}
+          submit={(title) => change(edit.chat, title ? { title } : undefined)}
+        />
+      )}
       {config?.threads && open && (
         <>
           <div className="veil" onClick={() => toggle(false)} />
@@ -514,13 +589,17 @@ function App() {
             <Button
               variant="ghost"
               className="new"
+              aria-label="New chat"
               onClick={() => {
                 search("");
                 choose("");
               }}
             >
               <SquarePen />
-              New chat
+              New chat{" "}
+              <kbd className="ml-auto">
+                ⇧ {navigator.platform.includes("Mac") ? "⌘" : "Ctrl"} O
+              </kbd>
             </Button>
             <label className="search">
               <Search />
@@ -533,7 +612,11 @@ function App() {
               <kbd>{navigator.platform.includes("Mac") ? "⌘ K" : "Ctrl K"}</kbd>
             </label>
             <div className="recent">
-              Conversations
+              {query
+                ? "Search results"
+                : rows.some((r) => r.pinned)
+                  ? "Pinned"
+                  : "Recent"}
               {config.personal && (
                 <button
                   className="tool"
@@ -550,47 +633,53 @@ function App() {
                   {query ? "No matches" : "Your chats will appear here."}
                 </div>
               )}
-              {rows.map((r) => (
-                <div
-                  key={r.id}
-                  className={"item " + (id === r.id ? "active" : "")}
-                >
-                  <button className="truncate" onClick={() => choose(r.id)}>
-                    {r.pinned && <Pin size={13} />}
-                    {r.status === "running" ? "• " : ""}
-                    {r.title}
-                  </button>
-                  <button
-                    className="tool"
-                    aria-label={"Options for " + r.title}
-                    onClick={() => show(menu === r.id ? "" : r.id)}
-                  >
-                    <Ellipsis />
-                  </button>
-                  {menu === r.id && (
-                    <div className="menu">
-                      <button onClick={() => change(r, { pinned: !r.pinned })}>
-                        <Pin />
-                        {r.pinned ? "Unpin" : "Pin"}
-                      </button>
-                      <button
-                        onClick={() => {
-                          const title = prompt(
-                            "Conversation title",
-                            r.title,
-                          )?.trim();
-                          if (title) void change(r, { title });
-                        }}
-                      >
-                        <Pencil />
-                        Rename
-                      </button>
-                      <button onClick={() => change(r)}>
-                        <Trash2 />
-                        Delete
-                      </button>
-                    </div>
+              {rows.map((r, i) => (
+                <div key={r.id}>
+                  {!query && !r.pinned && rows[i - 1]?.pinned && (
+                    <div className="recent">Recent</div>
                   )}
+                  <div className={"item " + (id === r.id ? "active" : "")}>
+                    <button className="truncate" onClick={() => choose(r.id)}>
+                      {r.pinned && <Pin size={13} />}
+                      {r.status === "running" ? "• " : ""}
+                      {r.title}
+                    </button>
+                    <button
+                      className="tool"
+                      aria-label={"Options for " + r.title}
+                      onClick={() => show(menu === r.id ? "" : r.id)}
+                    >
+                      <Ellipsis />
+                    </button>
+                    {menu === r.id && (
+                      <div className="menu">
+                        <button
+                          onClick={() => change(r, { pinned: !r.pinned })}
+                        >
+                          <Pin />
+                          {r.pinned ? "Unpin" : "Pin"}
+                        </button>
+                        <button
+                          onClick={() => {
+                            show("");
+                            editChat({ chat: r, mode: "rename" });
+                          }}
+                        >
+                          <Pencil />
+                          Rename
+                        </button>
+                        <button
+                          onClick={() => {
+                            show("");
+                            editChat({ chat: r, mode: "delete" });
+                          }}
+                        >
+                          <Trash2 />
+                          Delete
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               ))}
             </nav>
@@ -617,18 +706,20 @@ function App() {
             </button>
           )}
           {id && <h1>{config?.title}</h1>}
-          <button
-            className="tool ml-auto"
-            title="New conversation"
-            onClick={() => choose("")}
-          >
-            <SquarePen />
-          </button>
+          {(!open || !config?.threads) && (
+            <button
+              className="tool ml-auto"
+              title="New conversation"
+              onClick={() => choose("")}
+            >
+              <SquarePen />
+            </button>
+          )}
         </header>
         {error && (
           <div role="alert">
             {error}
-            <button onClick={() => fail("")}>
+            <button aria-label="Dismiss" onClick={() => fail("")}>
               <X />
             </button>
           </div>

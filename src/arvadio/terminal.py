@@ -1,4 +1,4 @@
-"""A short startup display that remains readable in logs."""
+"""Compact launcher with plain text output for redirected logs."""
 
 import os
 import time
@@ -15,38 +15,49 @@ TAGLINE = "The freedom to build."
 
 def banner(animate=False):
     console = Console(highlight=False)
+    if not console.is_terminal or console.width < 44:
+        console.print(f"Arvadio  v{__version__}\n{TAGLINE}")
+        return
 
-    def wordmark(name):
-        line = Text()
-        if console.is_terminal and console.width >= 34:
-            line.append("  ◢", style="bold white")
-            line.append("◤  ", style="bold #9959ff")
-        line.append(name + "  ", style="bold")
-        line.append("v" + __version__, style="dim")
-        return line
+    def header(color):
+        return Text.assemble(
+            ("  ◢", "bold #fafafa"),
+            ("◤  ", color),
+            ("Arvadio", "bold"),
+            (f"  v{__version__}   ", "dim"),
+            (TAGLINE, "italic #bdb8d3"),
+        )
 
-    if animate and console.is_terminal and "NO_COLOR" not in os.environ:
+    console.print()
+    if animate and "NO_COLOR" not in os.environ and not os.getenv("REDUCE_MOTION"):
         with Live(
-            wordmark(""), console=console, transient=True, refresh_per_second=30
+            header("#524271"), console=console, transient=True, refresh_per_second=30
         ) as live:
-            for i in range(1, 8):
-                live.update(wordmark("Arvadio"[:i]))
-                time.sleep(0.026)
-    console.print(wordmark("Arvadio"))
-    console.print(
-        Text(("      " if console.is_terminal else "") + TAGLINE, style="dim")
-    )
+            for color in ("#7550df", "#b391ff", "#e4d6ff"):
+                live.update(header(color))
+                time.sleep(0.05)
+    console.print(header("bold #996bff"))
 
 
-def ready(path, url, network):
+def ready(path, url, network, *, personal=False, debug=False):
     console = Console(highlight=False)
-    table = Table.grid(padding=(0, 2))
-    table.add_column(style="dim")
+    table = Table.grid(padding=(0, 3), pad_edge=True)
+    table.add_column(style="#aaa6b8")
     table.add_column(overflow="fold")
-    table.add_row(Text("● Ready", style="bold #90dbc0"), Text(path.name))
-    table.add_row("Local", Text(url, style=f"underline link {url}"))
+    table.add_row(Text("● Ready", style="bold #90dbc0"), Text(path.name, style="bold"))
+    table.add_row("  Local", Text(url, style=f"underline link {url}"))
     if network:
-        table.add_row("Network", Text(network, style=f"underline link {network}"))
+        table.add_row("  Network", Text(network, style=f"underline link {network}"))
+    table.add_row(
+        "  History",
+        "Personal database · all local browsers"
+        if personal
+        else "Separate browser histories",
+    )
+    if debug:
+        table.add_row("  Debug", "Enabled · stack locations visible")
     console.print()
     console.print(table)
-    console.print(Text("\nCtrl+C to stop", style="dim"))
+    console.print(
+        Text("   Ctrl+C  Stop server    ·    arvadio docs  Open guides\n", style="dim")
+    )

@@ -1,40 +1,64 @@
 ---
-title: "Middleware"
-description: "Normalize a request before a LangChain agent calls its model."
+title: "Agent middleware"
 ---
-Normalize a request before a LangChain agent calls its model.
+Keep a customer reference out of a draft sent to an external model. A before-model hook updates the user message using the original message ID.
 
-## Run the example
+[Configure your provider](/providers/) first. Set `CHAT_MODEL` in the environment where you launch the server.
 
-Install `uv add "langchain>=1.7,<2"` and submit a message. The offline model replies **Request received.**
+## 1. Build with LangChain
 
-```python title="app.py"
-import arvadio
+Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+
+```python title="main.py"
+from os import environ
+from langchain.chat_models import init_chat_model
+
+model = init_chat_model(environ["CHAT_MODEL"])
+
+import re
 from langchain.agents import create_agent
 from langchain.agents.middleware import before_model
-from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_core.messages import HumanMessage
 
 @before_model
-def trim(state, runtime):
+def hide_reference(state, runtime):
     last = state["messages"][-1]
     if isinstance(last, HumanMessage) and isinstance(last.content, str):
-        return {"messages": [HumanMessage(
-            id=last.id, content=last.content.strip()
-        )]}
+        text = re.sub(r"CUST-[0-9]+", "[customer]", last.content)
+        return {"messages": [HumanMessage(id=last.id, content=text)]}
     return None
 
-model = FakeListChatModel(responses=["Request received."])
-agent = create_agent(model, tools=[], middleware=[trim])
-arvadio.serve(agent)
+agent = create_agent(
+    model,
+    tools=[],
+    middleware=[hide_reference],
+    system_prompt="Summarize the support case in one sentence.",
+)
 ```
 
-## Preserve message identity
 
-The messages reducer replaces a message when the update uses its existing ID. Creating a new ID here would append a second user turn. The isinstance checks leave tool results and non-text content intact.
 
-Use middleware for model or tool policies inside create_agent. Use input_mapper for translating a prompt into a custom input outside the agent. Test guardrails against your provider and application data before deployment.
+## 2. Connect Arvadio
 
-## Next steps
+Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
 
-[Runtime context](/langgraph/context/) · [LangChain middleware](https://docs.langchain.com/oss/python/langchain/middleware/overview)
+```python title="app.py"
+import arvadio
+from main import agent
+
+arvadio.serve(agent, title="Case summaries", stream=False)
+```
+
+## 3. Check the result
+
+```bash
+uv run arvadio run app.py
+```
+
+Enter `CUST-125 needs a new receipt.` Confirm the resulting transcript shows the placeholder and that the summary describes the receipt request.
+
+## Before deployment
+
+The expression covers only the sample reference format. Redact sensitive data before ingestion if original prompts must never appear in storage, traces, logs or browser state. Middleware operates after submission. Additional model calls, tools and attachments require their own controls.
+
+[Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)

@@ -1,47 +1,48 @@
 ---
-title: Continue older conversations
-description: Load existing threads from a LangGraph checkpointer.
+title: Reopen existing conversations
+description: Connect an existing SQLite checkpointer without copying messages or changing thread IDs.
 ---
-For a personal database, start with a new file before pointing your graph at existing conversations. Install the SQLite extra below and run `uv run arvadio run app.py`. This example uses a dedicated file named sandbox.db. Send a message, restart and reopen the chat.
+If your application already exports `app` and `conn`, skip to step 2. Run from the original working directory. Opening a relative SQLite path from a different folder can create an empty database.
 
-```python title="app.py"
+:::caution[Personal databases only]
+Every browser reaching a personal history server can see all discoverable threads. Use it on a private computer with a database that belongs to one person. Keep it off networks, tunnels and reverse proxies.
+:::
+
+## 1. Check the LangGraph connection
+
+Install the [SQLite extra](/installation/). For a new project, the following graph keeps an ongoing list of handover notes. For an existing project, retain its schema and compiled graph. Do not attach this demonstration graph to an unrelated database.
+
+```python title="main.py"
 import sqlite3
-import arvadio
-from langgraph.graph import START, StateGraph, MessagesState
 from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.graph import START, MessagesState, StateGraph
 
-conn = sqlite3.connect("sandbox.db", check_same_thread=False)
+conn = sqlite3.connect("handover.db", check_same_thread=False)
+
+def summarize(state):
+    notes = [m.text for m in state["messages"] if m.type == "human"]
+    return {"messages": [("assistant", "\n".join(f"- {note}" for note in notes))]}
+
 builder = StateGraph(MessagesState)
-builder.add_node("chat", lambda state: {"messages": [("assistant", "Saved.")]})
+builder.add_node("chat", summarize)
 builder.add_edge(START, "chat")
 app = builder.compile(checkpointer=SqliteSaver(conn))
-arvadio.serve(app, db=conn, storage=".arvadio/sandbox.sqlite")
 ```
 
-## Open your existing SQLite chat
+Check the active filename locally with `print(conn.execute("PRAGMA database_list").fetchall())`. Verify that it points at your original file.
 
-Run from the folder containing the original database. A relative SQLite path is resolved from the working directory. Opening the same filename from another folder can create an empty database.
+## 2. Connect Arvadio
 
-```bash
-uv add "arvadio[sqlite] @ git+https://github.com/arvadio/arvadio.git@main"
-```
-
-If `main.py` already exports your compiled graph and SQLite connection, leave them in place. Create this file alongside it.
-
-```python title="app.py with your existing main.py"
+```python title="app.py"
 import arvadio
 from main import app, conn
 
-arvadio.serve(
-    agent=app, db=conn, title="My Chatbot",
-    description="How can I help you today?",
-    stream_nodes=["chat"],
-)
+arvadio.serve(app, db=conn, title="My Chatbot", stream_nodes=["chat"])
 ```
 
-Run `uv run arvadio run app.py`. Use your own node name or omit the node filter. The original connection must allow worker threads. Open it with `sqlite3.connect("chatbot.db", check_same_thread=False)`. Use a single saver for reads and writes.
+## 3. Resume a thread
 
-**Only use this with your own database on a private computer.** Passing `db` or `history="local"` makes all discoverable threads available to every local browser that can reach the server. This mode has no browser claim. Never expose it through a tunnel or reverse proxy.
+Run `uv run arvadio run app.py`. Select an earlier title in the sidebar and send a follow-up. Arvadio passes the original thread ID to the graph. Omit `stream_nodes` if your graph uses different node names. The refresh control discovers threads created outside the app.
 
 ## Pick a history mode
 

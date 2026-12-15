@@ -1,62 +1,57 @@
 ---
-title: "Streaming and reconnection"
-description: "See model tokens as they arrive and reload the saved transcript after the run finishes."
+title: "Streaming and recovery"
 ---
-See model tokens as they arrive and reload the saved transcript after the run finishes.
+Turn a technical incident timeline into a customer update. Show only tokens from the final writing node while retaining earlier updates in the current thread.
 
-## Run the example
+[Configure your provider](/providers/) first. Set `CHAT_MODEL` in the environment where you launch the server.
 
-Send a long sentence and refresh the tab while the model is replying. The words should appear once in the final message.
+## 1. Build with LangGraph
 
-```python title="app.py"
-from langchain_core.language_models.fake_chat_models import FakeListChatModel
-from langgraph.checkpoint.memory import InMemorySaver
+Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+
+```python title="main.py"
+from os import environ
+from langchain.chat_models import init_chat_model
+
+model = init_chat_model(environ["CHAT_MODEL"])
+
 from langgraph.graph import START, MessagesState, StateGraph
+from langgraph.checkpoint.memory import InMemorySaver
+from langchain_core.messages import SystemMessage
 
-import arvadio
+def write(state):
+    instruction = SystemMessage(content="Summarize known impact and next steps. Do not invent an ETA.")
+    return {"messages": [model.invoke([instruction, *state["messages"]])]}
 
-
-def build():
-    def reply(state):
-        model = FakeListChatModel(
-            responses=[
-                f"Turn {len(state['messages']) // 2 + 1} · You said {state['messages'][-1].text}"
-            ],
-            sleep=0.035,
-        )
-        return {"messages": [model.invoke(state["messages"])]}
-
-    return (
-        StateGraph(MessagesState)
-        .add_node("reply", reply)
-        .add_edge(START, "reply")
-        .compile(checkpointer=InMemorySaver())
-    )
-
-
-if __name__ == "__main__":
-    arvadio.serve(
-        agent=build(),
-        description="What’s on your mind?",
-        suggestions=[
-            "Brainstorm ideas",
-            "Write a draft",
-            "Explain code",
-            "Plan a trip",
-        ],
-    )
+builder = StateGraph(MessagesState)
+builder.add_node("write", write)
+builder.add_edge(START, "write")
+app = builder.compile(checkpointer=InMemorySaver())
 ```
 
-## Follow the response
 
-1. The browser submits a turn to /api/run.
-2. The server streams text changes over /api/events. A reconnect can replay the current partial text.
-3. When the run ends, the client loads the final transcript from /api/chat.
 
-For a graph with several models, set stream_nodes to the names of nodes whose output may be shown. A nostream tag suppresses token events from a model. Use stream=False to wait for the final state. A provider that returns a single message cannot supply intermediate tokens.
+## 2. Connect Arvadio
 
-The square button requests cooperative cancellation. A blocking tool may finish before it can stop. A reported output limit can offer a follow-up on saved graphs. That is a separate model call.
+Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
 
-## Next steps
+```python title="app.py"
+import arvadio
+from main import app
 
-[LangGraph streaming](https://docs.langchain.com/oss/python/langgraph/streaming) · [Troubleshooting](/troubleshooting/)
+arvadio.serve(app, title="Incident updates", stream=True, stream_nodes=["write"])
+```
+
+## 3. Check the result
+
+```bash
+uv run arvadio run app.py
+```
+
+Send `09:10 checkout errors increased. 09:18 rollback started.` Reload the tab during a long response. The client reconnects to the active run and reads the saved transcript at completion.
+
+## Before deployment
+
+Use a provider with token streaming. For a provider that only sends a final message, the UI displays a waiting indicator. Disable buffering for `/api/events` on reverse proxies. Stop requests are cooperative and a blocking tool may finish first. A model output limit is different from a dropped connection. See [diagnostics](/errors/).
+
+[Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)

@@ -1,35 +1,62 @@
 ---
-title: "Chat models and messages"
-description: "Use a chat model directly when one prompt should produce one reply."
+title: "Models and messages"
 ---
-Use a chat model directly when one prompt should produce one reply.
+A support operator needs a second draft of an email. The model receives the operator’s notes and a fixed instruction to preserve facts and avoid commitments.
 
-## Run the example
+[Configure your provider](/providers/) first. Set `CHAT_MODEL` in the environment where you launch the server.
 
-Send `Hello`. This offline model emits a fixed reply in pieces so you can test streaming without API credentials.
+## 1. Build with LangChain
 
-```python title="app.py"
-from langchain_core.language_models.fake_chat_models import FakeListChatModel
-import arvadio
+Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
 
-model = FakeListChatModel(responses=["Hello from the model."], sleep=0.03)
-arvadio.serve(model, title="Model playground")
+```python title="main.py"
+from os import environ
+from langchain.chat_models import init_chat_model
+
+model = init_chat_model(environ["CHAT_MODEL"])
+
+from langchain_core.messages import HumanMessage, SystemMessage
+
+def draft(notes):
+    return [
+        SystemMessage(content="Draft a short support reply. Never invent a date or promise a refund."),
+        HumanMessage(content=notes),
+    ]
 ```
 
-## Switch to Groq
-
-Install `uv add langchain-groq python-dotenv` and set GROQ_API_KEY in your server environment. Replace the offline model with this block. Confirm that the model is available to your account.
+Test the model directly in a Python shell. This call can incur provider charges.
 
 ```python
-from dotenv import load_dotenv
-from langchain_groq import ChatGroq
-
-load_dotenv()
-model = ChatGroq(model="openai/gpt-oss-20b")
+from main import model, draft
+print(model.invoke(draft("Replacement approved. Shipment date unknown.")).text)
 ```
 
-Direct models receive one prompt at a time. Use a [checkpointed graph](/langgraph/graphs/) to supply prior messages. Arvadio reads text and output_text blocks from AI messages. Tool calls, private reasoning and binary content are excluded from the transcript.
+## 2. Connect Arvadio
 
-## Next steps
+Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
 
-[LangChain messages](https://docs.langchain.com/oss/python/langchain/messages) · [Streaming](/streaming/)
+```python title="app.py"
+import arvadio
+from main import model, draft
+
+arvadio.serve(
+    model,
+    input_mapper=draft,
+    title="Support drafts",
+    placeholder="Paste the case notes",
+)
+```
+
+## 3. Check the result
+
+```bash
+uv run arvadio run app.py
+```
+
+Send `Replacement approved. Shipment date unknown.` Check that the reply mentions the replacement and leaves the shipping date open.
+
+## Before deployment
+
+A direct model receives one prompt per turn. For follow-up questions that rely on earlier turns, [add graph memory](/langgraph/graphs/). Remove sensitive customer fields before passing notes to a hosted service. Arvadio renders text and output_text blocks, while reasoning blocks and tool calls stay out of chat text.
+
+[Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)

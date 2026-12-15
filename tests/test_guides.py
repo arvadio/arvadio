@@ -2,6 +2,7 @@
 
 import re
 import runpy
+import sys
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,63 @@ PAGES = sorted(ROOT.rglob("*.md*"))
 def test_guide(file, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     calls = []
+    source = file.read_text()
+    if file.stem == "index":
+        source = (ROOT / "examples.mdx").read_text().split('```python title="app.py"')[
+            0
+        ] + source
+    monkeypatch.syspath_prepend(str(tmp_path))
+    monkeypatch.setitem(sys.modules, "main", None)
+    del sys.modules["main"]
+    for name, content in re.findall(
+        r'```(?:python|text) title="(main.py|policies.txt)"\n(.*?)\n```',
+        source,
+        re.DOTALL,
+    ):
+        (tmp_path / name).write_text(content)
+    if "init_chat_model(" in source:
+        # Exercise the documented pipeline, replacing only network calls.
+        from langchain_core.embeddings import DeterministicFakeEmbedding
+        from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+        from langchain_core.messages import AIMessage
+        from langchain_core.runnables import RunnableLambda
+
+        class Model(GenericFakeChatModel):
+            def bind_tools(self, tools, **kwargs):
+                return self
+
+            def with_structured_output(self, schema, **kwargs):
+                return RunnableLambda(
+                    lambda _: schema(
+                        queue="Billing", priority=2, summary="Duplicate charge"
+                    )
+                )
+
+        responses = [AIMessage(content="Packed, awaiting pickup")]
+        if file.stem == "agents":
+            responses.insert(
+                0,
+                AIMessage(
+                    content="",
+                    tool_calls=[
+                        {
+                            "name": "order_status",
+                            "args": {"order_id": "A104"},
+                            "id": "lookup",
+                        }
+                    ],
+                ),
+            )
+        monkeypatch.setenv("CHAT_MODEL", "test:offline")
+        monkeypatch.setenv("EMBEDDING_MODEL", "test:offline")
+        monkeypatch.setattr(
+            "langchain.chat_models.init_chat_model",
+            lambda model: Model(messages=iter(responses), disable_streaming=True),
+        )
+        monkeypatch.setattr(
+            "langchain.embeddings.init_embeddings",
+            lambda model: DeterministicFakeEmbedding(size=16),
+        )
 
     def launch(agent, **options):
         for key in ("port", "host", "open_browser"):
@@ -32,18 +90,33 @@ def test_guide(file, tmp_path, monkeypatch):
             assert not worker.is_alive()
             return manager.view("test", tid)
 
-        row, waiting, _ = turn(prompt="shipping")
+        prompts = {
+            "context": "31",
+            "agents": "Where is order A104?",
+            "send": "A10, B20",
+            "store": "SLA",
+            "functional": "CB-104",
+            "command": "invoice",
+            "tools": "express",
+            "structured-output": "Duplicate charge",
+        }
+        row, waiting, _ = turn(prompt=prompts.get(file.stem, "shipping"))
         if waiting:
             row, _, _ = turn(answers={waiting[0].id: "Reject"})
         assert row["status"] == "completed", manager.errors
         assert row["history"][-1][0] == "assistant"
         assert row["history"][-1][1]
         expected = {
-            "retrieval": "Shipping takes two days.",
-            "structured-output": "**Billing** · Priority 2",
-            "context": "Bonjour",
-            "agents": "Two words.",
-            "graphs": "Turn 1",
+            "retrieval": "**Shipping** · Shipping takes two days.",
+            "structured-output": "**Billing** · P2\n\nDuplicate charge",
+            "context": "Review required.",
+            "agents": "Packed, awaiting pickup",
+            "graphs": "## Shift handover\n\n- shipping",
+            "tools": "1–2 business days",
+            "functional": "12 units available",
+            "command": "Suggested queue: Billing",
+            "store": "Service level agreement",
+            "send": "A10: 3\n\nB20: 0",
             "workflows": "Rejected",
             "compatibility": "1 words · 8 characters",
         }
@@ -63,5 +136,8 @@ def test_guide(file, tmp_path, monkeypatch):
 
     script = tmp_path / "app.py"
     script.write_text(blocks[0])
-    runpy.run_path(str(script), run_name="__main__")
+    try:
+        runpy.run_path(str(script), run_name="__main__")
+    finally:
+        sys.modules.pop("main", None)
     assert len(calls) == 1

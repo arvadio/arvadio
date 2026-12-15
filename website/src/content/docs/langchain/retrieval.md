@@ -1,43 +1,65 @@
 ---
 title: "Retrievers and documents"
-description: "Connect a retriever and select exactly which document fields can be shown to the user."
 ---
-Connect a retriever and select exactly which document fields can be shown to the user.
+Provide searchable handbook excerpts with their source names. The same display function accepts documents from an existing vector-store retriever.
 
-## Run the example
+This example runs locally without a model account.
 
-Enter `shipping` to see the shipping policy. Enter `warranty` to test the empty result.
+## 1. Build with LangChain
 
-```python title="app.py"
-import arvadio
+Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+
+```python title="main.py"
 from langchain_core.documents import Document
 from langchain_core.retrievers import BaseRetriever
 
 class Handbook(BaseRetriever):
     def _get_relevant_documents(self, query: str, *, run_manager):
-        docs = [
-            Document(page_content="Shipping takes two days."),
-            Document(page_content="Returns are accepted for 30 days."),
+        entries = [
+            ("Shipping", "Shipping takes two days."),
+            ("Returns", "Returns are accepted for 30 days."),
         ]
-        return [d for d in docs if query.lower() in d.page_content.lower()]
+        return [
+            Document(page_content=body, metadata={"source": name})
+            for name, body in entries if query.strip().lower() in body.lower()
+        ]
+
+retriever = Handbook()
 
 def excerpts(docs):
-    return "\n\n".join(d.page_content for d in docs) or "No matching policy."
-
-arvadio.serve(Handbook(), output_mapper=excerpts, title="Handbook")
+    return "\n\n".join(
+        f"**{doc.metadata.get('source', 'Handbook')}** · {doc.page_content}"
+        for doc in docs[:4]
+    ) or "No matching policy."
 ```
 
-## Use a vector store
-
-If your application already builds a vector store, replace Handbook() with its retriever. Limit results and enforce document access in your retrieval layer.
+For a prebuilt vector index, replace the Handbook instance with your own store’s retriever.
 
 ```python
 retriever = vector_store.as_retriever(search_kwargs={"k": 4})
-arvadio.serve(retriever, output_mapper=excerpts)
 ```
 
-For retrieval-augmented generation, pass the selected documents through a prompt and model before returning the answer. Loaders, splitters and embeddings prepare the index outside the conversation request.
+## 2. Connect Arvadio
 
-## Next steps
+Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
 
-[Chains](/langchain/chains/) · [LangChain retrieval](https://docs.langchain.com/oss/python/langchain/retrieval)
+```python title="app.py"
+import arvadio
+from main import retriever, excerpts
+
+arvadio.serve(retriever, output_mapper=excerpts, title="Policy search")
+```
+
+## 3. Check the result
+
+```bash
+uv run arvadio run app.py
+```
+
+Enter `shipping`, then `warranty`. The first answer contains a source and a policy. The second says there is no match.
+
+## Before deployment
+
+Apply access restrictions before retrieval. Index documents outside the request path. Use [retrieval-augmented generation](/langchain/rag/) when readers need synthesized answers.
+
+[Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)

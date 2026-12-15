@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from langgraph.checkpoint.memory import InMemorySaver
@@ -17,7 +18,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from .engine import Manager, SubmissionError
-from .feedback import service_hint, storage_error
+from .feedback import diagnosis, storage_error
 from .migration import HistoryConflict, sync_history
 from .store import ConversationUnavailable
 
@@ -68,6 +69,15 @@ def application(
     cookie = "arvadio_" + key
     app.state.manager = manager
 
+    @app.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, exc: RequestValidationError):
+        return JSONResponse(
+            {
+                "detail": "The request has missing or invalid fields. Check the input and reload the app if it was recently updated."
+            },
+            422,
+        )
+
     @app.middleware("http")
     async def guard(request: Request, call_next):
         if not request.url.path.startswith("/api/"):
@@ -112,13 +122,10 @@ def application(
         except SubmissionError as exc:
             return JSONResponse({"detail": str(exc)}, 409)
         except Exception as exc:  # noqa: BLE001 - never expose provider details
-            return JSONResponse(
-                {
-                    "detail": service_hint(exc)
-                    or "Could not load this conversation. Check the saver connection and message format."
-                },
-                500,
-            )
+            code, hint = diagnosis(exc)
+            if code == "RUN01":
+                hint = "Could not load this conversation. Check the saver connection and message format."
+            return JSONResponse({"detail": hint, "code": code}, 500)
         if new and not personal:
             response.set_cookie(
                 cookie,
@@ -189,6 +196,8 @@ def application(
     @app.get("/api/chat")
     def view(request: Request, id: str):
         row, waiting, pending = manager.view(request.state.owner, id)
+        if not manager.debug:
+            row.pop("error", None)
         row["waiting"] = [{"id": i.id, "value": i.value} for i in waiting]
         row["pending"] = pending
         row["regenerate"] = manager.allow_regenerate and (
@@ -223,11 +232,20 @@ def application(
         async def stream():
             sent = ""
             ticks = 0
+            previous_events = []
             while True:
                 row = await run_in_threadpool(store.get, owner, id)
                 if row["execution"] != execution or row["status"] != "running":
                     yield 'data: {"done":true}\n\n'
                     break
+                events = [
+                    e
+                    for e in row["events"]
+                    if e["type"] in ("tool", "agent", "progress")
+                ]
+                if events != previous_events:
+                    yield "data: " + json.dumps({"events": events}) + "\n\n"
+                    previous_events = events
                 text = row["partial"]
                 if text != sent:
                     payload = (

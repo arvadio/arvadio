@@ -1,47 +1,57 @@
 ---
 title: "Structured output"
-description: "Format the completed result of a JSON parser without appending a new copy for every partial object."
 ---
-Format the completed result of a JSON parser without appending a new copy for every partial object.
+Convert a free-form help request into a triage card. A Pydantic schema constrains the route and urgency, and the display function selects the public fields.
 
-## Run the example
+[Configure your provider](/providers/) first. Set `CHAT_MODEL` in the environment where you launch the server.
 
-Send `Check my invoice`. The result appears once as **Billing** · Priority 2.
+## 1. Build with LangChain
+
+Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+
+```python title="main.py"
+from os import environ
+from langchain.chat_models import init_chat_model
+
+model = init_chat_model(environ["CHAT_MODEL"])
+
+from typing import Literal
+from pydantic import BaseModel, Field
+
+class Ticket(BaseModel):
+    queue: Literal["Billing", "Delivery", "Support"]
+    priority: int = Field(ge=1, le=3, description="1 is urgent, 3 is routine")
+    summary: str
+
+triage = model.with_structured_output(Ticket)
+
+def present(ticket: Ticket) -> str:
+    return f"**{ticket.queue}** · P{ticket.priority}\n\n{ticket.summary}"
+```
+
+
+
+## 2. Connect Arvadio
+
+Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
 
 ```python title="app.py"
 import arvadio
-from langchain_core.language_models.fake_chat_models import FakeListChatModel
-from langchain_core.output_parsers import JsonOutputParser
+from main import triage, present
 
-model = FakeListChatModel(responses=['{"category":"Billing","priority":2}'])
-chain = model | JsonOutputParser()
-
-def present(result):
-    return f"**{result['category']}** · Priority {result['priority']}"
-
-arvadio.serve(chain, output_mapper=present)
+arvadio.serve(triage, output_mapper=present, title="Ticket triage")
 ```
 
-## Choose a mapper
+## 3. Check the result
 
-For a runnable, output_mapper receives the final object from invocation and must return a string. This waits for the complete result. For a Pydantic schema, read its attributes in the mapper. Avoid serializing private fields.
-
-A LangChain agent is a compiled graph. If it writes structured_response, use history_mapper to build public rows from state. For example, this mapping handles a single-turn graph whose result uses the same dictionary schema as above.
-
-```python
-def public_history(state):
-    messages = state.get("messages", [])
-    users = [m.text for m in messages if m.type == "human"]
-    if not users:
-        return []
-    rows = [("user", users[-1])]
-    if state.get("structured_response"):
-        rows.append(("assistant", present(state["structured_response"])))
-    return rows
+```bash
+uv run arvadio run app.py
 ```
 
-For multi-turn structured responses, append formatted answers to graph state so older results remain available.
+Send `The same invoice was charged twice yesterday.` Expect a Billing card with one priority and a summary. Arvadio waits for the completed object before calling present.
 
-## Next steps
+## Before deployment
 
-[Custom graph state](/langgraph/state/) · [LangChain response formats](https://docs.langchain.com/oss/python/langchain/structured-output)
+Choose a model with schema or tool support. Validate the result before routing a real ticket. A create_agent response_format lives in graph state under `structured_response`. For graphs, expose selected public fields with [history_mapper](/langgraph/state/).
+
+[Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)

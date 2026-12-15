@@ -566,3 +566,251 @@ details {
   background: transparent;
   padding: 0;
 }
+:root {
+  --main: #1c1c1e;
+  --muted: #a9a9af;
+}
+aside {
+  background: #141416;
+  width: 270px;
+  padding-inline: 12px;
+}
+.brand {
+  font-size: 18px;
+  padding-left: 10px;
+}
+.brand img {
+  width: 30px;
+}
+.new {
+  background: transparent;
+  border: 0;
+  justify-content: flex-start;
+}
+.search,
+.new {
+  padding-inline: 10px;
+  gap: 11px;
+}
+.new kbd,
+.search kbd {
+  font-size: 11px;
+  color: #95949e;
+}
+.search {
+  margin-top: 0;
+}
+.recent {
+  margin-top: 19px;
+  font-size: 12px;
+  font-weight: 550;
+  color: #96969d;
+}
+.item {
+  font-size: 14px;
+}
+.item.active {
+  background: #303034;
+}
+.item > .truncate {
+  padding-block: 9px;
+}
+.source {
+  color: #aeabb8;
+  font-size: 12px;
+}
+.welcome {
+  padding-bottom: clamp(26px, 11vh, 120px);
+}
+.intro-mark {
+  display: grid;
+  place-items: center;
+  margin-bottom: 12px;
+}
+.intro-mark img {
+  filter: drop-shadow(0 4px 18px #9764ff36);
+}
+.welcome h1 {
+  font-size: clamp(30px, 4vw, 38px);
+  letter-spacing: -1.45px;
+  line-height: 1.22;
+}
+.welcome p {
+  margin: 10px 0 27px;
+  color: #bcbcc4;
+  font-size: 16px;
+}
+.composer {
+  background: #2a2a2e;
+  border: 1px solid #ffffff13;
+  box-shadow: 0 8px 24px #00000014;
+  border-radius: 27px;
+  padding: 15px 12px 11px;
+}
+.composer:focus-within {
+  border-color: #ffffff30;
+}
+.ideas {
+  gap: 8px;
+}
+.ideas button {
+  border-color: #ffffff1a;
+  border-radius: 24px;
+  color: #d9d8df;
+}
+.ideas button .enter-icon {
+  display: none;
+}
+.ideas button:hover {
+  background: #ffffff09;
+}
+footer .composer > div {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: end;
+  column-gap: 9px;
+}
+footer .composer {
+  padding: 9px 10px;
+}
+footer .composer > div > div:first-child {
+  grid-column: 1/-1;
+}
+footer .composer > div > div:last-child {
+  display: contents;
+}
+footer .composer .tool {
+  grid-column: 1;
+  grid-row: 2;
+}
+footer .composer textarea {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+  padding: 5px 2px;
+}
+footer .composer .send {
+  grid-column: 3;
+  grid-row: 2;
+}
+.thinking {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.thinking i {
+  height: 9px;
+  width: 9px;
+  background: var(--accent);
+  border-radius: 50%;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.28;
+    transform: scale(0.8);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .thinking i {
+    animation: none;
+  }
+}
+.failure {
+  justify-content: flex-start;
+  background: #302525;
+  border: 1px solid #ffabab22;
+  border-radius: 15px;
+  color: #f2d9d6;
+  font-size: 14px;
+}
+.failure > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.failure > div {
+  min-width: 0;
+}
+.failure p {
+  margin: 0.4rem 0 0.75rem;
+}
+.trace {
+  font-size: 12px;
+  display: flex;
+  gap: 18px;
+  color: #d3b5b2;
+}
+.trace a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.failure details {
+  margin-top: 10px;
+}
+.failure pre {
+  overflow: auto;
+  color: #e8e2df;
+}
+dialog {
+  margin: auto;
+  background: #252528;
+  color: #f1f1f2;
+  border: 1px solid #ffffff18;
+  border-radius: 20px;
+  width: min(420px, 92vw);
+  box-shadow: 0 20px 72px #0006;
+}
+dialog::backdrop {
+  background: #0009;
+  backdrop-filter: blur(3px);
+}
+dialog form {
+  padding: 24px;
+  display: grid;
+  gap: 20px;
+}
+dialog h2 {
+  font-size: 19px;
+  font-weight: 630;
+  letter-spacing: -0.5px;
+}
+dialog p {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+dialog input {
+  padding: 12px 14px;
+  border-radius: 12px;
+  outline: 1px solid #ffffff30;
+  width: 100%;
+}
+dialog input:focus {
+  outline: 2px solid var(--accent);
+}
+dialog button {
+  border-radius: 24px;
+  padding: 10px 18px;
+}
+dialog .save {
+  background: white;
+  color: #222;
+}
+dialog .danger {
+  background: #b83138;
+  color: white;
+}
+@media (max-width: 800px) {
+  .welcome {
+    padding-bottom: 8vh;
+  }
+  .intro-mark img {
+    width: 41px;
+  }
+  .ideas button {
+    font-size: 12px;
+  }
+  .welcome p {
+    font-size: 15px;
+  }
+}

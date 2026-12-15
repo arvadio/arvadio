@@ -1,19 +1,19 @@
 ---
 title: "Interrupts and human approval"
-description: "Pause a graph for a decision, collect structured input and resume the same checkpoint."
 ---
-Pause a graph for a decision, collect structured input and resume the same checkpoint.
+An editor checks a proposed publication before assigning an edition number. Both decisions are saved in the same graph run.
 
-## Run the example
+This example runs locally without a model account.
 
-Submit a draft. Choose **Approve**, submit the decision, then enter `{"edition": 2}`. Choose **Reject** in a second chat to test the shorter route.
+## 1. Build with LangGraph
 
-```python title="app.py"
+Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+
+```python title="main.py"
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import START, MessagesState, StateGraph
 from langgraph.types import interrupt
 
-import arvadio
 
 
 def build():
@@ -42,18 +42,31 @@ def build():
         .add_edge(START, "review")
         .compile(checkpointer=InMemorySaver())
     )
-
-
-if __name__ == "__main__":
-    arvadio.serve(agent=build(), description="Enter a draft for review.")
 ```
 
-## Resume safely
 
-When the graph pauses, Arvadio reads the saved interrupt ID, displays the choices and submits a Command with the response. A node can run again from the beginning during resume. Keep irreversible operations after approval and make them idempotent. The example only returns a decision and never publishes anything.
 
-For free text, send a string or a dictionary with a question field. Include a choices array for a selection or format set to json for a JSON answer. The client renders these common shapes. Specialized middleware payloads may need an adapter.
+## 2. Connect Arvadio
 
-## Next steps
+Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
 
-[LangGraph interrupts](https://docs.langchain.com/oss/python/langgraph/interrupts) · [Persistence](/memory/savers/)
+```python title="app.py"
+import arvadio
+from main import build
+
+arvadio.serve(agent=build(), description="Enter a draft for review.")
+```
+
+## 3. Check the result
+
+```bash
+uv run arvadio run app.py
+```
+
+Submit `Publish the June policy update`. Choose Approve and submit `{"edition": 2}`. Try another draft and choose Reject. This workflow records a decision without publishing documents.
+
+## Before deployment
+
+An interrupted node can run again from the beginning. Keep external writes after approval and give each operation an idempotency key. Check the reviewer’s permissions in your own backend. Use a durable saver when reviews may span restarts.
+
+[Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)

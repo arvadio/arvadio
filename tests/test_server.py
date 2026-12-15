@@ -104,3 +104,49 @@ def test_approval_resume():
     assert row["pending"]
     row, _ = turn(c, tid, row["execution"], answers={row["waiting"][0]["id"]: "Reject"})
     assert row["history"][-1][1] == "Rejected"
+
+
+def test_error_id_and_safe_debug_message(caplog):
+    def fail(prompt):
+        raise TimeoutError("private provider body")
+
+    c = client(arvadio.create_app(fail, debug=True))
+    tid = c.post("/api/chats").json()["id"]
+    row, _ = turn(c, tid, prompt="check")
+    assert row["status"] == "failed" and row["error_code"] == "NET01"
+    assert row["execution"][:10] in caplog.text
+    assert "TimeoutError" in row["error"] and "test_server.py" in row["error"]
+    assert "private provider body" not in caplog.text + str(row)
+
+
+def test_request_validation_does_not_echo_inputs():
+    response = client(arvadio.create_app(str)).post(
+        "/api/run", json={"id": {"internal": "sample-private"}}
+    )
+    assert response.status_code == 422
+    assert "sample-private" not in response.text
+
+
+def test_progress_reaches_sse_before_completion():
+    from langgraph.config import get_stream_writer
+
+    def step(state):
+        get_stream_writer()({"type": "status", "message": "Checking delivery"})
+        time.sleep(0.35)
+        return {"messages": [("assistant", "Ready")]}
+
+    graph = (
+        StateGraph(MessagesState)
+        .add_node("step", step)
+        .add_edge(START, "step")
+        .compile()
+    )
+    c = client(arvadio.create_app(graph))
+    tid = c.post("/api/chats").json()["id"]
+    row, chunks = turn(c, tid, prompt="test")
+    assert any(
+        event["label"] == "Checking delivery"
+        for chunk in chunks
+        for event in chunk.get("events", [])
+    )
+    assert row["status"] == "completed"

@@ -1,0 +1,36 @@
+---
+import Dispatch from './Dispatch.astro'
+const { hero } = Astro.locals.starlightRoute.entry.data
+---
+<section class="intro">
+  <div>
+    <div class="eyebrow"><span></span> Python SDK <b>v0.7</b></div>
+    <h1 id="_top" data-page-title>Turn your Python workflow into a <em>chat app.</em></h1>
+    <p>{hero?.tagline}</p>
+    <div class="links">
+      <a href="/quickstart/">Start building <span aria-hidden="true">→</span></a>
+      <a href="/examples/">Explore examples</a>
+    </div>
+  </div>
+  <div class="try">
+    <Dispatch/>
+    <div class="legend">Select a sample order to try the lookup.</div>
+  </div>
+</section>
+<style>
+.intro{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:6%;padding:clamp(2.5rem,6vw,5.5rem) 0;border-bottom:1px solid var(--sl-color-hairline)}
+.eyebrow{display:flex;gap:.65rem;align-items:center;font-size:.83rem;font-weight:560}
+.eyebrow span{background:var(--sl-color-accent);width:.6rem;height:.6rem;border-radius:50%;box-shadow:0 0 0 4px var(--sl-color-accent-low)}
+.eyebrow b{font-size:.77rem;color:var(--sl-color-accent-high);background:var(--sl-color-accent-low);padding:.1rem .52rem;border-radius:2rem}
+h1{font-size:clamp(2.65rem,4.6vw,4.25rem);line-height:1.03;letter-spacing:-.061em;margin:1.2rem 0 1.35rem;max-width:15ch;text-wrap:balance}
+em{font-style:normal;color:var(--sl-color-accent-high)}
+p{font-size:1.12rem;line-height:1.6;color:var(--sl-color-gray-2);max-width:36rem}
+.try{position:relative;isolation:isolate}
+.try::before{position:absolute;content:"";inset:-12%;background:radial-gradient(ellipse,#7d4dff38,transparent 68%);z-index:-1}
+.legend{margin-top:1rem;text-align:center;font-size:.85rem;color:var(--sl-color-gray-3)}
+.links{display:flex;gap:.75rem;align-items:center;margin-top:1.65rem;flex-wrap:wrap}
+.links a{font-size:.92rem;font-weight:600;border-radius:.7rem;padding:.72rem 1.1rem;text-decoration:none;border:1px solid var(--sl-color-gray-5);color:var(--sl-color-white)}
+.links a:first-child{background:var(--sl-color-accent-high);color:var(--sl-color-black);border-color:transparent}
+.links span{padding-left:.6rem}.links a:hover{box-shadow:0 0 0 2px var(--sl-color-accent)}
+@media(max-width:55rem){.intro{grid-template-columns:1fr;gap:2rem}h1{max-width:20ch}.try{max-width:34rem}.try::before{inset:0}.links a{font-size:.85rem;padding:.6rem .85rem}}
+</style>

@@ -8,10 +8,9 @@ Run the same compiled graph in your test suite and browser with deterministic an
 
 Run the app. Any question should produce **Ready.**
 
-```python title="app.py"
+```python title="main.py"
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langgraph.graph import START, MessagesState, StateGraph
-import arvadio
 
 def build():
     model = FakeListChatModel(responses=["Ready."])
@@ -22,8 +21,15 @@ def build():
     graph.add_edge(START, "answer")
     return graph.compile()
 
-if __name__ == "__main__":
-    arvadio.serve(build())
+```
+
+## Connect Arvadio
+
+```python title="app.py"
+import arvadio
+from main import build
+
+arvadio.serve(build())
 ```
 
 ## Check the graph and the HTTP app
@@ -32,7 +38,7 @@ Save this file next to app.py, then run `uv run --with pytest --with httpx pytes
 
 ```python title="test_app.py"
 from fastapi.testclient import TestClient
-from app import build
+from main import build
 import arvadio
 
 def test_reply():

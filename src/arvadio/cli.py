@@ -67,6 +67,12 @@ def start(agent, host, port, open_browser, options):
                 "Personal database history requires 127.0.0.1. Use browser history for shared apps."
             )
         options["history"] = "browser"
+    if os.environ.get("ARVADIO_DEBUG") == "1":
+        options["debug"] = True
+    if options.get("debug") and host != "127.0.0.1":
+        raise ValueError(
+            "Use debug mode only on 127.0.0.1. Turn off network sharing or remove --debug."
+        )
     app = create_app(agent, **options)
     local = "127.0.0.1" if host == "0.0.0.0" else host
     url = f"http://{local}:{port}"
@@ -100,7 +106,12 @@ def start(agent, host, port, open_browser, options):
                 time.sleep(0.04)
             ip = lan_ip() if host == "0.0.0.0" else None
             terminal.ready(
-                Path(sys.argv[0]), url, f"http://{ip}:{port}" if ip else None
+                Path(sys.argv[0]),
+                url,
+                f"http://{ip}:{port}" if ip else None,
+                personal=options.get("db") is not None
+                or options.get("history") == "local",
+                debug=options.get("debug", False),
             )
             if open_browser:
                 open_url(url)
@@ -144,6 +155,11 @@ def main():
         const="0.0.0.0",
         help="Share on your trusted local network",
     )
+    run.add_argument(
+        "--debug",
+        action="store_true",
+        help="Show local diagnostic locations without exception bodies",
+    )
     run.add_argument("--no-browser", action="store_true")
     commands.add_parser("docs", help="Open the documentation")
     args, extra = parser.parse_known_args()
@@ -178,6 +194,7 @@ def main():
         parser.error("Port must be 1–65535.")
     welcome(offer=False)
     os.environ.update(
+        ARVADIO_DEBUG="1" if args.debug else "0",
         ARVADIO_HOST=args.host,
         ARVADIO_PORT=str(args.port),
         ARVADIO_BROWSER="0" if args.no_browser else "1",
@@ -187,8 +204,39 @@ def main():
         runpy.run_path(str(path), run_name="__main__")
     except ModuleNotFoundError as exc:
         parser.error(f"Install the missing module {exc.name} in your app environment.")
-    except ValueError as exc:
-        parser.error(str(exc))
+    except Exception as exc:  # noqa: BLE001 - user app errors can include credentials
+        from .feedback import diagnosis, diagnostics
+
+        code, hint = diagnosis(exc)
+        import traceback
+
+        frames = traceback.extract_tb(exc.__traceback__)
+        last = frames[-1]
+        if Path(last.filename).parent == Path(__file__).parent and type(exc) in (
+            TypeError,
+            ValueError,
+        ):
+            hint = str(exc)
+        elif isinstance(exc, KeyError) and exc.args in (
+            ("CHAT_MODEL",),
+            ("EMBEDDING_MODEL",),
+        ):
+            hint = f"Set {exc.args[0]} before starting the app. See https://arvadio.github.io/providers/"
+        elif code == "RUN01":
+            hint = (
+                "Check the app imports, environment settings and agent configuration."
+            )
+        frame = next(
+            (f for f in reversed(frames) if Path(f.filename).parent == path.parent),
+            last,
+        )
+        location = f"{Path(frame.filename).name} line {frame.lineno}"
+        detail = (
+            diagnostics(exc)
+            if args.debug
+            else "Run again with --debug for stack locations."
+        )
+        parser.exit(2, f"\n{code} · Startup failed at {location}\n{hint}\n{detail}\n")
     except KeyboardInterrupt:
         return 0
 

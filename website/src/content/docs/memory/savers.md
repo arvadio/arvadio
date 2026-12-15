@@ -1,42 +1,54 @@
 ---
 title: "Checkpointers and stores"
-description: "Keep messages through a server restart by compiling the graph with a durable checkpointer."
 ---
-Keep messages through a server restart by compiling the graph with a durable checkpointer.
+Preserve a shift handover through a process restart using the same message reducer and a durable database.
 
-## Run the example
+This example runs locally without a model account. Install the [SQLite extra](/installation/).
 
-Install the [SQLite extra](/chat-history/) and use a dedicated personal database. Send one message. Restart in the same directory, select the conversation and send a second message. It should report **Turn 2**.
+## 1. Build with LangGraph
+
+Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+
+```python title="main.py"
+from langgraph.graph import START, MessagesState, StateGraph
+import sqlite3
+from langgraph.checkpoint.sqlite import SqliteSaver
+
+def collect(state):
+    notes = [m.text for m in state["messages"] if m.type == "human"]
+    summary = "## Shift handover\n\n" + "\n".join(f"- {n}" for n in notes)
+    return {"messages": [("assistant", summary)]}
+
+builder = StateGraph(MessagesState)
+builder.add_node("collect", collect)
+builder.add_edge(START, "collect")
+conn = sqlite3.connect("shift.db", check_same_thread=False)
+app = builder.compile(checkpointer=SqliteSaver(conn))
+```
+
+
+
+## 2. Connect Arvadio
+
+Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
 
 ```python title="app.py"
 import arvadio
-import sqlite3
-from langgraph.checkpoint.sqlite import SqliteSaver
-from langgraph.graph import START, MessagesState, StateGraph
+from main import app, conn
 
-def reply(state):
-    count = sum(m.type == "human" for m in state["messages"])
-    return {"messages": [("assistant", f"Turn {count}")]}
-
-builder = StateGraph(MessagesState)
-builder.add_node("reply", reply)
-builder.add_edge(START, "reply")
-conn = sqlite3.connect("turns.db", check_same_thread=False)
-app = builder.compile(checkpointer=SqliteSaver(conn))
-arvadio.serve(app, db=conn, title="Turn counter")
+arvadio.serve(app, db=conn, title="Shift handover", storage=".arvadio/shift.sqlite")
 ```
 
-## Match storage to scope
+## 3. Check the result
 
-| Data | Where it lives | Lifetime |
-| --- | --- | --- |
-| Thread state | InMemorySaver | Server process |
-| Durable thread state | SQLite or another durable checkpointer | Until the storage system removes it |
-| Cross-thread preferences | A LangGraph store used by your nodes | Determined by the store |
-| Chat titles and pins | Arvadio index | In memory or a configured file |
+```bash
+uv run arvadio run app.py
+```
 
-A graph store does not replace a checkpointer. Use a stable namespace and enforce authorization inside your application when reading shared memory. For PostgreSQL or MongoDB, configure the provider saver first and supply the compiled graph. Validate discovery and resume with a staging database.
+Enter an update, stop the server and restart it from the same working directory. Open the original thread and add another note. Verify both updates appear.
 
-## Next steps
+## Before deployment
 
-[Existing databases](/chat-history/) · [LangGraph persistence](https://docs.langchain.com/oss/python/langgraph/persistence)
+Use this personal mode only for a private database on your own computer. Every local browser can access all discoverable conversations. The SQLite checkpointer stores graph state. Arvadio’s index holds titles, pins and execution metadata. Cross-thread memory belongs in a separate LangGraph store.
+
+[Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)

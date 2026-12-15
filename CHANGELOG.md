@@ -1,3 +1,10 @@
+# Arvadio 0.7.0
+
+- Show live tool progress, actionable failure codes and matching server run IDs.
+- Add local CLI diagnostics and readable provider and graph errors.
+- Replace browser prompts with accessible conversation dialogs and streamline the composer.
+- Separate LangChain and LangGraph workflows from Arvadio in the guides. Add the Dispatch sample, provider selection and error reference.
+
 # Arvadio 0.6.0
 
 - Map custom runnable inputs and format final structured outputs with input_mapper and output_mapper.

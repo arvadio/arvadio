@@ -1,39 +1,61 @@
 ---
 title: "Runtime context"
-description: "Pass server-defined configuration into a node without storing it in conversation messages."
 ---
-Pass server-defined configuration into a node without storing it in conversation messages.
+Supply the business policy for one deployment without asking the model or customer to choose a return window.
 
-## Run the example
+This example runs locally without a model account.
 
-Send any greeting. You should see **Bonjour**. Change the language to en and restart to see **Hello**.
+## 1. Build with LangGraph
 
-```python title="app.py"
+Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+
+```python title="main.py"
 from dataclasses import dataclass
-import arvadio
 from langgraph.graph import START, StateGraph, MessagesState
 from langgraph.runtime import Runtime
 
 @dataclass(frozen=True)
-class Preferences:
-    language: str
+class Policy:
+    days: int
 
-def greet(state: MessagesState, runtime: Runtime[Preferences]):
-    greeting = "Bonjour" if runtime.context.language == "fr" else "Hello"
-    return {"messages": [("assistant", greeting)]}
+def check(state: MessagesState, runtime: Runtime[Policy]):
+    value = state["messages"][-1].text.strip()
+    if not value.isdecimal() or len(value) > 4:
+        result = "Enter the number of days since delivery."
+    else:
+        result = "Within the return window." if int(value) <= runtime.context.days else "Review required."
+    return {"messages": [("assistant", result)]}
 
-graph = StateGraph(MessagesState, context_schema=Preferences)
-graph.add_node("greet", greet)
-graph.add_edge(START, "greet")
-arvadio.serve(graph.compile(), context=Preferences(language="fr"))
+graph = StateGraph(MessagesState, context_schema=Policy)
+graph.add_node("check", check)
+graph.add_edge(START, "check")
+app = graph.compile()
 ```
 
-## Choose between state and context
 
-State changes as nodes return updates. Context is supplied by your application for each run, including a resumed run. Arvadio reuses the configured context across threads. Keep it immutable and never use this shared value as proof of an individual browser’s identity.
 
-The same option works with a LangChain agent compiled with a matching context_schema.
+## 2. Connect Arvadio
 
-## Next steps
+Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
 
-[LangGraph runtime context](https://docs.langchain.com/oss/python/langgraph/graph-api#runtime-context) · [Deployment](/deployment/)
+```python title="app.py"
+import arvadio
+from main import app, Policy
+
+arvadio.serve(app, context=Policy(days=30), title="Return window",
+              placeholder="Days since delivery")
+```
+
+## 3. Check the result
+
+```bash
+uv run arvadio run app.py
+```
+
+Enter `30` and `31` to check both sides of the policy boundary.
+
+## Before deployment
+
+The same context is shared across turns and users. Keep it immutable. Resolve user identity and permissions separately. Verify actual order dates before approving a return.
+
+[Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)

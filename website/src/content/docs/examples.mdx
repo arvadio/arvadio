@@ -1,0 +1,92 @@
+---
+title: Project examples
+description: Try a shipment lookup and build it locally with LangGraph.
+---
+import Dispatch from '../../components/Dispatch.astro'
+import { CardGrid, LinkCard } from '@astrojs/starlight/components'
+
+## Dispatch · Order tracking
+
+A support team needs a reliable answer to “Where is my order?” This workflow looks up an ID in a catalog and returns the recorded status. No model account is required.
+
+Pick an ID below. This browser preview uses fixed sample records. Choose **Z999** to see how a missing order is handled.
+
+<Dispatch/>
+
+[Download both Python files and setup instructions](/dispatch.zip)
+
+## 1. Build the LangGraph workflow
+
+After [installation](/installation/), create a directory containing these two files. The lookup node extracts an ID, checks for a match and returns a single assistant message.
+
+```python title="main.py"
+"""Read-only tracking workflow with a small local shipment catalog."""
+import re
+
+from langgraph.graph import START, MessagesState, StateGraph
+
+SHIPMENTS = {
+    "A104": ("Packed", "Awaiting carrier pickup"),
+    "B225": ("In transit", "Arrived at the regional hub"),
+    "C310": ("Delivered", "Signed for at reception"),
+}
+
+
+def lookup(state: MessagesState):
+    question = state["messages"][-1].text.upper()
+    match = re.search(r"\b[A-Z][0-9]{3}\b", question)
+    if not match:
+        answer = "Enter the four-character order ID, for example A104."
+    elif match[0] not in SHIPMENTS:
+        answer = "No shipment found. Check the ID on the order receipt."
+    else:
+        status, note = SHIPMENTS[match[0]]
+        answer = f"**{match[0]} · {status}**\n\n{note}."
+    return {"messages": [("assistant", answer)]}
+
+
+builder = StateGraph(MessagesState)
+builder.add_node("lookup", lookup)
+builder.add_edge(START, "lookup")
+app = builder.compile()
+```
+
+## 2. Connect Arvadio
+
+Import the compiled graph. Set the page title, starter prompts and composer placeholder here. You can change them without changing the lookup.
+
+```python title="app.py"
+import arvadio
+from main import app
+
+arvadio.serve(
+    app,
+    title="Dispatch",
+    description="Check a shipment using the order ID on your receipt.",
+    placeholder="Where is my order?",
+    suggestions=["Track A104", "Find B225", "Check C310"],
+)
+```
+
+## 3. Run the project
+
+```bash
+uv run arvadio run app.py
+```
+
+Ask **Where is B225?** and compare the answer to the preview. Try a missing ID and a message with no ID. The graph handles these cases separately.
+
+## 4. Connect a real order service
+
+Replace SHIPMENTS with a read-only repository method. Obtain customer identity from trusted authentication, restrict every query to that customer and return only fields approved for display. An order number alone cannot establish ownership. Test the missing-order and access-denied cases with the same public response.
+
+## More projects
+
+<CardGrid>
+<LinkCard title="Support agent" description="Use a tool-calling model to resolve shipping questions." href="/langchain/agents/" />
+<LinkCard title="Policy assistant" description="Split, index and retrieve a handbook before answering." href="/langchain/rag/" />
+<LinkCard title="Shift handover" description="Keep a running checklist across server restarts." href="/memory/savers/" />
+<LinkCard title="Editorial review" description="Pause a draft and collect a human decision." href="/workflows/" />
+<LinkCard title="Incident updates" description="Stream only the public response from a writing node." href="/streaming/" />
+<LinkCard title="Batch inventory" description="Dispatch work dynamically with LangGraph Send." href="/langgraph/send/" />
+</CardGrid>

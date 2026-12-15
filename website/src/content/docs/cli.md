@@ -20,6 +20,7 @@ arvadio.serve(lambda prompt: "Server is ready.", title="Local app")
 | --- | --- |
 | arvadio run app.py | Start the script and open a browser on supported desktops |
 | --port 8700 | Select an available port |
+| --debug | Show local stack locations for startup and run failures. See [error codes](/errors/). |
 | --no-browser | Print the URL without opening it |
 | --network | Bind to all IPv4 interfaces for a trusted network |
 | --host 127.0.0.1 | Bind to a specific address |

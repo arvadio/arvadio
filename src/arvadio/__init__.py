@@ -6,7 +6,7 @@ from os import PathLike
 from pathlib import Path
 from typing import Any
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 __all__ = ["__version__", "create_app", "serve"]
 
 

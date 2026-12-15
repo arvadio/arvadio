@@ -1,39 +1,56 @@
 ---
 title: "Nested graphs"
-description: "Use a compiled child graph as a node in a larger conversation."
 ---
-Use a compiled child graph as a node in a larger conversation.
+Reuse a compliance check across support workflows. The child inspects a draft and the parent retains the conversation.
 
-## Run the example
+This example runs locally without a model account.
 
-Send `hello world`. The child returns **Hello world** and the parent saves it.
+## 1. Build with LangGraph
 
-```python title="app.py"
-import arvadio
+Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+
+```python title="main.py"
 from langgraph.graph import StateGraph, START, MessagesState
 from langgraph.checkpoint.memory import InMemorySaver
 
-def edit(state):
-    text = state["messages"][-1].text.strip()
-    return {"messages": [("assistant", text.capitalize())]}
+def review(state):
+    draft = state["messages"][-1].text.lower()
+    result = "Verify this promise." if "guaranteed" in draft else "No guarantee detected."
+    return {"messages": [("assistant", result)]}
 
 child = StateGraph(MessagesState)
-child.add_node("edit", edit)
-child.add_edge(START, "edit")
+child.add_node("review", review)
+child.add_edge(START, "review")
 
 parent = StateGraph(MessagesState)
-parent.add_node("editor", child.compile())
-parent.add_edge(START, "editor")
+parent.add_node("policy", child.compile())
+parent.add_edge(START, "policy")
 app = parent.compile(checkpointer=InMemorySaver())
-arvadio.serve(app, agent_names={"editor": "Editor"}, stream_nodes=["edit"])
 ```
 
-## Decide what crosses the boundary
 
-This child shares the messages channel with the parent. A child with private state should be invoked inside a wrapper node that copies only public fields into the parent. The parent checkpointer supplies persistence to nested execution.
 
-stream_nodes matches the emitting node name. It limits live tokens only. Keep private content out of the public transcript as well.
+## 2. Connect Arvadio
 
-## Next steps
+Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
 
-[LangGraph subgraphs](https://docs.langchain.com/oss/python/langgraph/use-subgraphs) · [Streaming](/streaming/)
+```python title="app.py"
+import arvadio
+from main import app
+
+arvadio.serve(app, title="Draft review", agent_names={"policy": "Policy check"})
+```
+
+## 3. Check the result
+
+```bash
+uv run arvadio run app.py
+```
+
+Submit `Guaranteed next-day delivery`. Expect a review request and a policy check in Activity.
+
+## Before deployment
+
+Use a wrapper node when the child should keep its state private. Copy only approved output fields to the parent. Add tests for each policy before using results in a real approval process.
+
+[Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)

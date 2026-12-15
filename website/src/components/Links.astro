@@ -1,0 +1,15 @@
+---
+import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro'
+---
+<nav aria-label="Resources">
+ <a href="/installation/">Install</a>
+ <a href="/examples/">Examples</a>
+ <a href="/reference/">API</a>
+</nav>
+<SocialIcons/>
+<style>
+nav{display:flex;align-items:center;gap:1.25rem;margin-right:.5rem}
+nav a{color:var(--sl-color-gray-2);text-decoration:none;font-size:.87rem;font-weight:550}
+nav a:hover{color:var(--sl-color-accent-high)}
+@media(max-width:65rem){nav{display:none}}
+</style>

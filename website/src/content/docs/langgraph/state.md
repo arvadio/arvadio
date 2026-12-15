@@ -1,14 +1,15 @@
 ---
 title: "Custom state and reducers"
-description: "Keep an existing business schema by mapping the user prompt into state and mapping the saved state back to chat rows."
 ---
-Keep an existing business schema by mapping the user prompt into state and mapping the saved state back to chat rows.
+Route help desk tickets without changing an existing state schema. The workflow stores two lists. Arvadio adapts them into a transcript.
 
-## Run the example
+This example runs locally without a model account.
 
-Send `Check my invoice`, then `Where is my order?`. The same conversation should show **Billing** and **Support**.
+## 1. Build with LangGraph
 
-```python title="app.py"
+Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+
+```python title="main.py"
 """Adapt a business workflow with its own state fields."""
 
 import operator
@@ -17,7 +18,6 @@ from typing import Annotated, TypedDict
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import START, StateGraph
 
-import arvadio
 
 
 class Ticket(TypedDict):
@@ -50,24 +50,37 @@ def build():
         .add_edge(START, "classify")
         .compile(checkpointer=InMemorySaver())
     )
-
-
-if __name__ == "__main__":
-    arvadio.serve(
-        agent=build(),
-        input_mapper=to_state,
-        history_mapper=history,
-        stream=False,
-        title="Ticket routing",
-    )
 ```
 
-## Keep the transcript stable
 
-The input mapper translates one prompt. The history mapper reads the complete public transcript, including older turns. A graph can pause after a user message but before its response. The length check keeps that unmatched question visible. Return only user and assistant roles with string content.
 
-Use stream=False if live model tokens contain internal work or differ from the mapped answer. Graph regeneration is disabled for custom state adapters.
+## 2. Connect Arvadio
 
-## Next steps
+Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
 
-[Routing](/langgraph/routing/) · [Python API](/reference/)
+```python title="app.py"
+import arvadio
+from main import build, to_state, history
+
+arvadio.serve(
+    agent=build(),
+    input_mapper=to_state,
+    history_mapper=history,
+    stream=False,
+    title="Ticket routing",
+)
+```
+
+## 3. Check the result
+
+```bash
+uv run arvadio run app.py
+```
+
+Enter `Please correct my invoice`, then `My parcel is missing`. Expect Billing followed by Support.
+
+## Before deployment
+
+A reducer appends each new request and classification. The history mapper handles an unmatched question while the graph is paused. Return only public user and assistant rows. Turn off live streaming if intermediate model output includes private routing details.
+
+[Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)

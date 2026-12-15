@@ -1,14 +1,15 @@
 ---
 title: "Async database resources"
-description: "Keep an async saver on the event loop that created its connection."
 ---
-Keep an async saver on the event loop that created its connection.
+Keep an async SQLite saver on its original event loop. The service initializes the graph once, handles requests and closes the connection at shutdown.
 
-## Run the example
+This example runs locally without a model account. Install the [SQLite extra](/installation/).
 
-Install the SQLite extra. Start the script, ask two questions in the same thread and check for **Saved turn 2**. Stop with Ctrl+C.
+## 1. Build with LangGraph
 
-```python title="app.py"
+Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+
+```python title="main.py"
 """Durable async graph with a dedicated resource loop."""
 
 import asyncio
@@ -19,7 +20,6 @@ from threading import Thread
 from langgraph.checkpoint.sqlite.aio import AsyncSqliteSaver
 from langgraph.graph import START, MessagesState, StateGraph
 
-import arvadio
 
 
 async def respond(state):
@@ -64,27 +64,40 @@ class Service:
 def build():
     Path(".arvadio").mkdir(exist_ok=True)
     return Service(".arvadio/async.db")
-
-
-if __name__ == "__main__":
-    service = build()
-    try:
-        arvadio.serve(
-            agent=service.graph,
-            async_loop=service.loop,
-            storage=".arvadio/async-index.db",
-            allow_regenerate=True,
-        )
-    finally:
-        service.close()
 ```
 
-## Why keep a loop running?
 
-The saver and graph execute on a dedicated background event loop. The server schedules streaming and checkpoint reads there. Creating the saver inside a short-lived asyncio.run block and then trying to reuse it can leave the connection attached to a closed loop.
 
-The finally block closes the service when the server stops. Keep one process per in-memory service and validate your driver’s connection pool limits under load.
+## 2. Connect Arvadio
 
-## Next steps
+Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
 
-[Deployment](/deployment/) · [Troubleshooting](/troubleshooting/)
+```python title="app.py"
+import arvadio
+from main import build
+
+service = build()
+try:
+    arvadio.serve(
+        agent=service.graph,
+        async_loop=service.loop,
+        storage=".arvadio/async-index.db",
+        allow_regenerate=True,
+    )
+finally:
+    service.close()
+```
+
+## 3. Check the result
+
+```bash
+uv run arvadio run app.py
+```
+
+Send two messages in one chat. Expect Saved turn 2. Stop with Ctrl+C to close the worker loop.
+
+## Before deployment
+
+Keep the connection open for the full server lifetime. A short-lived asyncio.run call may close the loop before Arvadio reads the next checkpoint. Size the driver connection pool for the maximum concurrent runs.
+
+[Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)

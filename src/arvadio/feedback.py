@@ -42,3 +42,66 @@ def service_hint(exc):
     }:
         return "The service didn’t respond. Check your connection and the service status before trying again."
     return None
+
+
+def diagnosis(exc):
+    """Public code and next action, without the exception body or request."""
+    if isinstance(exc, (PermissionError, sqlite3.Error)):
+        return "DB01", storage_error(exc)
+    kind = type(exc).__name__
+    if kind == "GraphRecursionError":
+        return (
+            "GRAPH01",
+            "The graph reached its step limit. Check the loop’s exit condition and how the last node updates state.",
+        )
+    if kind in {"InvalidUpdateError", "EmptyChannelError"}:
+        return (
+            "GRAPH02",
+            "A graph node returned an invalid state update. Check its return keys and add a reducer for fields written by parallel nodes.",
+        )
+    if kind in {
+        "ValidationError",
+        "OutputParserException",
+        "JSONDecodeError",
+        "OutputError",
+    }:
+        return (
+            "DATA01",
+            "Check the response schema. Return an assistant message from the graph or map the runnable’s completed result to text.",
+        )
+    status = getattr(exc, "status_code", None)
+    if status in (400, 413, 422):
+        return (
+            "MODEL04",
+            "The model rejected its input. Check the context length, tool definitions and accepted message types.",
+        )
+    hint = service_hint(exc)
+    if hint:
+        if status in (401, 403):
+            return "MODEL01", hint
+        if status == 429:
+            return "MODEL02", hint
+        if status == 404:
+            return "MODEL03", hint
+        return "NET01", hint
+    return (
+        "RUN01",
+        "Check the last step in Activity. Run the same input directly against your workflow to isolate the failing step.",
+    )
+
+
+def diagnostics(exc):
+    """Keep only stack locations, omitting paths, source lines and local values."""
+    import traceback
+    from pathlib import Path
+
+    frames = traceback.extract_tb(exc.__traceback__)[-6:]
+    return "\n".join(
+        [
+            type(exc).__name__,
+            *(
+                f"{Path(f.filename).name} · {f.name} · line {f.lineno}"
+                for f in reversed(frames)
+            ),
+        ]
+    )

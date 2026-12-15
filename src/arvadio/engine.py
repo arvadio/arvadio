@@ -1,7 +1,6 @@
 """Thread lifecycle and checkpoint reconciliation, independent of the HTTP layer."""
 
 import logging
-import traceback
 from contextlib import ExitStack
 from threading import Thread
 from time import monotonic
@@ -14,7 +13,7 @@ from langgraph.pregel import Pregel
 from langgraph.runtime import RunControl
 from langgraph.types import Command
 
-from .activity import Activity, safe
+from .activity import Activity
 from .adapters import (
     graph_stream,
     on_loop,
@@ -23,7 +22,7 @@ from .adapters import (
     transcript,
     visible,
 )
-from .feedback import service_hint
+from .feedback import diagnosis, diagnostics
 from .store import JSONStore, Store
 
 log = logging.getLogger("arvadio")
@@ -258,6 +257,7 @@ class Manager:
                 partial="",
                 limited=False,
                 error="",
+                error_code="",
                 hint="",
                 before=before,
                 continuation=prompt is None,
@@ -428,32 +428,31 @@ class Manager:
         except GraphDrained:
             update(status="cancelled", partial=partial)
         except Exception as exc:  # noqa: BLE001 - isolate framework and user errors
-            log.error("Workflow failed", extra=info)
+            code, hint = diagnosis(exc)
+            if isinstance(exc, SubmissionError):
+                hint = str(exc)
+            if code == "RUN01" and any(
+                e["type"] == "tool" and e["status"] == "failed"
+                for e in activity.events.values()
+            ):
+                code = "TOOL01"
+                hint = "A tool failed. Check its inputs and service permissions. Verify whether it changed anything before you retry."
+            detail = diagnostics(exc) if self.debug else ""
+            log.error(
+                "%s · Run %s · %s%s",
+                code,
+                execution[:10],
+                hint,
+                "\n" + detail if detail else "",
+                extra=info,
+            )
             if self.debug:
                 self.errors[key] = exc
-            trace = "\n".join(
-                f"{f.name} line {f.lineno}"
-                for f in traceback.extract_tb(exc.__traceback__)
-            )
-            hint = "Check the workflow configuration and the last activity above."
-            if isinstance(exc, OutputError):
-                hint = "Return an assistant message from your graph or text from your runnable."
-            elif isinstance(exc, SubmissionError):
-                hint = str(exc)
-            elif explanation := service_hint(exc):
-                hint = explanation
-            else:
-                failed = [
-                    e for e in activity.events.values() if e["status"] == "failed"
-                ]
-                if failed:
-                    hint = (
-                        f"Check the {failed[-1]['type']} named {failed[-1]['label']}."
-                    )
             update(
                 status="failed",
                 hint=hint,
-                error=safe(type(exc).__name__ + "\n" + trace) if self.debug else "",
+                error_code=code,
+                error=detail,
                 partial=partial,
             )
         finally:

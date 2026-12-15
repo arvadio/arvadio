@@ -1,46 +1,35 @@
 ---
-title: Python chat interfaces for LangChain and LangGraph
-description: Build a streaming chat interface around a Python function, LangChain agent or LangGraph workflow.
+title: Build chat apps with LangChain and LangGraph
+description: Add streaming chat, saved conversations and human approval to a Python application.
 template: splash
 hero:
-  title: The freedom to build.
-  tagline: Bring a Python agent to the browser with streaming replies, saved conversations and human approvals.
-  image:
-    file: ../../assets/logo.png
-  actions:
-    - text: Run your first app
-      link: /quickstart/
-      icon: right-arrow
-    - text: Browse the Python API
-      link: /reference/
-      variant: minimal
+  title: Turn your Python workflow into a chat app.
+  tagline: Connect a LangChain agent or LangGraph workflow. Keep your model, tools and database. Get a streaming interface in one Python package.
 ---
-import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components'
 
-## Start with a Python function
+## Already have a graph?
+
+If `main.py` exports a compiled graph called `app`, add this file beside it.
 
 ```python title="app.py"
 import arvadio
+from main import app
 
-def count(prompt: str):
-    return f"Your message has **{len(prompt.split())} words**."
-
-arvadio.serve(count, title="Writing desk", suggestions=["Count these words"])
+arvadio.serve(app, title="Support desk")
 ```
 
-Install with the [quickstart](/quickstart/), then run `uv run arvadio run app.py`. Select **Count these words** to see the result.
+[Install Arvadio](/installation/), then run `uv run arvadio run app.py`. The Python package includes the browser client.
 
-## Choose your starting point
+## Find your integration
 
 <CardGrid>
-<LinkCard title="I have a LangChain agent" description="Run create_agent with tools, middleware and a checkpointer." href="/langchain/agents/" />
-<LinkCard title="I have a LangGraph workflow" description="Connect nodes, state, parallel branches and interrupts." href="/langgraph/graphs/" />
-<LinkCard title="I have existing conversations" description="Find your SQLite file and reopen threads under their original IDs." href="/chat-history/" />
-<LinkCard title="I have a custom output" description="Choose which fields from a structured result reach the chat." href="/langchain/structured-output/" />
+<LinkCard title="LangChain" description="Connect models, agents, prompts, tools, retrieval pipelines and output parsers." href="/langchain/agents/" />
+<LinkCard title="LangGraph" description="Render state updates, branches, nested workflows and approval requests." href="/langgraph/graphs/" />
+<LinkCard title="History and persistence" description="Resume saved threads from an existing checkpointer." href="/chat-history/" />
+<LinkCard title="Deployment" description="Choose a process model, configure the reverse proxy and test recovery." href="/deployment/" />
 </CardGrid>
 
-## See the interface
+## Resolve a problem
 
-<img src="/workspace.png" alt="Arvadio's chat composer with starter prompts and conversation search" />
-
-[Explore supported components and their limits](/compatibility/)
+Look up a [run error](/errors/), check the [integration matrix](/compatibility/) or review the [Python API](/reference/).

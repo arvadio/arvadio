@@ -1,35 +1,57 @@
 ---
 title: "Functional API"
-description: "Use an entrypoint and tasks when ordinary Python control flow fits the workflow."
 ---
-Use an entrypoint and tasks when ordinary Python control flow fits the workflow.
+Use tasks to normalize vendor part numbers before searching an inventory catalog.
 
-## Run the example
+This example runs locally without a model account.
 
-Send `two   words`. The normalized answer contains a single space.
+## 1. Build with LangGraph
 
-```python title="app.py"
-import arvadio
+Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+
+```python title="main.py"
+import re
 from langgraph.func import entrypoint, task
 
 @task
 def normalize(text: str) -> str:
-    return " ".join(text.split())
+    return re.sub(r"[^A-Z0-9]", "", text.upper())
 
 @entrypoint()
-def clean(text: str) -> dict:
-    return {"input": text, "answer": normalize(text).result()}
+def catalog(text: str) -> dict:
+    sku = normalize(text).result()
+    stock = {"CB104": 12, "ST208": 0}
+    answer = f"{stock[sku]} units available" if sku in stock else "Unknown SKU"
+    return {"request": text, "answer": answer}
 
 def history(state):
-    return [("user", state["input"]), ("assistant", state["answer"])]
-
-arvadio.serve(clean, input_mapper=str, history_mapper=history, stream=False)
+    return [("user", state["request"]), ("assistant", state["answer"])]
 ```
 
-## Plan for replay
 
-This example uses one independent invocation per prompt. input_mapper passes a string directly to the entrypoint. history_mapper exposes its return value. To resume interruptions you need a checkpointer and a saved state shape that can reconstruct all earlier turns. Wrap external side effects in idempotent tasks and avoid nondeterministic decisions during replay.
 
-## Next steps
+## 2. Connect Arvadio
 
-[Functional API](https://docs.langchain.com/oss/python/langgraph/functional-api) · [Approvals](/workflows/)
+Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
+
+```python title="app.py"
+import arvadio
+from main import catalog, history
+
+arvadio.serve(catalog, input_mapper=str, history_mapper=history,
+              title="Inventory lookup", suggestions=["CB-104", "ST 208"])
+```
+
+## 3. Check the result
+
+```bash
+uv run arvadio run app.py
+```
+
+Enter `CB-104`, then `ST 208`. Check that the out-of-stock result stays distinct from an unknown SKU.
+
+## Before deployment
+
+Keep unique identifiers intact when adapting this to your own catalog. This entrypoint handles one independent request at a time. Put side effects in idempotent tasks when enabling durable replay.
+
+[Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)

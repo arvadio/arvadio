@@ -1,0 +1,59 @@
+---
+title: Choose a model provider
+---
+Use a model integration that fits your project’s data policy, latency budget and required features. If you already have a configured model, import that object directly.
+
+## 1. Install a LangChain integration
+
+Install the [agents extra](/installation/) and one provider package. Select a supported model ID from your provider. The prefixes below are used by `init_chat_model`.
+
+| Service | Package | CHAT_MODEL format | Configuration |
+| --- | --- | --- | --- |
+| OpenAI | langchain-openai | `openai:<id>` | OPENAI_API_KEY |
+| Anthropic | langchain-anthropic | `anthropic:<id>` | ANTHROPIC_API_KEY |
+| Google Gemini | langchain-google-genai | `google_genai:<id>` | GOOGLE_API_KEY |
+| Groq | langchain-groq | `groq:<id>` | GROQ_API_KEY |
+| Ollama | langchain-ollama | `ollama:<local-tag>` | Running local server and downloaded model |
+| AWS Bedrock | langchain-aws | `bedrock_converse:<id>` | Configured AWS identity and region |
+| Mistral | langchain-mistralai | `mistralai:<id>` | MISTRAL_API_KEY |
+
+For example, with a running Ollama instance that already has llama3.2 installed, use these shell commands.
+
+```bash
+uv add langchain-ollama
+export CHAT_MODEL="ollama:llama3.2"
+```
+
+On PowerShell, use `$env:CHAT_MODEL = "ollama:llama3.2"`. For hosted models, set the corresponding key on the server. Provider calls may incur charges.
+
+## 2. Initialize the model in LangChain
+
+```python title="main.py"
+from os import environ
+from langchain.chat_models import init_chat_model
+
+model = init_chat_model(environ["CHAT_MODEL"])
+```
+
+First test the integration without the UI.
+
+```bash
+uv run python -c "from main import model; print(model.invoke('Reply with ready').text)"
+```
+
+## 3. Connect Arvadio
+
+```python title="app.py"
+import arvadio
+from main import model
+
+arvadio.serve(model, title="Model evaluation", stream=True)
+```
+
+Run `uv run arvadio run app.py`. Change CHAT_MODEL and restart to evaluate another integration. For private endpoints, Azure deployments or specialized credentials, construct the provider’s own LangChain model class in main.py.
+
+## Check capabilities
+
+Streaming, structured output and tool calling are independent capabilities. Verify each one you plan to use. For retrieval, configure an embedding model separately. The browser always receives the text selected by your workflow.
+
+[Provider integrations](https://docs.langchain.com/oss/python/integrations/chat) · [Agent tool calls](/langchain/agents/) · [Error codes](/errors/)

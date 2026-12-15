@@ -1,56 +1,59 @@
 ---
-title: "Tools and progress"
-description: "Invoke a typed tool inside a graph and show a concise progress message."
+title: "Typed tools and progress"
 ---
-Invoke a typed tool inside a graph and show a concise progress message.
+Return a delivery estimate from an approved service-level table. The graph calls a tool deterministically, so a model cannot choose an unsupported service.
 
-## Run the example
+This example runs locally without a model account.
 
-Send `Three short words`. The editor calls count_words and returns **3**. Expand Activity to find the tool and the progress event.
+## 1. Build with LangChain
 
-```python title="app.py"
+Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+
+```python title="main.py"
 from langchain_core.tools import tool
-from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.config import get_stream_writer
 from langgraph.graph import START, MessagesState, StateGraph
 
-import arvadio
-
-
 @tool
-def count_words(text: str) -> int:
-    """Count words in a draft."""
-    return len(text.split())
+def transit(service: str) -> str:
+    """Look up business days for a shipping service."""
+    terms = {"standard": "3–5 business days", "express": "1–2 business days"}
+    return terms.get(service.strip().lower(), "Choose standard or express.")
 
+def estimate(state):
+    get_stream_writer()({"type": "status", "message": "Checking shipping terms"})
+    result = transit.invoke({"service": state["messages"][-1].text})
+    return {"messages": [("assistant", result)]}
 
-def build():
-    def editor(state):
-        get_stream_writer()({"type": "status", "message": "Checking draft length"})
-        count = count_words.invoke({"text": state["messages"][-1].text})
-        return {"messages": [("assistant", f"Word count is **{count}**.")]}
-
-    return (
-        StateGraph(MessagesState)
-        .add_node("editor", editor)
-        .add_edge(START, "editor")
-        .compile(checkpointer=InMemorySaver())
-    )
-
-
-if __name__ == "__main__":
-    arvadio.serve(agent=build(), agent_names={"editor": "Editor"})
+builder = StateGraph(MessagesState)
+builder.add_node("estimate", estimate)
+builder.add_edge(START, "estimate")
+app = builder.compile()
 ```
 
-## What is visible?
 
-A tool description explains its purpose to a model. Tool arguments and results may contain sensitive content, so detail capture is disabled by default. Use a server-side redaction function if you need a summary.
 
-```python
-arvadio.serve(build(), show_tool_details=True, redact=lambda _: "[omitted]")
+## 2. Connect Arvadio
+
+Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
+
+```python title="app.py"
+import arvadio
+from main import app
+
+arvadio.serve(app, title="Delivery estimates", suggestions=["Standard", "Express"])
 ```
 
-The get_stream_writer event in this example appears in the activity record. It does not become a chat message. For an external tool integration, adapt it to a LangChain tool and handle its connection lifetime in your backend.
+## 3. Check the result
 
-## Next steps
+```bash
+uv run arvadio run app.py
+```
 
-[LangChain tools](https://docs.langchain.com/oss/python/langchain/tools) · [Human review](/workflows/)
+Select **Express**. The result should be 1–2 business days. Open **Activity** to see the tool call and its progress label.
+
+## Before deployment
+
+Keep tool details disabled unless a reviewed redaction function strips private fields. If your shipping service is remote, add a timeout and handle unknown services explicitly.
+
+[Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)

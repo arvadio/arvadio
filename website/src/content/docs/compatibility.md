@@ -8,14 +8,21 @@ Choose the adapter that matches the input and output of your component.
 
 Send `red blue`. The two branches return one formatted answer, **2 words · 8 characters**.
 
-```python title="app.py"
-import arvadio
+```python title="main.py"
 from langchain_core.runnables import RunnableLambda, RunnableParallel
 
 chain = RunnableParallel(
     words=RunnableLambda(lambda text: len(text.split())),
     characters=RunnableLambda(len),
 )
+```
+
+## Connect Arvadio
+
+```python title="app.py"
+import arvadio
+from main import chain
+
 arvadio.serve(
     chain,
     output_mapper=lambda r: f"{r['words']} words · {r['characters']} characters",
@@ -37,6 +44,20 @@ arvadio.serve(
 | Runtime context | Pass shared context to the graph | [Runtime](/langgraph/context/) |
 | Interrupts and resume | Compile with a checkpointer | [Human approval](/workflows/) |
 | Checkpoints and memory | Use the saver attached to your graph | [Storage](/memory/savers/) |
+
+## Additional component patterns
+
+| Workflow | Integration point |
+| --- | --- |
+| Loaders, splitters, embeddings and vector stores | Build an index first, then [connect retrieval](/langchain/rag/). |
+| Dynamic fan-out or routing | [Send](/langgraph/send/) distributes work and [Command](/langgraph/command/) selects the next node. |
+| Shared long-term memory | Access a [LangGraph store](/langgraph/store/) from node runtime. |
+| Async database drivers | Keep the connection on its [own running loop](/memory/async/). |
+| External tools and MCP | Manage client lifetime on your backend, then pass the resulting LangChain tools to create_agent. Validate schemas, access and timeouts yourself. |
+| Agents working in sequence | Compose child [subgraphs](/langgraph/subgraphs/) and expose selected public messages. |
+| Provider-specific structured agents | Map structured_response into public chat rows with [custom state](/langgraph/state/). |
+| Model fallbacks | Use [runnable fallbacks](/langchain/fallbacks/) for compatible models. |
+| Checkpoint replay | Use [recovery and replay](/langgraph/recovery/) only on repeatable steps. |
 
 ## Boundaries
 

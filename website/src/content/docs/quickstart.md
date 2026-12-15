@@ -1,37 +1,56 @@
 ---
-title: Start a chat app
-description: Run a working example with Python and uv.
+title: Build your first app
 ---
-Use Python 3.11–3.14. The Python package includes the built web client. Install the GitHub version while the first PyPI release is pending.
+Create a small LangChain workflow that prepares a release checklist from a change request. It works without an API key. Follow [installation](/installation/) first.
+
+## 1. Define your LangChain workflow
+
+A runnable can wrap ordinary business logic. Here a request mentioning a database migration gets an additional backup check.
+
+```python title="main.py"
+from langchain_core.runnables import RunnableLambda
+
+def checklist(change):
+    items = ["Verify the release owner", "Run regression tests"]
+    if "migration" in change.lower():
+        items.append("Test rollback with a recent backup")
+    return "## Release checklist\n\n" + "\n".join(f"- {item}" for item in items)
+
+workflow = RunnableLambda(checklist)
+```
+
+Verify the Python component independently from the browser.
 
 ```bash
-uv init my-chat
-cd my-chat
-uv add "arvadio @ git+https://github.com/arvadio/arvadio.git@main"
+uv run python -c "from main import workflow; print(workflow.invoke('Schema migration'))"
 ```
 
-## Test the interface offline
+## 2. Connect Arvadio
 
-Save this as `app.py`. A generator lets you see each piece of a reply without a model account.
+Keep the two files in the same directory.
 
 ```python title="app.py"
-import time
 import arvadio
+from main import workflow
 
-def reply(prompt: str):
-    for part in ["## Your message\n\n", prompt, "\n\n**Received.**"]:
-        yield part
-        time.sleep(0.3)
-
-arvadio.serve(agent=reply, title="My Chatbot", suggestions=["Hello", "Test Markdown"])
+arvadio.serve(
+    workflow,
+    title="Release desk",
+    description="Prepare the checks for an upcoming change.",
+    suggestions=["Schema migration", "Update the homepage"],
+)
 ```
+
+## 3. Run and compare
 
 ```bash
 uv run arvadio run app.py
 ```
 
-Open the printed local address if your browser does not open automatically. Send a message, start another chat, then choose the first title in the sidebar. Stop the server with Ctrl+C.
+For pip environments, run `arvadio run app.py`. The default address is http://127.0.0.1:8501. Compare both starters. Only the migration should add a rollback check. Stop with Ctrl+C.
 
-## Switch to your own graph
+## 4. Replace the workflow
 
-Import a compiled graph from your own project in place of the example function. The graph should accept a messages list and return assistant messages. For a private graph with a saver, follow the [database guide](../chat-history/).
+Import your own runnable or compiled graph in app.py. Keep your existing model and database configuration in main.py. A callable receives only the latest prompt. For multi-turn context, choose a [checkpointed graph](/langgraph/graphs/).
+
+[Try a complete shipment workflow](/examples/) · [Use an AI model](/providers/)

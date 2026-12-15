@@ -41,20 +41,22 @@ def graph_stream(graph, data, config, control, loop=None, context=None):
 
 def runnable_stream(agent, data, config, output_mapper):
     """Map completed structured results once. Stream native text incrementally."""
-    import inspect
+    from langchain_core.runnables import RunnableLambda
 
-    generator = inspect.isgeneratorfunction(getattr(agent, "func", None))
+    synchronous = (
+        isinstance(agent, RunnableLambda) and getattr(agent, "afunc", None) is None
+    )
     if output_mapper is not None:
         result = (
             agent.invoke(data, config)
-            if generator
+            if synchronous
             else asyncio.run(agent.ainvoke(data, config))
         )
         text = output_mapper(result)
         if not isinstance(text, str):
             raise TypeError("output_mapper must return a string.")
         yield text
-    elif generator:
+    elif synchronous:
         yield from agent.stream(data, config)
     else:
         yield from sync_iter(agent.astream(data, config))

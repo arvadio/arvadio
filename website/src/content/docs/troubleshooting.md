@@ -1,6 +1,8 @@
 ---
 title: Troubleshooting
 ---
+If the reply shows a code such as MODEL02 or DATA01, start with the [error reference](/errors/).
+
 ## Isolate a connection problem
 
 Run this local generator on the same port as your app after stopping the old process. If both lines arrive, check the model and graph before changing your browser settings.

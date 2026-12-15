@@ -1,43 +1,63 @@
 ---
 title: "Prompts, chains and parsers"
-description: "Connect a multi-variable prompt to a model and a string output parser."
 ---
-Connect a multi-variable prompt to a model and a string output parser.
+Turn release notes written for engineers into a customer announcement. A prompt template supplies the audience and a parser converts model output to text.
 
-## Run the example
+[Configure your provider](/providers/) first. Set `CHAT_MODEL` in the environment where you launch the server.
 
-Ask `What is a checkpoint?`. The offline model returns a fixed sentence. Replace it with your provider to get generated answers.
+## 1. Build with LangChain
+
+Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+
+```python title="main.py"
+from os import environ
+from langchain.chat_models import init_chat_model
+
+model = init_chat_model(environ["CHAT_MODEL"])
+
+from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.output_parsers import StrOutputParser
+
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "Write release notes for {audience}. Use short bullets. Preserve version numbers."),
+    ("human", "{changes}"),
+])
+release_notes = prompt | model | StrOutputParser()
+```
+
+Check that the prompt works before connecting a model.
+
+```python
+from main import prompt
+value = prompt.invoke({"audience": "store owners", "changes": "CSV exports"})
+assert value.messages[-1].content == "CSV exports"
+```
+
+## 2. Connect Arvadio
+
+Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
 
 ```python title="app.py"
 import arvadio
-from langchain_core.language_models.fake_chat_models import FakeListChatModel
-from langchain_core.output_parsers import StrOutputParser
-from langchain_core.prompts import ChatPromptTemplate
-
-prompt = ChatPromptTemplate.from_messages([
-    ("system", "Explain this to a {reader}."),
-    ("human", "{question}"),
-])
-model = FakeListChatModel(responses=["A checkpoint saves progress."])
-chain = prompt | model | StrOutputParser()
+from main import release_notes
 
 arvadio.serve(
-    chain,
-    input_mapper=lambda text: {"reader": "beginner", "question": text},
+    release_notes,
+    input_mapper=lambda text: {"audience": "store owners", "changes": text},
+    title="Release notes",
 )
 ```
 
-## Check the input contract
+## 3. Check the result
 
-Arvadio calls input_mapper once on the original user text before invoking the chain. The sidebar preserves the original prompt. Each prompt variable needs a matching dictionary key. You can test prompt formatting without a provider.
-
-```python
-value = prompt.invoke({"reader": "beginner", "question": "What is state?"})
-assert value.messages[-1].content == "What is state?"
+```bash
+uv run arvadio run app.py
 ```
 
-The pipe operator composes a runnable sequence. StrOutputParser turns model chunks into text. When a parser emits partial dictionaries, use output_mapper to format the completed object once.
+Send `v2.8 adds weekly CSV exports. Existing exports still work.` Check that the reply retains the version and explains the change in plain language.
 
-## Next steps
+## Before deployment
 
-[Structured outputs](/langchain/structured-output/) · [LangChain models](https://docs.langchain.com/oss/python/langchain/models)
+Validate template keys before deployment. The input mapper runs once for each prompt. For parsers that emit progressively larger dictionaries, [format the completed result](/langchain/structured-output/) to avoid duplicated output.
+
+[Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)

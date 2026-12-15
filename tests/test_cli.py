@@ -157,3 +157,24 @@ def test_friendly_hints():
     error.sqlite_errorcode = sqlite3.SQLITE_BUSY
     hint = service_hint(error)
     assert "database edits" in hint and "private data" not in hint
+
+
+def test_debug_startup_does_not_print_exception_body(tmp_path):
+    path = tmp_path / "broken.py"
+    path.write_text('raise RuntimeError("private provider body")')
+    result = cli("run", str(path), "--debug")
+    assert result.returncode == 2
+    assert "broken.py line 1" in result.stderr and "RuntimeError" in result.stderr
+    assert "private provider body" not in result.stderr
+
+
+def test_debug_requires_localhost():
+    result = cli("run", "examples/minimal.py", "--debug", "--network")
+    assert result.returncode == 2 and "127.0.0.1" in result.stderr
+
+
+def test_missing_model_setting(tmp_path):
+    path = tmp_path / "app.py"
+    path.write_text('raise KeyError("CHAT_MODEL")')
+    result = cli("run", str(path))
+    assert result.returncode == 2 and "Set CHAT_MODEL" in result.stderr
