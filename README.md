@@ -4,7 +4,7 @@
 
 Give a LangGraph graph, LangChain runnable or Python function a streaming chat interface. A FastAPI server runs your agent and serves the compiled React client. End users only need Python.
 
-[Documentation](https://arvadio.github.io/arvadio/) · [Database guide](https://arvadio.github.io/arvadio/chat-history/) · [API](https://arvadio.github.io/arvadio/reference/)
+[Documentation](https://arvadio.github.io/) · [Database guide](https://arvadio.github.io/chat-history/) · [API](https://arvadio.github.io/reference/)
 
 ## Install
 

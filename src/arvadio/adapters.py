@@ -22,19 +22,42 @@ def sync_iter(source) -> Iterator:
                 runner.run(source.aclose())
 
 
-def graph_stream(graph, data, config, control, loop=None):
+def graph_stream(graph, data, config, control, loop=None, context=None):
     options = {
         "stream_mode": ["messages", "custom", "values"],
         "subgraphs": True,
         "version": "v2",
         "control": control,
     }
+    if context is not None:
+        options["context"] = context
     if loop is not None:
         yield from loop_stream(loop, graph.astream(data, config, **options))
     elif not graph.checkpointer or isinstance(graph.checkpointer, InMemorySaver):
         yield from sync_iter(graph.astream(data, config, **options))
     else:
         yield from graph.stream(data, config, **options)
+
+
+def runnable_stream(agent, data, config, output_mapper):
+    """Map completed structured results once. Stream native text incrementally."""
+    import inspect
+
+    generator = inspect.isgeneratorfunction(getattr(agent, "func", None))
+    if output_mapper is not None:
+        result = (
+            agent.invoke(data, config)
+            if generator
+            else asyncio.run(agent.ainvoke(data, config))
+        )
+        text = output_mapper(result)
+        if not isinstance(text, str):
+            raise TypeError("output_mapper must return a string.")
+        yield text
+    elif generator:
+        yield from agent.stream(data, config)
+    else:
+        yield from sync_iter(agent.astream(data, config))
 
 
 def visible(value) -> str:

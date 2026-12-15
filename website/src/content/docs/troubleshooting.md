@@ -1,6 +1,22 @@
 ---
 title: Troubleshooting
 ---
+## Isolate a connection problem
+
+Run this local generator on the same port as your app after stopping the old process. If both lines arrive, check the model and graph before changing your browser settings.
+
+```python title="app.py"
+import time
+import arvadio
+
+def probe(prompt):
+    yield "First line.\n\n"
+    time.sleep(0.4)
+    yield "Last line."
+
+arvadio.serve(probe, title="Streaming check")
+```
+
 ## The response stops halfway
 
 Reload the conversation. The server continues running after a dropped connection. The browser reconnects and fetches the final saved transcript. If the provider reports a token limit, increase the output budget in your model configuration or use **Continue response** on a saved graph. This sends another model request and may incur charges. The square stop control requests cooperative cancellation. A blocking tool can take time to return.

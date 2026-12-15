@@ -14,7 +14,7 @@ uv add "arvadio @ git+https://github.com/arvadio/arvadio.git@main"
 
 Save this as `app.py`. A generator lets you see each piece of a reply without a model account.
 
-```python
+```python title="app.py"
 import time
 import arvadio
 

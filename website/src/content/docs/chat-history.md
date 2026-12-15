@@ -2,6 +2,22 @@
 title: Continue older conversations
 description: Load existing threads from a LangGraph checkpointer.
 ---
+For a personal database, start with a new file before pointing your graph at existing conversations. Install the SQLite extra below and run `uv run arvadio run app.py`. This example uses a dedicated file named sandbox.db. Send a message, restart and reopen the chat.
+
+```python title="app.py"
+import sqlite3
+import arvadio
+from langgraph.graph import START, StateGraph, MessagesState
+from langgraph.checkpoint.sqlite import SqliteSaver
+
+conn = sqlite3.connect("sandbox.db", check_same_thread=False)
+builder = StateGraph(MessagesState)
+builder.add_node("chat", lambda state: {"messages": [("assistant", "Saved.")]})
+builder.add_edge(START, "chat")
+app = builder.compile(checkpointer=SqliteSaver(conn))
+arvadio.serve(app, db=conn, storage=".arvadio/sandbox.sqlite")
+```
+
 ## Open your existing SQLite chat
 
 Run from the folder containing the original database. A relative SQLite path is resolved from the working directory. Opening the same filename from another folder can create an empty database.
@@ -12,7 +28,7 @@ uv add "arvadio[sqlite] @ git+https://github.com/arvadio/arvadio.git@main"
 
 If `main.py` already exports your compiled graph and SQLite connection, leave them in place. Create this file alongside it.
 
-```python title="app.py"
+```python title="app.py with your existing main.py"
 import arvadio
 from main import app, conn
 

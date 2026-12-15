@@ -1,3 +1,9 @@
+# Arvadio 0.6.0
+
+- Map custom runnable inputs and format final structured outputs with input_mapper and output_mapper.
+- Pass server-side runtime context into compiled graphs.
+- Test runnable examples in the root-domain documentation.
+
 # Arvadio 0.5.0
 
 - Run a FastAPI app with Uvicorn, or embed it using `arvadio.create_app`.

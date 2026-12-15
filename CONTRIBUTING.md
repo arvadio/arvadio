@@ -21,7 +21,7 @@ npm ci --prefix website
 npm run build --prefix website
 ```
 
-Deploy the contents of `website/dist` with a `.nojekyll` file to the Pages publishing branch. The default base is /arvadio/. For a root site use `SITE_BASE=/ npm run build --prefix website`.
+Build for the organization root at https://arvadio.github.io/. Publish only website/dist to the arvadio/arvadio.github.io repository using scripts/publish_docs.sh. The script keeps the source repository separate.
 
 ## Publish to PyPI
 

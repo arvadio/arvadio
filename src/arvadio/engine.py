@@ -1,6 +1,5 @@
 """Thread lifecycle and checkpoint reconciliation, independent of the HTTP layer."""
 
-import inspect
 import logging
 import traceback
 from contextlib import ExitStack
@@ -20,7 +19,7 @@ from .adapters import (
     graph_stream,
     on_loop,
     reached_limit,
-    sync_iter,
+    runnable_stream,
     transcript,
     visible,
 )
@@ -58,6 +57,8 @@ class Manager:
         async_loop=None,
         max_workers=32,
         input_mapper=None,
+        output_mapper=None,
+        context=None,
         history_mapper=None,
     ):
         self.agent = agent
@@ -70,6 +71,8 @@ class Manager:
         self.stream_nodes = frozenset(stream_nodes or [])
         self.allow_regenerate = allow_regenerate
         self.input_mapper = input_mapper
+        self.output_mapper = output_mapper
+        self.context = context
         self.history_mapper = history_mapper
         self.loop = async_loop
         self.max_workers = max_workers
@@ -314,12 +317,12 @@ class Manager:
         try:
             if self.input_mapper and isinstance(data, dict):
                 data = self.input_mapper(data["messages"][0].content)
-                if not isinstance(data, dict):
-                    raise OutputError("Expected a state dictionary.")
             if self.graph:
                 values = {}
                 last_id = None
-                for event in graph_stream(self.agent, data, config, stop, self.loop):
+                for event in graph_stream(
+                    self.agent, data, config, stop, self.loop, self.context
+                ):
                     kind, part = event["type"], event["data"]
                     if kind == "values" and not event["ns"]:
                         values = part
@@ -377,11 +380,10 @@ class Manager:
                 ):
                     raise OutputError("Expected an assistant message")
             else:
-                chunks = (
-                    self.agent.stream(data, config)
-                    if inspect.isgeneratorfunction(getattr(self.agent, "func", None))
-                    else sync_iter(self.agent.astream(data, config))
-                )
+                prompt = data
+                if self.input_mapper:
+                    data = self.input_mapper(prompt)
+                chunks = runnable_stream(self.agent, data, config, self.output_mapper)
                 for chunk in chunks:
                     limited = limited or reached_limit(chunk)
                     partial += visible(chunk)
@@ -391,7 +393,7 @@ class Manager:
                         break
                 if not partial and not stop.drain_requested:
                     raise OutputError("Unsupported output")
-                messages = history + [["user", data], ["assistant", partial]]
+                messages = history + [["user", prompt], ["assistant", partial]]
                 if not stop.drain_requested:
                     history = messages
                 status = "completed"

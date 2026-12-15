@@ -1,9 +1,13 @@
 ---
 title: Customize the chat
 ---
-```python
+Change the welcome screen, create starter prompts and style the composer. Send **Outline a report** to see the prompt rendered under a Markdown heading.
+
+```python title="app.py"
 import arvadio
-from main import app
+
+def app(prompt):
+    return f"## Research question\n\n{prompt}"
 
 arvadio.serve(
     agent=app,

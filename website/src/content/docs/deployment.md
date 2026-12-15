@@ -1,6 +1,17 @@
 ---
 title: Run and deploy
 ---
+For a single local process, run `uv run python app.py` and visit http://127.0.0.1:8800. Send a message to check that your server and browser can communicate.
+
+```python title="app.py"
+import arvadio
+
+def health_reply(prompt):
+    return "The model endpoint is ready for testing."
+
+arvadio.serve(health_reply, port=8800, open_browser=False)
+```
+
 The wheel bundles the React application. FastAPI serves static files, JSON endpoints and a server-sent event stream. Uvicorn starts with the Python process.
 
 ```bash

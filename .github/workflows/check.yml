@@ -31,3 +31,4 @@ jobs:
           node-version: 24
       - run: npm ci --prefix web && npm run build --prefix web
       - run: npm ci --prefix website && npm run build --prefix website
+      - run: python scripts/check_site.py

@@ -6,7 +6,7 @@ from os import PathLike
 from pathlib import Path
 from typing import Any
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 __all__ = ["__version__", "create_app", "serve"]
 
 
@@ -36,8 +36,10 @@ def create_app(
     allow_regenerate: bool = False,
     async_loop: AbstractEventLoop | None = None,
     max_workers: int = 32,
-    input_mapper: Callable[[str], dict] | None = None,
-    history_mapper: Callable[[dict], list[tuple[str, str]]] | None = None,
+    input_mapper: Callable[[str], Any] | None = None,
+    output_mapper: Callable[[Any], str] | None = None,
+    context: Any = None,
+    history_mapper: Callable[[Any], list[tuple[str, str]]] | None = None,
 ):
     """Build an ASGI app around a compiled graph or runnable."""
     import re
@@ -122,15 +124,24 @@ def create_app(
         raise ValueError("storage must be a SQLite or JSON file path.")
     from langgraph.pregel import Pregel
 
-    if input_mapper is not None or history_mapper is not None:
-        if not isinstance(agent, Pregel) or any(
-            fn is not None and not callable(fn) for fn in (input_mapper, history_mapper)
-        ):
-            raise ValueError(
-                "Custom state adapters require a graph and callable mappers."
-            )
-        if allow_regenerate:
-            raise ValueError("Graph regeneration requires standard message state.")
+    is_graph = isinstance(agent, Pregel)
+    if any(
+        fn is not None and not callable(fn)
+        for fn in (input_mapper, output_mapper, history_mapper)
+    ):
+        raise ValueError("Provide callable input, output and history mappers.")
+    if not is_graph and (history_mapper is not None or context is not None):
+        raise ValueError("Use history_mapper and context with compiled graphs only.")
+    if is_graph and output_mapper is not None:
+        raise ValueError(
+            "Use history_mapper to select public messages from graph state."
+        )
+    if (
+        is_graph
+        and allow_regenerate
+        and (input_mapper is not None or history_mapper is not None)
+    ):
+        raise ValueError("Graph regeneration requires standard message state.")
     if allow_regenerate and isinstance(agent, Pregel) and not agent.checkpointer:
         raise ValueError("Graph regeneration requires a checkpointer.")
     if async_loop is not None and (
@@ -170,6 +181,8 @@ def create_app(
             "async_loop": async_loop,
             "max_workers": max_workers,
             "input_mapper": input_mapper,
+            "output_mapper": output_mapper,
+            "context": context,
             "history_mapper": history_mapper,
         },
     )

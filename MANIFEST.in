@@ -2,3 +2,4 @@ include README.md CHANGELOG.md CONTRIBUTING.md
 recursive-include examples *.py
 recursive-include tests *.py
 recursive-include src/arvadio/static *
+recursive-include website/src/content/docs *.md *.mdx

@@ -10,7 +10,7 @@ from pathlib import Path
 from . import __version__, terminal
 from .browser import open_url
 
-DOCS = "https://arvadio.github.io/arvadio/"
+DOCS = "https://arvadio.github.io/"
 
 
 def interactive():
