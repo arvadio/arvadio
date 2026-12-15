@@ -12,14 +12,24 @@ with sync_playwright() as p:
     page.goto(url)
     page.get_by_text("New chat", exact=True).wait_for()
     assert page.title() == "Claris"
+    assert (
+        page.locator('[data-testid="stApp"]').evaluate(
+            "e => getComputedStyle(e).backgroundColor"
+        )
+        == "rgb(33, 33, 33)"
+    )
     prompt = "A long enough message to refresh during token streaming"
     page.locator("textarea").last.fill(prompt)
     page.locator("textarea").last.press("Enter")
-    page.get_by_text("Incomplete response", exact=True).wait_for()
+    page.get_by_text("▍", exact=False).first.wait_for()
     page.reload()
     reply = "Turn 1 · You said " + prompt
     page.get_by_text(reply, exact=True).first.wait_for()
     assert page.locator("body").inner_text().count(reply) == 1
+    assert "Completed" not in page.locator("body").inner_text()
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    page.get_by_role("button", name="Copy response").first.click()
+    assert page.evaluate("navigator.clipboard.readText()") == reply
     page.get_by_text("New chat", exact=True).click()
     page.get_by_text("Send a message to try streaming chat.", exact=False).wait_for()
     page.locator("textarea").last.fill("another")

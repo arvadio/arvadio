@@ -2,16 +2,20 @@
 
 import hashlib
 import json
+import os
 import re
 import secrets
 import sqlite3
 import sys
+from html import escape
 from pathlib import Path
 
 import streamlit as st
 from langgraph.checkpoint.memory import InMemorySaver
 
+from .appearance import STYLE, copy_action
 from .engine import Manager, SubmissionError
+from .migration import import_sqlite
 
 
 @st.cache_resource(show_spinner=False)
@@ -59,8 +63,9 @@ def owner_id():
 
 def sidebar(store, owner, tid, rows):
     with st.sidebar:
+        st.html('<div class="claris-brand">Claris</div>')
         if st.button(
-            "New chat", icon=":material/add:", type="primary", width="stretch"
+            "New chat", icon=":material/edit_square:", type="primary", width="stretch"
         ):
             st.session_state.chat = store.create(owner)
             st.rerun()
@@ -69,7 +74,7 @@ def sidebar(store, owner, tid, rows):
             placeholder="Search conversations",
             label_visibility="collapsed",
         )
-        st.caption("CONVERSATIONS")
+        st.caption("Chats")
         matches = [
             item for item in rows if query.casefold() in item["title"].casefold()
         ]
@@ -80,7 +85,7 @@ def sidebar(store, owner, tid, rows):
             matches = matches[(page - 1) * 50 : page * 50]
         for item in matches:
             name = item["title"]
-            if query.casefold() not in name.casefold():
+            if item["status"] == "new" or query.casefold() not in name.casefold():
                 continue
             label = name[:32] + ("…" if len(name) > 32 else "")
             if item["status"] == "waiting":
@@ -172,6 +177,10 @@ def questions(waiting, submit, execution, max_chars):
 
 def timeline(row):
     events = row["events"]
+    if row["status"] in ("completed", "running") and not any(
+        e["type"] in ("tool", "agent", "progress") for e in events
+    ):
+        return
     if not events:
         return
     counts = []
@@ -180,7 +189,7 @@ def timeline(row):
         if count:
             counts.append(f"{count} {kind}" + ("s" if count != 1 else ""))
     with st.expander(
-        " · ".join(counts + [row["status"].capitalize()]),
+        " · ".join(counts) or "Activity",
         expanded=row["status"] == "running",
     ):
         parents = {}
@@ -203,31 +212,33 @@ def chat(m, owner, title, description, threads):
     row, waiting, pending = m.view(owner, tid)
     if threads:
         sidebar(m.store, owner, tid, m.store.summaries(owner))
-    st.title(title, anchor=False)
+    st.html(f'<div class="claris-bar">{escape(title)}</div>')
     if m.graph and not m.saved:
         st.warning(
             "No checkpointer. Each turn is independent. Approvals and recovery need a checkpointer."
         )
-    elif isinstance(getattr(m.agent, "checkpointer", None), InMemorySaver):
-        st.caption("In memory · Chats last until the server restarts.")
+    elif threads and isinstance(getattr(m.agent, "checkpointer", None), InMemorySaver):
+        st.sidebar.caption("In memory · Saved until restart")
     if row["status"] == "new":
-        st.write(description or "What would you like to work on?")
+        greeting = escape(
+            description
+            if description and len(description) < 46
+            else "What can I help with?"
+        )
+        st.html(f'<div class="claris-greeting">{greeting}</div>')
+        if description and len(description) >= 46:
+            st.html(f'<div class="claris-note">{escape(description)}</div>')
     window = "window" + tid
     size = st.session_state.get(window, 100)
     if len(row["history"]) > size and st.button("Show earlier messages"):
         size += 100
         st.session_state[window] = size
-    for role, message in row["history"][-size:]:
-        with st.chat_message(
-            role,
-            avatar=":material/person:" if role == "user" else ":material/auto_awesome:",
-        ):
-            if role == "user":
-                st.text(message)
-            else:
-                st.markdown(message)
-                with st.expander("Copy response"):
-                    st.code(message, language=None)
+    for index, (role, message) in enumerate(row["history"][-size:]):
+        if role == "user":
+            st.html(f'<div class="claris-user">{escape(message)}</div>')
+        else:
+            st.markdown(message)
+            copy_action(data=message, key=f"copy-{tid}-{index}")
     execution = row["execution"]
 
     def submit(**kwargs):
@@ -240,7 +251,7 @@ def chat(m, owner, title, description, threads):
 
     if row["status"] == "running":
         if row.get("draft"):
-            st.chat_message("user").text(row["draft"])
+            st.html(f'<div class="claris-user">{escape(row["draft"])}</div>')
         if not row.get("remote") and st.button("Stop task"):
             m.cancel(owner, tid, execution)
 
@@ -249,17 +260,18 @@ def chat(m, owner, title, description, threads):
             current = m.store.get(owner, tid)
             if current["status"] != "running":
                 st.rerun()
-            st.caption(
-                "Continuing task…" if current.get("continuation") else "Thinking…"
-            )
+            if not current["partial"]:
+                st.caption(
+                    "Continuing task…" if current.get("continuation") else "Thinking…"
+                )
             timeline(current)
             if current["partial"]:
-                st.caption("Incomplete response")
-                st.chat_message("assistant").markdown(current["partial"] + " ▍")
+                st.markdown(current["partial"] + " ▍")
 
         live()
         return
-    timeline(row)
+    with st.container(key="activity"):
+        timeline(row)
     if row["partial"]:
         st.caption("Partial response saved · Incomplete")
         st.markdown(row["partial"])
@@ -292,9 +304,18 @@ def chat(m, owner, title, description, threads):
             and st.button("Regenerate response", key="retry" + execution)
         ):
             submit(regenerate=True)
-        if prompt := st.chat_input(
-            "Message " + title, key="prompt" + tid + execution, max_chars=m.max_chars
-        ):
+
+        def composer():
+            return st.chat_input(
+                "Ask anything", key="prompt" + tid + execution, max_chars=m.max_chars
+            )
+
+        if row["status"] == "new":
+            with st.container(key="welcome"):
+                prompt = composer()
+        else:
+            prompt = composer()
+        if prompt:
             submit(prompt=prompt)
 
 
@@ -304,6 +325,7 @@ def render(agent, title, description, threads, storage, options):
         page_icon=":material/auto_awesome:",
         initial_sidebar_state="auto",
     )
+    st.html(STYLE)
     app = str(Path(sys.modules["__main__"].__file__).resolve())
     saver = getattr(agent, "checkpointer", None)
     path = str(
@@ -318,6 +340,19 @@ def render(agent, title, description, threads, storage, options):
     try:
         owner = owner_id()
         m = manager(app, path, agent, options)
+        if os.getenv("CLARIS_IMPORT_SQLITE") == "1" and not st.session_state.get(
+            "import_done"
+        ):
+            try:
+                count = import_sqlite(m, owner)
+            except (ValueError, PermissionError, sqlite3.Error):
+                st.error(
+                    "Import requires a private SQLite index and a synchronous SqliteSaver connected with check_same_thread=False."
+                )
+                return
+            st.session_state.import_done = True
+            if count:
+                st.toast(f"Restored {count} chats from SQLite")
         chat(m, owner, title, description, threads)
     except (PermissionError, ValueError):
         st.error(

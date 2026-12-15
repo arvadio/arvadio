@@ -8,6 +8,7 @@ Pass the agent first. All other options are keyword-only. Keep the same configur
 | title · str | Claris | Nonempty page title such as Notebook |
 | description · str or None | None | Welcome copy such as Enter a draft |
 | stream · bool | True | False hides incremental text |
+| stream_nodes · list[str] or None | None | Restrict live tokens to named graph nodes such as chat |
 | threads · bool | True | False hides the sidebar |
 | title_model · model or None | None | Separate invoke-capable title generator |
 | agent_names · dict[str, str] or None | None | Map editor to Copy editor, up to 100 characters each |

@@ -37,6 +37,7 @@ class Manager:
         *,
         names=None,
         stream=True,
+        stream_nodes=None,
         title_model=None,
         details=False,
         redact=None,
@@ -57,6 +58,7 @@ class Manager:
         self.names, self.stream, self.title_model = names or {}, stream, title_model
         self.details, self.redact, self.debug = details, redact, debug
         self.limit, self.max_chars, self.rate = limit, max_chars, rate
+        self.stream_nodes = frozenset(stream_nodes or [])
         self.allow_regenerate = allow_regenerate
         self.input_mapper = input_mapper
         self.history_mapper = history_mapper
@@ -278,7 +280,11 @@ class Manager:
         activity = Activity(
             lambda events: update(events=events), self.names, self.details, self.redact
         )
-        config = {"configurable": {"thread_id": tid}, "callbacks": [activity]}
+        config = {
+            "configurable": {"thread_id": tid},
+            "metadata": {"thread_id": tid},
+            "callbacks": [activity],
+        }
         if replay:
             config["configurable"]["checkpoint_id"] = replay
         last_write = 0.0
@@ -313,6 +319,10 @@ class Manager:
                         if (
                             isinstance(msg, AIMessage)
                             and visible(msg)
+                            and (
+                                not self.stream_nodes
+                                or meta.get("langgraph_node") in self.stream_nodes
+                            )
                             and "nostream" not in meta.get("tags", [])
                         ):
                             if partial and msg.id != last_id:

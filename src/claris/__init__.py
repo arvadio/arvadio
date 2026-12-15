@@ -6,7 +6,7 @@ from os import PathLike
 from pathlib import Path
 from typing import Any
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = ["__version__", "serve"]
 
 
@@ -16,6 +16,7 @@ def serve(
     title: str = "Claris",
     description: str | None = None,
     stream: bool = True,
+    stream_nodes: list[str] | None = None,
     threads: bool = True,
     title_model: Any = None,
     agent_names: dict[str, str] | None = None,
@@ -35,6 +36,12 @@ def serve(
     """Render one chat application from a Streamlit entry script."""
     from langchain_core.runnables import Runnable, RunnableLambda
 
+    if stream_nodes is not None and (
+        not isinstance(stream_nodes, list)
+        or not stream_nodes
+        or not all(isinstance(n, str) and n.strip() for n in stream_nodes)
+    ):
+        raise ValueError("Provide a list of streaming node names.")
     if not isinstance(agent, Runnable):
         if not callable(agent):
             raise TypeError(
@@ -117,6 +124,7 @@ def serve(
         storage,
         {
             "stream": stream,
+            "stream_nodes": stream_nodes,
             "names": agent_names,
             "details": show_tool_details,
             "redact": redact,

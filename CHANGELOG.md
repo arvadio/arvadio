@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.2.0 — unreleased
+## 0.3.0 — unreleased
+
+Dark chat layout, clipboard actions, private SQLite thread import, streaming node filters, desktop launch and a redesigned guide site.
+
+## 0.2.0
 
 Breaking change from 0.1.0. Replace the previous HTTP wrapper and static UI with a Streamlit script. Remove the module launcher and the old application class. Replace calls to app.run with a top-level claris.serve(agent=workflow) and launch the script with claris run. Adapt dictionary inputs using RunnableLambda.
 

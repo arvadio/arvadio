@@ -23,7 +23,7 @@ def cli(*args):
 
 
 def test_commands(tmp_path):
-    assert "C L A R I S" in cli().stdout
+    assert "Claris  v" in cli().stdout and "██" in cli().stdout
     assert claris.__version__ in cli("--version").stdout
     assert "docs" in cli("--help").stdout
     assert cli("run", "missing.py").returncode == 2
@@ -106,3 +106,62 @@ def test_first_launch(monkeypatch, tmp_path):
     welcome()
     welcome()
     assert seen == ["offer"]
+
+
+def test_private_import():
+    assert (
+        cli("run", "examples/minimal.py", "--import-sqlite", "--network").returncode
+        == 2
+    )
+
+
+def test_desktop_launch_opens_after_health(monkeypatch, capsys):
+    from types import SimpleNamespace
+
+    from claris import cli as launcher
+
+    events = []
+
+    class Response:
+        def read(self):
+            events.append("ready")
+            return b"ok"
+
+    class Connection:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def request(self, *args):
+            pass
+
+        def getresponse(self):
+            return Response()
+
+        def close(self):
+            pass
+
+    class Child:
+        def __init__(self, command, env):
+            assert "--logger.hideWelcomeMessage=true" in command
+            assert env["STREAMLIT_THEME_BASE"] == "dark"
+            self.returncode = None
+
+        def poll(self):
+            return self.returncode
+
+        def wait(self):
+            self.returncode = 0
+            return 0
+
+    monkeypatch.setattr(launcher, "desktop", lambda: True)
+    monkeypatch.setattr(launcher, "lan_ip", lambda: "192.168.1.23")
+    monkeypatch.setattr(launcher, "HTTPConnection", Connection)
+    monkeypatch.setattr(launcher.subprocess, "Popen", Child)
+    monkeypatch.setattr(launcher.webbrowser, "open", events.append)
+    opts = SimpleNamespace(
+        host="0.0.0.0", port=8501, no_browser=False, import_sqlite=False
+    )
+    assert launcher.launch("ui.py", opts, []) == 0
+    assert events == ["ready", "http://127.0.0.1:8501"]
+    output = capsys.readouterr().out
+    assert "http://192.168.1.23:8501" in output and "Streamlit" not in output

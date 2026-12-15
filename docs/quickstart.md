@@ -1,6 +1,8 @@
 # Quickstart
 
-Run `claris run examples/minimal.py`. Send “apples” followed by “pears”. The second reply should say “Turn 2”. Start a new chat, then select apples to return. Open the completed timeline to see model activity.
+Run `claris run examples/minimal.py`. Send “apples” followed by “pears”. The second reply should say “Turn 2”. Start a new chat, then select apples to return. Plain replies have a copy button. Tool workflows include expandable activity.
+
+![A conversation with a copy action](assets/chat.png)
 
 For your own script at the repository root, start with this cached graph factory.
 

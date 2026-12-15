@@ -1,31 +1,54 @@
 import argparse
 import os
+import shutil
+import socket
 import subprocess
 import sys
 import time
 import webbrowser
+from http.client import HTTPConnection, HTTPException
 from pathlib import Path
 
 from . import __version__
 
-DOCS = "https://github.com/adityassarode/claris/tree/main/docs"
+DOCS = "https://adityassarode.github.io/claris/"
+LOGO = r"""
+ ██████╗██╗      █████╗ ██████╗ ██╗███████╗
+██╔════╝██║     ██╔══██╗██╔══██╗██║██╔════╝
+██║     ██║     ███████║██████╔╝██║███████╗
+██║     ██║     ██╔══██║██╔══██╗██║╚════██║
+╚██████╗███████╗██║  ██║██║  ██║██║███████║
+ ╚═════╝╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝╚══════╝
+"""
 
 
 def interactive():
     return sys.stdout.isatty() and sys.stdin.isatty() and not os.getenv("CI")
 
 
-def welcome():
-    for letter in "C L A R I S":
-        print(letter, end="", flush=True)
-        if interactive() and "NO_COLOR" not in os.environ:
-            time.sleep(0.012)
-    print("  " + __version__ + "\nThe application framework for AI workflows.\n" + DOCS)
-    if interactive() and (
+def desktop():
+    return not os.getenv("CI") and (
         sys.platform in ("darwin", "win32")
-        or os.getenv("DISPLAY")
-        or os.getenv("WAYLAND_DISPLAY")
+        or bool(os.getenv("DISPLAY") or os.getenv("WAYLAND_DISPLAY"))
+    )
+
+
+def welcome(*, offer=True):
+    animate = interactive() and "NO_COLOR" not in os.environ
+    if shutil.get_terminal_size().columns >= 46 and "█".encode(
+        sys.stdout.encoding or "utf8", errors="ignore"
     ):
+        for i, line in enumerate(LOGO.splitlines()):
+            print(
+                f"\033[38;2;{155 + i * 12};{192 + i * 8};255m{line}\033[0m"
+                if animate
+                else line,
+                flush=True,
+            )
+            if animate:
+                time.sleep(0.04)
+    print(f"  Claris  v{__version__}\n", flush=True)
+    if offer and interactive() and desktop():
         marker = Path.home() / ".claris" / "welcomed"
         try:
             marker.parent.mkdir(exist_ok=True)
@@ -39,6 +62,96 @@ def welcome():
             return
 
 
+def lan_ip():
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("192.0.2.1", 80))
+            return sock.getsockname()[0]
+    except OSError:
+        return None
+
+
+def launch(path, args, extra):
+    host = args.host
+    local = "127.0.0.1" if host == "0.0.0.0" else host
+    port = args.port
+    env = dict(
+        os.environ,
+        STREAMLIT_CLIENT_TOOLBAR_MODE="minimal",
+        STREAMLIT_BROWSER_GATHER_USAGE_STATS="false",
+        STREAMLIT_CLIENT_SHOW_ERROR_DETAILS="none",
+        STREAMLIT_SERVER_HEADLESS="true",
+        STREAMLIT_THEME_BASE="dark",
+        STREAMLIT_THEME_BACKGROUND_COLOR="#212121",
+        STREAMLIT_THEME_SECONDARY_BACKGROUND_COLOR="#303030",
+        STREAMLIT_THEME_SIDEBAR_BACKGROUND_COLOR="#171717",
+        STREAMLIT_THEME_TEXT_COLOR="#f4f4f4",
+        STREAMLIT_THEME_PRIMARY_COLOR="#b2c7ff",
+        STREAMLIT_LOGGER_LEVEL="warning",
+        CLARIS_IMPORT_SQLITE="1" if args.import_sqlite else "0",
+    )
+    command = [
+        sys.executable,
+        "-m",
+        "streamlit",
+        "run",
+        str(path),
+        "--logger.hideWelcomeMessage=true",
+        "--server.port",
+        str(port),
+        "--server.address",
+        host,
+        *extra,
+    ]
+    child = subprocess.Popen(command, env=env)
+    try:
+        deadline = time.monotonic() + 45
+        while child.poll() is None:
+            conn = HTTPConnection(local, port, timeout=0.5)
+            try:
+                conn.request("GET", "/_stcore/health")
+                if conn.getresponse().read() == b"ok":
+                    break
+            except (OSError, HTTPException):
+                pass
+            finally:
+                conn.close()
+            if time.monotonic() > deadline:
+                print(
+                    "Claris could not reach the server. Check the address and port.",
+                    file=sys.stderr,
+                )
+                return 1
+            time.sleep(0.12)
+        if child.poll() is not None:
+            return child.returncode
+        url = f"http://{local}:{port}"
+        print(f"  Local     {url}", flush=True)
+        if host == "0.0.0.0":
+            address = lan_ip()
+            print(
+                f"  Network   http://{address}:{port}"
+                if address
+                else "  Network   No LAN address detected",
+                flush=True,
+            )
+        else:
+            print("  Network   Off · use --network on a trusted LAN", flush=True)
+        if desktop() and not args.no_browser:
+            webbrowser.open(url)
+        return child.wait()
+    except KeyboardInterrupt:
+        return 130
+    finally:
+        if child.poll() is None:
+            child.terminate()
+            try:
+                child.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait()
+
+
 def main():
     parser = argparse.ArgumentParser(
         prog="claris",
@@ -49,7 +162,21 @@ def main():
     run = commands.add_parser("run", help="Start a chat app")
     run.add_argument("file")
     run.add_argument("--port", type=int, default=8501)
-    run.add_argument("--host", default="127.0.0.1")
+    hosts = run.add_mutually_exclusive_group()
+    hosts.add_argument("--host", default="127.0.0.1")
+    hosts.add_argument(
+        "--network",
+        dest="host",
+        action="store_const",
+        const="0.0.0.0",
+        help="Share on your trusted local network",
+    )
+    run.add_argument("--no-browser", action="store_true")
+    run.add_argument(
+        "--import-sqlite",
+        action="store_true",
+        help="Import existing personal SQLite chats on localhost",
+    )
     commands.add_parser("docs", help="Open the documentation")
     args, extra = parser.parse_known_args()
     if args.command != "run" and extra:
@@ -69,30 +196,14 @@ def main():
         compile(path.read_bytes(), str(path), "exec")
     except SyntaxError as exc:
         parser.error(f"Syntax error at line {exc.lineno}")
-    welcome()
-    env = dict(
-        os.environ,
-        STREAMLIT_CLIENT_TOOLBAR_MODE="minimal",
-        STREAMLIT_BROWSER_GATHER_USAGE_STATS="false",
-        STREAMLIT_CLIENT_SHOW_ERROR_DETAILS="none",
-        STREAMLIT_SERVER_HEADLESS="true",
-        STREAMLIT_THEME_PRIMARY_COLOR="#087e78",
-    )
-    return subprocess.call(
-        [
-            sys.executable,
-            "-m",
-            "streamlit",
-            "run",
-            str(path),
-            "--server.port",
-            str(args.port),
-            "--server.address",
-            args.host,
-            *extra,
-        ],
-        env=env,
-    )
+    if not 1 <= args.port <= 65535:
+        parser.error("Port must be 1–65535.")
+    if args.import_sqlite and (args.host != "127.0.0.1" or extra):
+        parser.error(
+            "SQLite import requires a private loopback launch without extra server flags."
+        )
+    welcome(offer=False)
+    return launch(path, args, extra)
 
 
 if __name__ == "__main__":

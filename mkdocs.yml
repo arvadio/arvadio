@@ -1,4 +1,4 @@
-site_name: Claris · 0.2
+site_name: Claris
 site_author: Aditya Sarode
 repo_url: https://github.com/adityassarode/claris
 theme:
@@ -6,25 +6,26 @@ theme:
   icon:
     logo: material/creation
   font: false
-  features: [navigation.footer, navigation.sections, content.code.copy, search.highlight]
+  features: [navigation.footer, navigation.sections, content.code.copy, search.highlight, navigation.top, navigation.tracking]
   palette:
-    - scheme: default
-      primary: teal
-      toggle:
-        icon: material/weather-night
-        name: Dark theme
     - scheme: slate
-      primary: teal
+      primary: custom
       toggle:
         icon: material/weather-sunny
-        name: Light theme
+        name: Switch to light
+    - scheme: default
+      primary: custom
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark
 plugins: [search]
-markdown_extensions: [pymdownx.highlight, pymdownx.superfences, tables]
+markdown_extensions: [attr_list, md_in_html, pymdownx.highlight, pymdownx.superfences, tables]
 nav:
   - Introduction: index.md
   - Get started:
     - installation.md
     - quickstart.md
+    - sqlite.md
     - concepts.md
   - Workflows:
     - langgraph.md
@@ -41,4 +42,9 @@ nav:
   - Project:
     - about.md
     - decisions.md
-    - PROGRESS.md
+site_url: https://adityassarode.github.io/claris/
+extra_css: [assets/claris.css]
+exclude_docs: |
+  PROGRESS.md
+extra:
+  generator: false
