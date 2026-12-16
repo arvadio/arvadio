@@ -1,19 +1,22 @@
 ---
 const demos = [
-  {name:'Dispatch', title:'Shipment tracking', link:'/examples/#dispatch--order-tracking', turns:[
-    ['Where is B225?', 'B225 · In transit', 'Your parcel reached the regional hub. The carrier hasn’t provided a delivery date yet.'],
-    ['Track A104', 'A104 · Packed', 'Your order is packed and waiting for the carrier to pick it up.'],
-    ['Check Z999', 'No shipment found', 'Check the four-character order ID on your receipt. Try A104 to see a packed order.']
+  {name:'Dispatch', title:'Delivery assistant', link:'/examples/#dispatch--order-tracking', turns:[
+    ['Where’s my order?', 'I ordered a desk for my new office. Will B225 get here by Friday?', 'It’s on track for Thursday, 2–5 pm. Your desk reached the regional hub this morning. I’ll know more once the driver scans it onto the truck.', 'tracking'],
+    ['Can I reschedule?', 'I’m working Thursday. Can I get it on Saturday instead?', 'Saturday delivery is free for B225. Pick a time when someone can sign for the desk.', 'schedule'],
+    ['Can my neighbor sign?', 'Could my neighbor sign for the desk if I’m out?', 'Yes. An adult at your delivery address can sign. The driver can’t leave a desk unattended or take it to another address.'],
+    ['Will they assemble it?', 'Does delivery include putting the desk together?', 'Your order includes doorstep delivery only. The desk comes flat-packed in two boxes. Keep the smaller one handy, it has the hardware and instructions.']
   ]},
-  {name:'Customer support', title:'Refund review', link:'/support-desk/', turns:[
-    ['Review refund A104', 'Duplicate shipping charge', 'Order A104 · $12.00 shipping refund. How would you like to proceed?', 'review'],
-    ['Why pause?', 'A reviewer decides', 'The workflow saves the request before it pauses. You can reopen it later without asking the customer to submit it again.'],
-    ['Does this move money?', 'Simulation only', 'The sample records your choice locally. No payment service is connected.']
+  {name:'Customer support', title:'Billing support', link:'/support-desk/', turns:[
+    ['Check my receipt', 'My receipt says $88, but I expected $76. Did I pay for shipping twice?', 'Yes, I found two $12 shipping charges on A104. Only one applies. You’re owed $12.', 'receipt'],
+    ['Can I get a refund?', 'Can you put the extra $12 back on my card?', 'I can send $12 back to the Visa ending in 4242. Your order will stay active. Would you like me to submit the refund?', 'refund'],
+    ['When will it arrive?', 'How long does it take to show up on my statement?', 'Allow 3–5 business days after submission. If the charge is still pending, your bank may reduce the original amount to $76 instead of showing a separate credit.'],
+    ['What if my card expired?', 'I just got a replacement card. Will I still get the money?', 'Banks usually route refunds to the replacement card automatically. If you closed the account, check with your bank before requesting the refund.']
   ]},
-  {name:'Finance', title:'Meridian', link:'/meridian/', turns:[
-    ['Compare loan terms', 'Monthly payment', 'Split $12,000 into equal payments at 0% interest.', 'loan'],
-    ['December sales', '$42,800 in December', 'Sales grew by $4,500 from November’s $38,300. That’s an 11.7% increase.'],
-    ['Annual total', '$350,500 this year', 'December was the strongest month. January was the lowest at $18,400.']
+  {name:'Finance', title:'Equipment financing', link:'/meridian/', turns:[
+    ['Compare terms', 'My bakery needs a $12,000 oven. Can I keep payments under $600 a month?', 'Yes. At 6% fixed interest, 24 months comes to about $532 a month. Try a shorter term to see what you’d save in interest.', 'loan'],
+    ['What if I put $2,000 down?', 'What if I pay $2,000 upfront and finance the rest over 24 months?', 'You’d borrow $10,000. That brings the payment down to about $443 a month. Adjust the deposit to see how much cash you could keep for supplies.', 'deposit'],
+    ['How many extra loaves?', 'I earn $4 per loaf after costs. How many more would cover the original 24-month payment?', 'About 133 extra loaves a month covers the $531.85 payment. If you open 24 days a month, aim for six extra sales a day to give yourself a little room.'],
+    ['What’s included?', 'Does that quote include the installation and fees?', 'I used the $12,000 oven price and 6% annual interest only. Ask the supplier for delivery, installation and lender fees before you set your budget.']
   ]}
 ]
 ---
@@ -22,74 +25,133 @@ const demos = [
   {demos.map((d,i)=><button type="button" aria-pressed={i===0?'true':'false'}>{d.name}</button>)}
  </div>
  {demos.map((d,i)=><div class="demo" hidden={i!==0}>
-  <div class="bar"><img src="/logo.png" width="24" height="24" alt=""/>{d.title}<small>Sample data</small></div>
-  <div class="thread" aria-live="polite">
-   {d.turns.map(([q,title,body,widget],j)=><div class="turn" hidden={j!==0}>
+  <div class="bar"><span class="dot"></span>{d.title}<small>Simulation</small><button class="reset" aria-label="Restart conversation" title="Restart conversation">↻</button></div>
+  <div class="thread" role="log" aria-label={d.title+' messages'} tabindex="0">
+   {d.turns.map(([,q,body,widget],j)=><div class="turn" data-id={j} hidden={j!==0}>
     <div class="ask">{q}</div>
-    <strong>{title}</strong><p>{body}</p>
-    {widget==='review' && <div class="review">
-      <button type="button">Approve $12</button><button type="button">Decline</button>
+    <div class="answer"><img src="/logo.png" width="23" height="23" alt="Assistant"/><p>{body}</p></div>
+    {widget==='tracking' && <div class="card">
+      <div class="row"><b>B225 · In transit</b><span>Thu · 2–5 pm</span></div>
+      <div class="route"><span>Shipped</span><span>At hub</span><span>Delivery</span></div>
+      <details><summary>Tracking history</summary>Wed · 8:12 am — Regional hub<br/>Tue · 4:30 pm — Left warehouse</details>
+    </div>}
+    {widget==='schedule' && <div class="card action">
+      <b>Saturday · Free delivery</b>
+      <div class="choices"><button>9 am – noon</button><button>2 – 5 pm</button></div>
       <output></output>
     </div>}
-    {widget==='loan' && <label><output>$1,000 / month · 12 months</output>
-     <input type="range" min="6" max="24" step="6" value="12" aria-label="Term in months"/></label>}
+    {widget==='receipt' && <div class="card">
+      <div class="row"><span>Items + shipping</span><b>$64 + $12</b></div>
+      <div class="row extra"><span>Duplicate shipping</span><b>+ $12</b></div>
+      <div class="row total"><span>Corrected total</span><b>$76.00</b></div>
+    </div>}
+    {widget==='refund' && <div class="card action">
+      <b>Visa •••• 4242 · $12.00</b>
+      <div class="choices"><button>Confirm refund</button><button>Cancel</button></div>
+      <output></output>
+    </div>}
+    {(widget==='loan'||widget==='deposit') && <div class="card calc">
+      <div class="row"><b>{widget==='loan'?'Loan term':'Down payment'}</b><span>{widget==='loan'?'24 months':'$2,000'}</span></div>
+      {widget==='loan'?<input aria-label="Loan term in months" type="range" min="12" max="36" step="6" value="24"/>:<input aria-label="Down payment in dollars" type="range" min="0" max="6000" step="500" value="2000"/>}
+      <output></output>
+    </div>}
    </div>)}
   </div>
-  <div class="options" role="group" aria-label="Try a message">
-   {d.turns.map(([q],j)=><button type="button" aria-pressed={j===0?'true':'false'}>{q}</button>)}
+  <div class="options" role="group" aria-label="Ask a follow-up">
+   {d.turns.map(([label],j)=><button type="button" hidden={j===0}>{label}</button>)}
   </div>
-  <a href={d.link}>Build this in Python →</a>
+  <a href={d.link}>Explore the Python guide →</a>
  </div>)}
 </section>
 <script>
 for(const root of document.querySelectorAll('.showcase')){
- function choose(parent:Element, selector:string, target:string){
-  const buttons = parent.querySelectorAll<HTMLButtonElement>(selector+' button')
-  const panels = parent.querySelectorAll<HTMLElement>(target)
-  buttons.forEach((b,i)=>b.onclick=()=>{
-   buttons.forEach((c,j)=>{c.setAttribute('aria-pressed',String(i===j));panels[j].hidden=i!==j})
-   const review=panels[i].querySelector('.review')
-   if(review) {
-    review.querySelector('output')!.textContent=''
-    review.querySelectorAll('button').forEach(b=>b.disabled=false)
+ const tabs=root.querySelectorAll<HTMLButtonElement>('.switch button')
+ const demos=root.querySelectorAll<HTMLElement>('.demo')
+ tabs.forEach((tab,i)=>tab.onclick=()=>{
+  tabs.forEach((b,j)=>{b.setAttribute('aria-pressed',String(i===j));demos[j].hidden=i!==j})
+ })
+ demos.forEach((demo,i)=>{
+  const thread=demo.querySelector<HTMLElement>('.thread')!
+  const turns=[...thread.querySelectorAll<HTMLElement>('.turn')]
+  const prompts=demo.querySelectorAll<HTMLButtonElement>('.options button')
+  const reveal=(j:number)=>{
+   const next=turns[j]
+   thread.append(next)
+   next.hidden=false
+   prompts.forEach((b,k)=>b.hidden=k===j)
+   thread.scrollTop=thread.scrollHeight
+  }
+  prompts.forEach((b,j)=>b.onclick=()=>reveal(j))
+  const controls=demo.querySelectorAll<HTMLButtonElement>('.choices button')
+  controls.forEach((button,k)=>button.onclick=()=>{
+   const message=i===0?'Delivery changed to Saturday, '+button.textContent+'.':
+     k===0?'Refund submitted · $12 to Visa •4242.':'Canceled. No refund was submitted.'
+   demo.querySelector('.action output')!.textContent=message
+   controls.forEach(b=>b.disabled=true)
+   if(i===0){
+    turns[0].querySelector('.row span')!.textContent='Sat · '+button.textContent
+    turns[0].querySelector('.answer p')!.textContent='Your desk is at the regional hub. Your new delivery window is Saturday, '+button.textContent+'.'
    }
+   thread.scrollTop=thread.scrollHeight
   })
- }
- choose(root,'.switch','.demo')
- for(const demo of root.querySelectorAll('.demo')) choose(demo,'.options','.turn')
- const range=root.querySelector('input')!
- range.oninput=()=>{
-  const payment=(12000/range.valueAsNumber).toLocaleString('en-US',{maximumFractionDigits:2})
-  range.closest('label')!.querySelector('output')!.textContent='$'+payment+' / month · '+range.value+' months'
- }
- const review=root.querySelector('.review')!
- const actions=review.querySelectorAll('button')
- actions.forEach((b,i)=>b.onclick=()=>{
-  review.querySelector('output')!.textContent=(i?'Declined':'Approved')+' · Simulation only'
-  actions.forEach(c=>c.disabled=true)
+  const initial=turns[0].innerHTML
+  demo.querySelector<HTMLButtonElement>('.reset')!.onclick=()=>{
+   if(i===0) turns[0].innerHTML=initial
+   turns.forEach(t=>t.hidden=true)
+   controls.forEach(b=>b.disabled=false)
+   demo.querySelectorAll('output').forEach(o=>o.textContent='')
+   demo.querySelectorAll('input').forEach(el=>{el.value=el.defaultValue;el.dispatchEvent(new Event('input'))})
+   reveal(0)
+  }
+  for(const card of demo.querySelectorAll('.calc')){
+   const range=card.querySelector('input')!
+   const term=range.max==='36'
+   const update=()=>{
+    const n=term?range.valueAsNumber:24
+    const principal=term?12000:12000-range.valueAsNumber
+    const payment=principal*.005/(1-1.005**(-n))
+    card.querySelector('span')!.textContent=term?n+' months':'$'+range.valueAsNumber.toLocaleString('en-US')
+    card.querySelector('output')!.textContent='$'+payment.toFixed(2)+'/mo · $'+(payment*n-principal).toFixed(2)+' interest'
+   }
+   range.oninput=update
+   update()
+  }
  })
 }
 </script>
 <style>
 .showcase{background:linear-gradient(150deg,#22212b,#121219 70%);border:1px solid #3c384b;color:#faf9ff;border-radius:1.45rem;padding:clamp(.85rem,2vw,1.5rem);box-shadow:0 24px 60px #09061430;font-size:.95rem}
-.switch,.bar,.options,.review{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.switch,.bar,.options,.choices{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
 .switch{background:#100f16;padding:4px;border-radius:14px;flex-wrap:nowrap;gap:0}
 button{cursor:pointer;color:#dedbe9;background:transparent;border:1px solid #474352;border-radius:2rem;font:inherit;font-size:.8rem;line-height:1.4;padding:.46rem .75rem}
 .switch button{flex:1 1 auto;border:0;border-radius:11px;font-weight:600;padding:.6rem .3rem}
 button:hover,button[aria-pressed=true]{background:#332952;border-color:#8e71dd;color:white}
-.switch button[aria-pressed=true],.review button:first-child{background:#d2c1ff;color:#211737}
-.bar{margin:1.25rem 0;font-weight:650}
+.switch button[aria-pressed=true],.choices button:first-child{background:#d2c1ff;color:#211737}
+.bar{margin:.85rem 0;font-weight:650}
 small{margin-left:auto;color:#b7b3c7;font-weight:400}
-.thread{min-height:13.5rem}
-.turn[hidden],.demo[hidden]{display:none}
-.ask{width:fit-content;margin:0 0 1.15rem auto;background:#34323e;border-radius:18px 18px 4px 18px;padding:.48rem .95rem}
-strong{font-size:1.08rem}
-p{color:#d2cfdf;margin:.25rem 0 .85rem;line-height:1.55}
-output{display:block;color:#8fe2c4;font-weight:600;font-size:.86rem}
+[hidden]{display:none!important}
+.dot{width:7px;height:7px;background:#78dfb8;border-radius:50%}
+.reset{padding:0 .36rem;font-size:1rem;border:none}
+.thread{height:21rem;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#514961 transparent;padding-right:4px}
+.turn:not([hidden])~.turn{margin-top:1rem}
+.ask{width:fit-content;max-width:88%;margin:0 0 .85rem auto;background:#34323e;border-radius:17px 17px 4px 17px;padding:.55rem .9rem;line-height:1.45}
+.answer{display:flex;align-items:flex-start;gap:.65rem}
+.answer img{flex:none}
+p{color:#e5e2ee;margin:0;line-height:1.5}
+.card{margin:.8rem 0 .5rem 2rem;background:#23222e;border:1px solid #403c50;border-radius:14px;padding:.8rem 1rem;font-size:.84rem}
+.row,.route{display:flex;align-items:center;justify-content:space-between;gap:.3rem;flex-wrap:wrap}
+.row span,.route,summary,output{color:#91e7cd}
+.route{margin:.85rem 0 .5rem;font-size:.75rem;border-top:3px solid #79dac1;padding-top:.35rem;border-image:linear-gradient(to right,#79dac1 52%,#504d5c 52%) 1}
+.route span:last-child{color:#bbb8c9}
+summary{cursor:pointer;color:#cdbaff}
+.extra span,.extra{color:#ffbc9b}
+.total{margin-top:.5rem;border-top:1px solid #494553;padding-top:.35rem}
+.choices{margin-top:.6rem}
+output:not(:empty){display:block;font-weight:600;margin-top:.45rem}
 input{width:100%;accent-color:#b79cff}
 button:disabled{opacity:.55;cursor:default}
-.options{padding:1rem 0;border-top:1px solid #393641}
+.options{padding:.8rem 0;border-top:1px solid #393641}
 a{color:#cebbff;font-weight:600;font-size:.86rem;text-decoration:none}
 a:hover{text-decoration:underline}
-@media(max-width:420px){.switch button{font-size:.74rem}.thread{min-height:13.5rem}}
+@media(max-width:520px){.switch button{font-size:.74rem}.card{margin-left:0}.thread{height:23rem}.showcase{font-size:.88rem}.options button{font-size:.75rem}}
 </style>
