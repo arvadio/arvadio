@@ -8,7 +8,7 @@ This example runs locally without a model account.
 
 ## 1. Build with LangChain
 
-Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+Save this as `main.py`.
 
 ```python title="main.py"
 from langchain_core.documents import Document
@@ -40,9 +40,9 @@ For a prebuilt vector index, replace the Handbook instance with your own storeâ€
 retriever = vector_store.as_retriever(search_kwargs={"k": 4})
 ```
 
-## 2. Connect Arvadio
+## 2. Show passages from the index
 
-Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
+A retriever returns documents. Use `output_mapper=excerpts` to choose which fields a reader sees in chat. Save `app.py` beside `main.py`.
 
 ```python title="app.py"
 import arvadio

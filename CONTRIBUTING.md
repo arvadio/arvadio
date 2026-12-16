@@ -1,65 +1,92 @@
-# Develop Arvadio
+# Contributing to Arvadio
 
-Use Node 24 for frontend and documentation changes. Python users install the prebuilt client.
+If you're building a chat app, start with [the quickstart](https://arvadio.github.io/quickstart/). This guide is for changing Arvadio itself. You can run the tests and submit a pull request with a normal GitHub account. No model keys, publishing credentials or deployment access are needed.
+
+## Pick a change
+
+| What you're working on | Where to start | How to check it |
+| --- | --- | --- |
+| A confusing sentence or broken link | `website/src/content/docs/` or the relevant README | Preview the page and follow the corrected steps |
+| A CLI option or startup message | `src/arvadio/cli.py` and `terminal.py` | `python -m pytest tests/test_cli.py` |
+| Chat history or an existing SQLite database | `store.py` and `migration.py` in `src/arvadio/` | `python -m pytest tests/test_sqlite_import.py` |
+| Streaming or cancellation | `src/arvadio/engine.py` and `server.py` | `python -m pytest tests/test_engine.py tests/test_recovery.py` |
+| A chat interaction | `web/src/main.tsx` and `web/src/api.ts` | [Browser check](#chat-interface) |
+| An integration example | `examples/` and its guide | `python -m pytest tests/test_guides.py` |
+
+For a small correction, open a PR directly. For a new public option, storage change or protocol change, [start a discussion in an issue](https://github.com/arvadio/arvadio/issues/new/choose) with a short example of the API you wish you could call. See [architecture](ARCHITECTURE.md) for the path from a browser request to a Python workflow. Report sensitive problems [privately](SECURITY.md).
+
+## Get a working copy
+
+[Fork Arvadio](https://github.com/arvadio/arvadio/fork), then replace `YOUR-USERNAME` with your GitHub username. Run the commands below from the repository root.
 
 ```bash
-uv venv
-uv pip install -e '.[dev]' playwright
-npm ci --prefix web
-npm run build --prefix web
-uv run --no-sync pytest
-uv run --no-sync ruff check src tests examples scripts
-uv run --no-sync arvadio run examples/minimal.py --port 3011 --no-browser
+git clone https://github.com/YOUR-USERNAME/arvadio.git
+cd arvadio
+git switch -c fix/chat-history
 ```
 
-Run `uv run --no-sync python scripts/browser_smoke.py` from a second terminal with Chromium on PATH. Commit the rebuilt `src/arvadio/static` directory with frontend changes. The smoke test exercises reconnection, text attachments, thread switching, cancellation and mobile layouts.
+Choose a branch name that describes your change. For a typo in Markdown, you can also edit the file directly on your fork. Skip any setup below that your change doesn't need.
+
+## Python library
+
+Use Python 3.11–3.14. An editable install loads your changes from `src/`. The compiled chat client is checked in, so you can run the Python tests without installing Node.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
+```
+
+In PowerShell, replace the activation line with `.venv\Scripts\Activate.ps1`. Alternatively, use `uv venv` and `uv pip install -e ".[dev]"`, then activate the environment as above.
+
+Start with a focused test from the table. For a bug fix, add a test that fails before the fix, then rerun it. Before submitting Python changes, run
+
+```bash
+python -m pytest
+ruff check src tests examples scripts
+```
+
+To try the library with a deterministic reply, run `arvadio run examples/minimal.py --no-share` and send `hello`. Expect `Turn 1 · You said hello`. If your edits seem to have no effect, run `python -c "import arvadio; print(arvadio.__file__)"`. The path should point inside this checkout.
 
 ## Documentation
 
+Use Node 24 for the Starlight site. Edit a file under `website/src/content/docs/` and open the address printed by the development server.
+
 ```bash
 npm ci --prefix website
-npm run build --prefix website
+npm run dev --prefix website
 ```
 
-Build for the organization root at https://arvadio.github.io/. Publish only website/dist to the arvadio/arvadio.github.io repository using scripts/publish_docs.sh. The script keeps the source repository separate.
+Stop the server with Ctrl+C. Build the site and check its links, sitemap and text exports with Python 3.11 or later.
 
-## Publish to PyPI
+```bash
+npm run build --prefix website
+python scripts/check_site.py
+```
 
-### Test a release
+For a runnable guide, give the reader an input and the exact result to look for. Follow [the quickstart source](website/src/content/docs/quickstart.md) for fenced blocks titled `main.py` and `app.py`. With the Python environment active, run `python -m pytest tests/test_guides.py -k quickstart`, substituting your page name. The test executes the example in a temporary directory. If you change the downloadable examples, run `python scripts/package_example.py` and include the updated archives. Leave `website/dist/` out of the PR.
 
-Open [Publish to PyPI](https://github.com/arvadio/arvadio/actions/workflows/publish.yml), choose **Run workflow**, select **main** and enter the version in `pyproject.toml` without a leading v. Leave **Upload to the real PyPI** unchecked. This works before PyPI is configured.
+## Chat interface
 
-The workflow builds the web client and both Python distributions, installs the wheel, verifies its version and bundled assets, and runs the tests. Download **distributions** from the run summary. The publish job should say **Skipped**.
+Complete the Python setup first. Use Node 24 and run these commands in the same activated environment.
 
-### One-time setup
+```bash
+npm ci --prefix web
+npm run build --prefix web
+python -m pip install playwright
+python -m playwright install chromium
+arvadio run examples/minimal.py --port 3011 --no-browser --no-share
+```
 
-1. In [GitHub Environments](https://github.com/arvadio/arvadio/settings/environments), create or select `pypi`. Restrict deployments to `main`. Consider a required reviewer if your plan supports it.
-2. For a first release, open [PyPI Publishing](https://pypi.org/manage/account/publishing/) and add a pending GitHub publisher. For an existing project, open its **Publishing** settings instead.
+In another terminal, activate the same environment and run `python scripts/browser_smoke.py`. The script opens Chromium, reloads a streaming conversation, attaches a text file, switches chats and stops a reply. Stop the server with Ctrl+C.
 
-| PyPI field | Value |
-| --- | --- |
-| PyPI project name | `arvadio` |
-| Owner | `arvadio` |
-| Repository name | `arvadio` |
-| Workflow name | `publish.yml` |
-| Environment name | `pypi` |
+Edit `web/src/`, rebuild and restart the server before retesting. Include the rebuilt `src/arvadio/static/` files with your source changes. For a visible change, add before and after screenshots with sample data.
 
-GitHub uses OpenID Connect for this workflow. No PyPI API token or repository secret is needed. A pending publisher does not reserve a project name.
+## Open a pull request
 
-### Publish a version
+1. Review `git status` and `git diff`. Stage only the relevant files. Leave out local databases, credentials, chat logs and virtual environments.
+2. Sign off each commit with `git commit -s -m "Describe the change"`. This certifies the [Developer Certificate of Origin](https://developercertificate.org/). Sign only work you have the right to contribute under [Apache-2.0](LICENSE). Review generated code and third-party material yourself.
+3. Run `git push -u origin HEAD`. Open a PR from your branch to `arvadio/arvadio:main`. Explain what a user could reproduce before and after, list the checks you ran and mention anything you couldn't test.
+4. Push review fixes to the same branch. For changes affecting stored data, describe how existing chats survive the upgrade and what happens on rollback.
 
-Set matching versions in `pyproject.toml` and `src/arvadio/__init__.py`, update the changelog and merge into main. Run **Publish to PyPI** on main with the exact new version and check **Upload to the real PyPI**. Approve the deployment if prompted. This rebuilds and tests the selected revision before uploading. Ordinary pushes and tags never publish.
-
-Verify the files on [PyPI](https://pypi.org/project/arvadio/) and install the exact release in a fresh environment, for example `python -m pip install arvadio==0.8.0`. PyPI does not allow reusing uploaded filenames. Increment the version for any replacement release.
-
-## Google Search Console and AI documentation
-
-Add the URL-prefix property `https://arvadio.github.io/` in [Google Search Console](https://search.google.com/search-console/). Choose HTML file verification. Save Google's exact verification file under `website/public/` in this repository, commit and publish the site. Confirm the file opens at the root URL, then click **Verify**. Keep it in the source tree because each deploy replaces generated files. Alternatively set `GOOGLE_SITE_VERIFICATION` to the HTML tag's content value on every documentation build.
-
-In **Sitemaps**, submit `sitemap-index.xml`. In **URL inspection**, test the live homepage and request indexing. Monitor the Pages and Performance reports for indexing errors and searches for Arvadio.
-
-The website build creates `llms.txt`, `llms-full.txt` and per-page Markdown from published guides. Run `python scripts/check_site.py` after building to check the sitemap, structured data and AI exports. These files help readers and retrieval tools access current examples. Crawling, indexing and model training depend on each provider.
-
-## Review and sign-off
-
-Use a focused topic branch. Include runnable tests, documentation, compatibility, data-handling and rollback notes. Review generated changes manually and verify third-party provenance. Sign each contribution with `git commit -s` to certify the [Developer Certificate of Origin 1.1](https://developercertificate.org/) under Apache-2.0. Only sign work you have authority to contribute. Maintainers triage by impact and reproducibility, request human review and follow [governance](GOVERNANCE.md) and the [release checklist](RELEASING.md).
+Please follow the [code of conduct](CODE_OF_CONDUCT.md). If you're stuck, include a small example in the issue so another contributor can reproduce it.

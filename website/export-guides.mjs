@@ -36,7 +36,7 @@ for (const file of readdirSync(docs, { recursive: true }).sort()) {
   if (!existsSync('dist/' + route + 'index.html')) continue
   const source = readFileSync(docs + '/' + file, 'utf8').replaceAll('\r\n', '\n')
   const [, header, content] = source.match(/^---\n([\s\S]+?)\n---\n([\s\S]*)$/)
-  for (const [,name,body] of content.matchAll(/^```(?:python|text) title="(app.py|main.py|policies.txt|server.py)"\n([\s\S]*?)\n```/gm)) {
+  for (const [,name,body] of content.matchAll(/^```(?:python|text) title="(app.py|main.py|policies.txt|server.py|test_app.py)"\n([\s\S]*?)\n```/gm)) {
     mkdirSync('dist/samples/'+slug, {recursive:true})
     writeFileSync('dist/samples/'+slug+'/'+name,body+'\n')
   }

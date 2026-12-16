@@ -8,7 +8,7 @@ This example runs locally without a model account.
 
 ## 1. Build with LangGraph
 
-Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+Save this as `main.py`.
 
 ```python title="main.py"
 from langgraph.graph import START, MessagesState, StateGraph
@@ -36,9 +36,9 @@ result = app.invoke(
 print(result["messages"][-1].text)
 ```
 
-## 2. Connect Arvadio
+## 2. Keep notes in the same chat
 
-Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
+The compiled graph already has a checkpointer. Reuse it across messages so the second note can appear alongside the first. Save `app.py` beside `main.py`.
 
 ```python title="app.py"
 import arvadio

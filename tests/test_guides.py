@@ -91,6 +91,7 @@ def test_guide(file, tmp_path, monkeypatch):
             return manager.view("test", tid)
 
         prompts = {
+            "quickstart": "  a104  ",
             "context": "31",
             "agents": "Where is order A104?",
             "send": "A10, B20",
@@ -115,6 +116,7 @@ def test_guide(file, tmp_path, monkeypatch):
         expected = {
             "retrieval": "**Shipping** · Shipping takes two days.",
             "structured-output": "**Billing** · P2\n\nDuplicate charge",
+            "quickstart": "Packed",
             "context": "Review required.",
             "agents": "Packed, awaiting pickup",
             "graphs": "## Shift handover\n\n- shipping",
@@ -147,3 +149,12 @@ def test_guide(file, tmp_path, monkeypatch):
     finally:
         sys.modules.pop("main", None)
     assert len(calls) == 1
+
+
+def test_readme_starter_matches_runnable_guide():
+    readme = (ROOT.parents[3] / "README.md").read_text()
+    starter = re.search(r"```python\n(.*?)\n```", readme, re.DOTALL)
+    assert starter is not None
+    assert f'```python title="app.py"\n{starter[1]}\n```' in (
+        ROOT / "quickstart.md"
+    ).read_text()

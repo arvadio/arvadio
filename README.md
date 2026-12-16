@@ -1,139 +1,100 @@
 ![Arvadio — Build beyond the prototype.](https://raw.githubusercontent.com/arvadio/arvadio/main/website/public/arvadio-banner.png)
 
-# Arvadio — Build beyond the prototype.
+# Arvadio
 
-**0.9.0 · Single-host deployments** · APIs and operational behavior may change. Review access controls, persistence and execution limits before sharing.
+Turn a Python function, LangChain runnable or LangGraph workflow into a chat app. Arvadio serves a React interface from FastAPI, streams replies, and lets people return to conversations or respond to a paused workflow. Your Python code decides what the assistant can do.
 
-[![Tests](https://github.com/arvadio/arvadio/actions/workflows/check.yml/badge.svg)](https://github.com/arvadio/arvadio/actions/workflows/check.yml)
-![Python 3.11–3.14](https://img.shields.io/badge/python-3.11%E2%80%933.14-7854e8)
+[![PyPI](https://img.shields.io/pypi/v/arvadio)](https://pypi.org/project/arvadio/)
+[![Tests](https://github.com/arvadio/arvadio/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/arvadio/arvadio/actions/workflows/check.yml)
+[Documentation](https://arvadio.github.io/) · [Live example](https://arvadio.github.io/examples/) · [API reference](https://arvadio.github.io/reference/) · [Contribute](https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md)
 
-Arvadio turns a LangChain runnable or LangGraph workflow into a streaming chat application. Keep your model, tools and checkpointer in Python. Add a separate entry file for the interface. The Python package ships with the compiled React client.
+## Run your first chat
 
-[Documentation](https://arvadio.github.io/) · [Installation](https://arvadio.github.io/installation/) · [Try an example](https://arvadio.github.io/examples/) · [API](https://arvadio.github.io/reference/) · [Error codes](https://arvadio.github.io/errors/) · [AI documentation index](https://arvadio.github.io/llms.txt)
+Use Python 3.11–3.14. The package includes the browser client. This example runs locally without a model, API key or Node.js.
 
-## Evaluate the framework
-
-[Apache-2.0 from this development line](LICENSE) · [Notices](THIRD_PARTY_NOTICES.md) · [Brand use](TRADEMARKS.md) · [Security](SECURITY.md) · [Support](SUPPORT.md)
-
-| Need | 0.9.0 scope |
-| --- | --- |
-| Run a private chat | Python workflow, bundled React client, FastAPI, streams and saved checkpoints |
-| Integrate a product | [Mounted support service](examples/company/README.md), [identity and deployment](https://arvadio.github.io/production/), [HTTP contract](https://arvadio.github.io/protocol/) |
-| Deliver to a client | [Handover guide](https://arvadio.github.io/clients/), [privacy](PRIVACY.md), [compatibility](COMPATIBILITY.md) |
-| Plan capacity | [Architecture](ARCHITECTURE.md), [runbooks](https://arvadio.github.io/operations/), [roadmap](ROADMAP.md) |
-
-Browser → HTTPS gateway → FastAPI → Arvadio → your workflow → your authorized tools and databases. Arvadio manages conversation metadata and delivery. The application supplies identity, permissions, graph state, provider credentials, billing, retention and recovery procedures. Multi-host orchestration remains experimental design work.
-
-## Connect an existing project
-
-If `main.py` already exports a compiled graph or chain called `app`, save this as `app.py` next to it.
-
-```python
-import arvadio
-from main import app
-
-arvadio.serve(
-    app,
-    share=False,
-    title="Support desk",
-    description="Check a shipment or review a customer request.",
-    suggestions=["Track A104", "Check a return"],
-)
-```
-
-## Install and run
-
-Use Python 3.11–3.14. Version 0.9.0 makes sharing opt-in. On 0.8.0 use `--no-share` to prevent automatic sharing.
+In an activated Python environment, run
 
 ```bash
-python -m pip install arvadio
-arvadio run app.py --no-share
+pip install arvadio
 ```
+
+Or, in a uv project, run
 
 ```bash
 uv add arvadio
-uv run arvadio run app.py --no-share
 ```
 
-For an unpinned environment use `pip install arvadio` or `uv add arvadio`. Add the `agents` extra for LangChain agents, `sqlite` for SQLite checkpoints or both with `arvadio[agents,sqlite]`. Your model provider package is installed separately.
-
-**0.9.0** · Start privately with `arvadio run app.py --no-share`. Use `--share` only for a temporary demo with trusted recipients. [Sharing and privacy](https://arvadio.github.io/cli/).
-
-New to Python AI apps? Start with [a LangChain translator](https://arvadio.github.io/first-chain/) or [a one-node LangGraph](https://arvadio.github.io/first-graph/). To handle PDFs in `main.py` without paths, see [file uploads and retrieval](https://arvadio.github.io/langchain/uploads/).
-
-The default server opens [127.0.0.1:8501](http://127.0.0.1:8501). Use `--no-browser` on a remote host and Ctrl+C to stop. Node.js is only needed to work on frontend source.
-
-## Start with a working example
-
-[Download Dispatch](https://arvadio.github.io/dispatch.zip) or [try the interactive preview](https://arvadio.github.io/examples/). Dispatch looks up sample shipment records without calling a model API.
-
-![Dispatch displaying two order lookups in one conversation](https://raw.githubusercontent.com/arvadio/arvadio/main/website/src/assets/dispatch.png)
-
-### 1. Build a LangGraph workflow
-
-Save this simplified version in `main.py`. It takes an order ID, looks up its status and returns an assistant message.
+Save this as `app.py`.
 
 ```python
-from langgraph.graph import START, MessagesState, StateGraph
+import arvadio
 
 orders = {"A104": "Packed", "B225": "In transit"}
 
-def lookup(state: MessagesState):
-    order_id = state["messages"][-1].text.strip().upper()
-    status = orders.get(order_id, "No shipment found")
-    return {"messages": [("assistant", status)]}
+def track(message: str) -> str:
+    order_id = message.strip().upper()
+    return orders.get(order_id, "Check the order ID on your receipt.")
 
-builder = StateGraph(MessagesState)
-builder.add_node("lookup", lookup)
-builder.add_edge(START, "lookup")
-app = builder.compile()
+arvadio.serve(track, title="Dispatch", suggestions=["A104", "B225"])
 ```
 
-### 2. Connect Arvadio
+```bash
+arvadio run app.py --no-share
+```
 
-Save this in `app.py`, start the server, then try both IDs.
+Using uv? Run `uv run arvadio run app.py --no-share`. Open [localhost](http://127.0.0.1:8501/) if your browser doesn't open automatically. Select **A104** to see **Packed**, then try an unknown ID. Press Ctrl+C in the terminal to stop.
+
+The function receives the latest message. For questions like “When will **that order** arrive?”, use a graph with a checkpointer to preserve context between turns.
+
+[Download the LangGraph version](https://arvadio.github.io/dispatch.zip) · [Follow the walkthrough](https://arvadio.github.io/examples/)
+
+![Dispatch answering two shipment questions in the same conversation](https://raw.githubusercontent.com/arvadio/arvadio/main/website/src/assets/dispatch.png)
+
+## Bring an existing workflow
+
+If `main.py` exports your compiled LangGraph app as `app`, add `ui.py` alongside it. Keep the graph, model configuration, tools and database connection in `main.py`. Put any terminal input loop behind `if __name__ == "__main__":` so importing the graph doesn't start it.
 
 ```python
 import arvadio
 from main import app
 
-arvadio.serve(app, title="Dispatch", suggestions=["A104", "B225"])
+arvadio.serve(app, title="Support desk", description="How can we help?")
 ```
 
-To handle real shipments, replace the sample dictionary with a customer-authorized lookup. Keep database credentials and access checks in your backend.
+Run `arvadio run ui.py --no-share` or `uv run arvadio run ui.py --no-share`. For a LangChain runnable that takes text, pass the runnable directly. If your workflow expects custom fields, see [mapping inputs and outputs](https://arvadio.github.io/langgraph/state/).
 
-## Choose an integration
+### Where are my earlier chats?
 
-| Your application | Start here |
-| --- | --- |
-| Existing model or custom endpoint | [Provider configuration](https://arvadio.github.io/providers/) |
-| Agent with tools | [Order support](https://arvadio.github.io/langchain/agents/) |
-| Document search and retrieval | [Policy assistant](https://arvadio.github.io/langchain/rag/) |
-| JSON or Pydantic response | [Ticket triage](https://arvadio.github.io/langchain/structured-output/) |
-| Custom graph state | [Input and history mappers](https://arvadio.github.io/langgraph/state/) |
-| Multi-step approvals | [Interrupt and resume](https://arvadio.github.io/workflows/) |
-| Existing FastAPI infrastructure | [ASGI deployment](https://arvadio.github.io/deployment/) |
-
-## Keep earlier conversations
-
-Your graph's checkpointer supplies model memory. Arvadio stores the sidebar index separately. In-memory state expires on restart. For a dedicated personal database, pass the graph's connection explicitly.
+Your checkpointer saves graph state. Arvadio tracks the conversations shown in the sidebar separately. For a **private, single-user** SQLite project where `main.py` exports the original connection as `conn`, use the following `ui.py`.
 
 ```python
 import arvadio
 from main import app, conn
 
-arvadio.serve(app, db=conn, title="My Chatbot")
+arvadio.serve(app, db=conn, title="My chats")
 ```
 
-Run from the original database directory. Use `history="local"` to discover threads directly from an attached saver. **Every browser reaching a personal history server can read its discoverable threads.** Use personal mode only on a private computer. [Read the database guide](https://arvadio.github.io/chat-history/).
+Start from the directory containing the original database if its path is relative. With other supported savers, see [discover existing threads](https://arvadio.github.io/chat-history/). An in-memory saver loses state when the process exits. Anyone who can reach personal history can read its discoverable conversations. Keep this mode local.
 
-## Operations
+## Choose your next step
 
-FastAPI serves the built client and streams responses over server-sent events. Reloading a tab can reconnect to running work. Cooperative stop, human decisions and checkpoint replay depend on the workflow.
+| I want to… | Guide |
+| --- | --- |
+| Connect a model or use my own endpoint | [Providers](https://arvadio.github.io/providers/) |
+| Call tools and ask for approval | [Support desk with a simulated refund](https://arvadio.github.io/support-desk/) |
+| Pass uploaded PDFs to my retrieval pipeline | [Uploads](https://arvadio.github.io/langchain/uploads/) |
+| Mount chat inside an existing FastAPI app | [ASGI integration](https://arvadio.github.io/deployment/) |
+| Build my own client | [HTTP and streaming protocol](https://arvadio.github.io/protocol/) |
+| Diagnose a stopped response | [Error reference](https://arvadio.github.io/errors/) |
 
-- Use `arvadio run app.py --no-share --debug` on loopback to see file and function locations. Match the short run ID in the UI with the terminal.
-- Check `/health` for liveness and `/ready` for readiness on 0.9. Verify the model and persistence layer separately.
-- For shared deployments, add authentication, authorization, TLS, body limits and access controls. Browser-scoped sidebars do not authenticate users.
-- Use a single worker for in-process jobs and cancellation. Configure durable storage, test restarts and disable proxy buffering for `/api/events`.
+## Before you share an app
 
-See [compatibility and limits](https://arvadio.github.io/compatibility/), [development and releases](CONTRIBUTING.md) and the [changelog](CHANGELOG.md).
+Version 0.9 starts on localhost. On 0.8.0, use `--no-share` to disable automatic sharing. Use sample data for temporary demos. Before connecting real orders, authenticate users and check access to each order in your lookup code.
+
+For a hosted app, start with [one host behind HTTPS](https://arvadio.github.io/production/). Supply your identity provider, authorization rules and persistent storage. Test [recovery](https://arvadio.github.io/operations/) before accepting traffic. The local run coordinator doesn't support independent hosts.
+
+## Help and contributions
+
+[Report a problem](https://github.com/arvadio/arvadio/blob/main/SUPPORT.md) or [send a private security report](https://github.com/arvadio/arvadio/blob/main/SECURITY.md). To improve an example, fix a bug or change the interface, [choose a contributor setup](https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md).
+
+[Changelog](https://github.com/arvadio/arvadio/blob/main/CHANGELOG.md) · [Apache-2.0](https://github.com/arvadio/arvadio/blob/main/LICENSE) · [Third-party notices](https://github.com/arvadio/arvadio/blob/main/THIRD_PARTY_NOTICES.md) · [Brand use](https://github.com/arvadio/arvadio/blob/main/TRADEMARKS.md)

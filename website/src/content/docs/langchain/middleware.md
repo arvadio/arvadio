@@ -8,7 +8,7 @@ Keep a customer reference out of a draft sent to an external model. A before-mod
 
 ## 1. Build with LangChain
 
-Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+Save this as `main.py`.
 
 ```python title="main.py"
 from os import environ
@@ -39,9 +39,9 @@ agent = create_agent(
 
 
 
-## 2. Connect Arvadio
+## 2. Present the finished summary
 
-Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
+Pass the agent with its middleware attached. With `stream=False` the browser waits for the completed response. Check the text sent to the model independently of the displayed answer. Save `app.py` beside `main.py`.
 
 ```python title="app.py"
 import arvadio

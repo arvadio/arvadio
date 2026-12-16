@@ -8,7 +8,7 @@ A support operator needs a second draft of an email. The model receives the oper
 
 ## 1. Build with LangChain
 
-Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+Save this as `main.py`.
 
 ```python title="main.py"
 from os import environ
@@ -32,9 +32,9 @@ from main import model, draft
 print(model.invoke(draft("Replacement approved. Shipment date unknown.")).text)
 ```
 
-## 2. Connect Arvadio
+## 2. Turn a case into a prompt
 
-Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
+Use `input_mapper=draft` so the person answering a case only has to paste the details. The mapper adds your drafting instructions. Save `app.py` beside `main.py`.
 
 ```python title="app.py"
 import arvadio

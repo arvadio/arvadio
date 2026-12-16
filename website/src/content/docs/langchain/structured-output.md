@@ -8,7 +8,7 @@ Convert a free-form help request into a triage card. A Pydantic schema constrain
 
 ## 1. Build with LangChain
 
-Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+Save this as `main.py`.
 
 ```python title="main.py"
 from os import environ
@@ -32,9 +32,9 @@ def present(ticket: Ticket) -> str:
 
 
 
-## 2. Connect Arvadio
+## 2. Format a ticket for the support queue
 
-Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
+Pass the validated result to `present`. To change the layout without changing the classification schema, edit that function. Save `app.py` beside `main.py`.
 
 ```python title="app.py"
 import arvadio

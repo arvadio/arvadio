@@ -1,8 +1,11 @@
-## Change and linked issue
+## What changes for someone using Arvadio?
+<!-- Give a before-and-after example. Link an issue with “Fixes #…” if applicable. -->
 
-## Verification and expected results
+## How can a reviewer try it?
+<!-- List commands, sample input, expected results and checks you couldn't run. Include screenshots for UI changes. -->
 
-- [ ] Human review, provenance and DCO sign-off
-- [ ] Tests and documentation
-- [ ] Security, privacy and tenancy impact
-- [ ] Compatibility, migrations and rollback
+## Compatibility and data handling
+<!-- For changes to storage, sharing, identity or the public API, describe migration and rollback. Omit this section if unrelated. -->
+
+- [ ] I reviewed the changes, including any generated files, and signed off my commits with `git commit -s`.
+- [ ] I included relevant tests or explained how I verified a documentation-only change.

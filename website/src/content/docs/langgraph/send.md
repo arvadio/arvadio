@@ -8,7 +8,7 @@ This example runs locally without a model account.
 
 ## 1. Build with LangGraph
 
-Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+Save this as `main.py`.
 
 ```python title="main.py"
 import operator
@@ -41,9 +41,9 @@ app = graph.compile()
 
 
 
-## 2. Connect Arvadio
+## 2. Submit several SKUs at once
 
-Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
+The suggestion sends a single comma-separated message. Your graph splits the IDs and gathers the results into one answer. Save `app.py` beside `main.py`.
 
 ```python title="app.py"
 import arvadio

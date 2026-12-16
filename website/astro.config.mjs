@@ -20,6 +20,7 @@ export default defineConfig({
       {label:'Memory and streaming',items:['chat-history','memory/savers','memory/async','streaming']},
       {label:'Production and operations',collapsed:true,items:['deployment','production','distributed','operations','clients','testing','errors','troubleshooting']},
       {label:'Reference',items:['reference','protocol','cli','compatibility']},
+      {label:'Community',items:[{label:'Contribute to Arvadio',link:'https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md'},{label:'Get help',link:'https://github.com/arvadio/arvadio/blob/main/SUPPORT.md'},{label:'Report a problem',link:'https://github.com/arvadio/arvadio/issues/new/choose'}]},
     ]
   })]
 })

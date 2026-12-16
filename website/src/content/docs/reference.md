@@ -2,11 +2,11 @@
 title: Python API
 description: Explore arvadio.serve, arvadio.create_app and UploadedFile with Python examples for chat, storage, callbacks and uploads.
 ---
-[Generated 0.9 signatures and defaults](/signatures.md) · [OpenAPI](/openapi.json) · [HTTP and SSE](/protocol/) · [0.8 release notes](/versions/)
+[Generated 0.9 signatures and defaults](/signatures.md) · [OpenAPI](/openapi.json) · [HTTP and SSE](/protocol/) · [Version changes](/versions/)
 
 ## Minimal call
 
-Save the example as app.py. Send a sentence and confirm that the response shows its length.
+Save this as `app.py` and run `arvadio run app.py --no-share` or `uv run arvadio run app.py --no-share`. Send `hello` and expect **5 characters**.
 
 ```python title="app.py"
 import arvadio

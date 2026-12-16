@@ -8,7 +8,7 @@ Turn a technical incident timeline into a customer update. Show only tokens from
 
 ## 1. Build with LangGraph
 
-Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+Save this as `main.py`.
 
 ```python title="main.py"
 from os import environ
@@ -32,9 +32,9 @@ app = builder.compile(checkpointer=InMemorySaver())
 
 
 
-## 2. Connect Arvadio
+## 2. Stream the customer update
 
-Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
+Set `stream_nodes` to the name of the node that writes the public reply. If your graph calls it `compose`, replace `write` below. Save `app.py` beside `main.py`.
 
 ```python title="app.py"
 import arvadio

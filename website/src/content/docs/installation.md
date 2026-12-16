@@ -35,6 +35,7 @@ Skip `uv init` in an existing project. The unpinned commands `pip install arvadi
 | --- | --- |
 | `agents` | LangChain create_agent, middleware and init_chat_model |
 | `sqlite` | LangGraph SQLite and async SQLite savers |
+| `oidc` | Verify bearer tokens in a mounted FastAPI service |
 | `telemetry` | OpenTelemetry metrics and traces with your application’s SDK |
 | `agents,sqlite` | Agents with durable personal history |
 
@@ -42,7 +43,7 @@ Skip `uv init` in an existing project. The unpinned commands `pip install arvadi
 uv add "arvadio[agents,sqlite]"
 ```
 
-With pip use `python -m pip install 'arvadio[agents,sqlite]'`. Install your [model provider](/providers/) separately. For deployment, pin a reviewed Git commit instead of main and check in your lockfile.
+With pip use `python -m pip install 'arvadio[agents,sqlite]'`. Install your [model provider](/providers/) separately. For deployment, pin the release you tested and check in your lockfile.
 
 ## Verify your environment
 

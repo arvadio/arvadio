@@ -6,7 +6,7 @@ Run the same compiled graph in your test suite and browser with deterministic an
 
 ## Run the example
 
-Run the app. Any question should produce **Ready.**
+Save both files in one folder. Run `arvadio run app.py --no-share` or `uv run arvadio run app.py --no-share`. Any question should produce **Ready.**
 
 ```python title="main.py"
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
@@ -34,7 +34,7 @@ arvadio.serve(build())
 
 ## Check the graph and the HTTP app
 
-Save this file next to app.py, then run `uv run --with pytest --with httpx pytest -q`.
+Save this file next to `app.py`. In a pip environment run `python -m pip install pytest httpx` and `python -m pytest -q`. With uv, run `uv run --with pytest --with httpx pytest -q`.
 
 ```python title="test_app.py"
 from fastapi.testclient import TestClient

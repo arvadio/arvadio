@@ -1,13 +1,14 @@
 ---
-name: Feature
-about: Report a public Feature request
+name: Feature request
+about: Describe a workflow you want to build and where the current API falls short.
 ---
-Remove private data. Use SECURITY.md for confidential reports.
+## What should someone using your app be able to do?
 
-## Version, platform and page URL
+## How do you handle this today?
+<!-- Describe the current workaround and its limitations. -->
 
-## Goal and expected behavior
+## Example of the proposed behavior
+<!-- A short Python call, interaction or sketch is enough. Use sample data. -->
 
-## Reproduction, current behavior and impact
-
-## Proposed change and acceptance test
+## How would you know it works?
+<!-- Mention any existing behavior you need to preserve. -->

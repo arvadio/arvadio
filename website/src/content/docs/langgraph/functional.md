@@ -8,7 +8,7 @@ This example runs locally without a model account.
 
 ## 1. Build with LangGraph
 
-Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+Save this as `main.py`.
 
 ```python title="main.py"
 import re
@@ -31,9 +31,9 @@ def history(state):
 
 
 
-## 2. Connect Arvadio
+## 2. Display the inventory result
 
-Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
+The entrypoint accepts a SKU string. Use `history_mapper` to present the saved result as a conversation. Save `app.py` beside `main.py`.
 
 ```python title="app.py"
 import arvadio

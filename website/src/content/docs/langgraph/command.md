@@ -8,7 +8,7 @@ This example runs locally without a model account.
 
 ## 1. Build with LangGraph
 
-Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+Save this as `main.py`.
 
 ```python title="main.py"
 from typing import Literal
@@ -37,9 +37,9 @@ app = graph.compile()
 
 
 
-## 2. Connect Arvadio
+## 2. Name each destination
 
-Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
+Use graph node IDs as the keys in `agent_names`. Give the billing and delivery branches labels a support agent would recognize. Save `app.py` beside `main.py`.
 
 ```python title="app.py"
 import arvadio

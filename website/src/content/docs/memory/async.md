@@ -8,7 +8,7 @@ This example runs locally without a model account. Install the [SQLite extra](/i
 
 ## 1. Build with LangGraph
 
-Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+Save this as `main.py`.
 
 ```python title="main.py"
 """Durable async graph with a dedicated resource loop."""
@@ -69,9 +69,9 @@ def build():
 
 
 
-## 2. Connect Arvadio
+## 2. Keep the database loop alive
 
-Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
+Create the service once, pass its loop with `async_loop` and close it in `finally` so shutdown releases the database connection. Save `app.py` beside `main.py`.
 
 ```python title="app.py"
 import arvadio

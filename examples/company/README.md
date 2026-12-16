@@ -1,18 +1,31 @@
-# Customer support reference · Arvadio 0.9.0
+# Harbor · Review a refund request
 
-A FastAPI product owns a mounted LangGraph assistant, a customer-scoped SQLite lookup, a simulated refund ledger and a human review interrupt. The ledger has a unique key per tenant, customer and order. No provider receives money. Use a transactional outbox and reconcile the provider record before retrying a real payment.
+Ask about order **A104**, restart the service while it waits for approval, then approve the same request twice. The first approval records a simulated refund of $12. The second returns “Already recorded.” No payment service is contacted.
 
-## Reproduce offline
+## Run the example tests
 
-Use the complete Arvadio checkout with Python 3.12. From its root run:
+Extract [support-desk.zip](https://arvadio.github.io/support-desk.zip) into an empty directory. Work from the folder containing `compose.yaml`. Use Python 3.12. The tests inject a test identity, so you can try this before setting up a login provider.
+
+With uv, run
 
 ```bash
 uv venv
-uv pip install -e '.[dev,oidc]'
+uv pip install "arvadio[sqlite,oidc]==0.9.0" pytest httpx
 uv run --no-sync python -m pytest tests/test_company.py tests/test_operations.py
 ```
 
-The test creates a temporary customer, signs in through an injected test identity, asks about A104, restarts the service, approves the 1200-cent action and repeats the request. Expect one ledger insertion. Removing the test directory removes the sample records. Never use the test identity in a deployment.
+With pip, activate your virtual environment, then run
+
+```bash
+python -m pip install "arvadio[sqlite,oidc]==0.9.0" pytest httpx
+python -m pytest tests/test_company.py tests/test_operations.py
+```
+
+If you are contributing from the full repository, use the [editable developer installation](https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md) and run just the pytest command from the repository root. The repository Dockerfile builds your checkout. The standalone ZIP uses the published package.
+
+## Follow the request
+
+Read `tests/test_company.py` beside `examples/company/service.py`. The test starts an HTTPS test client with a sample identity, submits an order and recreates the service using the same temporary database directory. The ledger enforces a unique entry for each tenant, customer and order. Never reuse the test identity for live traffic. A real payment integration also needs provider idempotency keys and reconciliation.
 
 ## Stage with your identity provider
 

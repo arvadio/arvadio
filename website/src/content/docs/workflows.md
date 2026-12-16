@@ -8,7 +8,7 @@ This example runs locally without a model account.
 
 ## 1. Build with LangGraph
 
-Save the workflow in `main.py`. If your project already exposes an equivalent component, keep your implementation and skip to the connection step.
+Save this as `main.py`.
 
 ```python title="main.py"
 from langgraph.checkpoint.memory import InMemorySaver
@@ -47,9 +47,9 @@ def build():
 
 
 
-## 2. Connect Arvadio
+## 2. Resume a draft review
 
-Create `app.py` in the same directory. This file owns the browser interface and imports the workflow.
+Build the graph once at startup. The browser can then submit a decision against the same saved thread that paused for review. Save `app.py` beside `main.py`.
 
 ```python title="app.py"
 import arvadio

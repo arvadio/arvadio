@@ -2,7 +2,7 @@
 title: Build a support desk with approvals
 description: Follow a test refund through LangGraph state, checkpoint recovery, role checks and an idempotent ledger.
 ---
-**20 minutes · source checkout · Python 3.12 · no paid API**. First learn the interrupt locally. Then use the mounted reference to test login, reboot and repeated decisions.
+**20 minutes · Python 3.12 · no paid API**. First learn the interrupt locally. Then use the mounted reference to test login, reboot and repeated decisions.
 
 ## Save a decision across restarts
 
@@ -44,15 +44,15 @@ LangGraph re-enters the node when you resume. Put irreversible operations after 
 
 ## Exercise the mounted project
 
-[Download the 0.9 reference files](/support-desk.zip) or use [the complete repository](https://github.com/arvadio/arvadio/tree/main/examples/company). The archive contains the service, tests, dependency list, environment template and deployment recipe. Overlay it on the matching source checkout.
+[Download the standalone support desk](/support-desk.zip) and extract it into an empty directory. Open the folder containing `compose.yaml`. These tests run against the installed package with a simulated identity. You can skip Docker and the login provider for this step.
 
 ```bash
 uv venv
-uv pip install -e '.[dev,oidc]'
+uv pip install "arvadio[sqlite,oidc]==0.9.0" pytest httpx
 uv run --no-sync python -m pytest tests/test_company.py tests/test_operations.py
 ```
 
-With pip, activate a virtual environment, run `python -m pip install -e '.[dev,oidc]'` then `python -m pytest tests/test_company.py tests/test_operations.py`.
+With pip, activate a virtual environment, run `python -m pip install "arvadio[sqlite,oidc]==0.9.0" pytest httpx` then `python -m pytest tests/test_company.py tests/test_operations.py`. See the included README for the Docker setup and gateway configuration.
 
 The test identity owns A104. The workflow reads only that tenant and customer, pauses for a manager, then writes a simulated refund once. The same owner needs both roles. Independent supervisor delegation requires a separate domain approval service. No payment API is called. The database record is the source of truth for this demonstration. Real payments require provider idempotency keys, an outbox and reconciliation.
 

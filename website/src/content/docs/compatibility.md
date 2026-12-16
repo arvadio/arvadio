@@ -6,7 +6,7 @@ Choose the adapter that matches the input and output of your component.
 
 ## Run the example
 
-Send `red blue`. The two branches return one formatted answer, **2 words · 8 characters**.
+Save both files in the same folder. Run `arvadio run app.py --no-share` or `uv run arvadio run app.py --no-share`. Send `red blue`. The two branches return one formatted answer, **2 words · 8 characters**.
 
 ```python title="main.py"
 from langchain_core.runnables import RunnableLambda, RunnableParallel
