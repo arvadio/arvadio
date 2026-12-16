@@ -112,9 +112,24 @@ def start(agent, host, port, open_browser, options):
             raise ValueError(
                 "Unable to listen here. Check your server address and port."
             ) from exc
-        server = uvicorn.Server(
+
+        class DevelopmentServer(uvicorn.Server):
+            def handle_exit(self, sig, frame):
+                if not self.should_exit:
+                    print(
+                        "\n   Stopping Arvadio… Closing connections and finishing active work.",
+                        flush=True,
+                    )
+                super().handle_exit(sig, frame)
+
+        server = DevelopmentServer(
             uvicorn.Config(
-                app, host=host, port=port, log_level="warning", proxy_headers=False
+                app,
+                host=host,
+                port=port,
+                log_level="warning",
+                proxy_headers=False,
+                timeout_graceful_shutdown=10,
             )
         )
 
@@ -150,9 +165,15 @@ def start(agent, host, port, open_browser, options):
         threading.Thread(target=ready, daemon=True).start()
         try:
             server.run(sockets=[sock])
+        except KeyboardInterrupt:
+            # Uvicorn replays SIGINT after its shutdown handlers complete.
+            if not server.should_exit:
+                raise
         finally:
             if links:
                 links.close()
+            if server.started and server.should_exit:
+                print("   Arvadio stopped.", flush=True)
 
 
 def settings(path):
@@ -214,10 +235,33 @@ def main():
             "installation",
         ),
     )
+    docs.add_argument(
+        "--export",
+        type=Path,
+        metavar="FILE",
+        help="Save offline Markdown for an AI assistant",
+    )
     args, extra = parser.parse_known_args()
     if extra:
         parser.error("Unknown arguments")
     if args.command == "docs":
+        if args.export:
+            from importlib.resources import files
+
+            guide = (
+                files("arvadio").joinpath("assistant.md").read_text(encoding="utf-8")
+            )
+            try:
+                with args.export.open("x", encoding="utf-8") as out:
+                    out.write(guide)
+            except OSError as exc:
+                parser.error(
+                    f"Could not save {args.export}: {exc.strerror}. Choose a new writable filename."
+                )
+            print(
+                f"Saved {args.export}. Attach this Markdown file to your AI assistant."
+            )
+            return
         print(DOCS)
         print(f"Server flags (--host, --share, --debug)  {DOCS}cli/")
         print(f"Error codes  {DOCS}errors/")

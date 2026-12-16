@@ -59,6 +59,12 @@ share = false
 
 Personal database history and debug mode stay local. In 0.9, invitation links expire after one hour or when the process stops. `--share` explicitly requests both links. `--network` alone retains LAN-only mode for trusted networks with an invitation code in 0.9. Avoid explicit public binds for private apps.
 
+### Cloudflare
+
+On GitHub main, Arvadio waits for Cloudflare to register the tunnel, then checks that its public HTTPS address reaches your running app. It waits up to a minute for DNS and retries setup once with a fresh tunnel. Local and LAN access remain available while it checks. Press Ctrl+C to stop. Wait for “Arvadio stopped.” before restarting on the same port.
+
+If the browser reports `DNS_PROBE_POSSIBLE`, check that the server is still running and copy its latest complete link. A DNS lookup can work on the server and fail on a different network. If your network blocks temporary tunnel domains, use the Network link on a trusted LAN or a hosted HTTPS deployment. Keep the invitation suffix private. Restart to invalidate a link that was accidentally shared.
+
 ### When the tunnel is unavailable
 
 Arvadio looks for `cloudflared` on PATH. On supported Linux, macOS and Windows machines it can download a pinned Cloudflare release on first use, verify its SHA-256 and cache the executable under `~/.arvadio/bin`. If installation fails, [install cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and restart. Check outbound network access and Cloudflare’s Quick Tunnel configuration restrictions. Local chat works even if sharing fails.

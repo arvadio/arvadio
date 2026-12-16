@@ -23,7 +23,9 @@ def cli(*args):
 
 
 def test_commands(tmp_path):
-    assert "Arvadio  v" in cli().stdout and "Build beyond the prototype." in cli().stdout
+    assert (
+        "Arvadio  v" in cli().stdout and "Build beyond the prototype." in cli().stdout
+    )
     assert arvadio.__version__ in cli("--version").stdout
     assert "docs" in cli("--help").stdout
     assert cli("run", "missing.py").returncode == 2
@@ -32,7 +34,8 @@ def test_commands(tmp_path):
     assert cli("run", str(bad)).returncode == 2
 
 
-def test_server():
+@pytest.mark.parametrize("interrupt", [True, False])
+def test_server(interrupt):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
@@ -49,6 +52,9 @@ def test_server():
             str(port),
         ],
         start_new_session=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
     )
     try:
         for _ in range(80):
@@ -62,8 +68,12 @@ def test_server():
         pytest.fail("Server did not start")
     finally:
         if p.poll() is None:
-            os.killpg(p.pid, signal.SIGTERM)
-        p.wait(timeout=5)
+            os.killpg(p.pid, signal.SIGINT if interrupt else signal.SIGTERM)
+        output = p.communicate(timeout=15)[0]
+        if interrupt:
+            assert p.returncode == 0, output
+            assert output.index("Stopping Arvadio") < output.index("Arvadio stopped.")
+            assert "Traceback" not in output
 
 
 def test_docs(monkeypatch):
@@ -189,7 +199,10 @@ def test_tunnel_waits_for_registration(monkeypatch, capsys):
         def terminate(self):
             pass
 
-        def wait(self):
+        def poll(self):
+            return None
+
+        def wait(self, timeout=None):
             pass
 
         @property
@@ -202,6 +215,59 @@ def test_tunnel_waits_for_registration(monkeypatch, capsys):
 
     monkeypatch.setattr(sharing, "client_binary", lambda: "cloudflared")
     monkeypatch.setattr(sharing.subprocess, "Popen", lambda *a, **kw: Child())
+    checks = []
+
+    def check(candidate):
+        assert links.tunnel is None
+        checks.append(candidate)
+        return "DNS pending" if len(checks) == 1 else None
+
+    monkeypatch.setattr(links, "check_public", check)
+    monkeypatch.setattr(links.stopped, "wait", lambda seconds: None)
     links.connect("http://127.0.0.1:8501")
+    assert len(checks) == 2
     assert links.link("https://sample-123.trycloudflare.com") in capsys.readouterr().out
     assert links.tunnel is None
+
+
+def test_public_probe(monkeypatch):
+    from urllib.error import URLError
+
+    from fastapi.testclient import TestClient
+
+    from arvadio import sharing
+
+    links = sharing.Links()
+    candidate = "https://sample-123.trycloudflare.com"
+
+    def dns_failure(address, timeout):
+        assert links.secret not in address
+        raise URLError(socket.gaierror())
+
+    monkeypatch.setattr(sharing.urllib.request, "urlopen", dns_failure)
+    assert "DNS" in links.check_public(candidate)
+
+    with TestClient(sharing.LinkAccess(arvadio.create_app(str), links)) as client:
+
+        def probe(address, timeout):
+            from io import BytesIO
+
+            reply = client.get("/.well-known/arvadio-ready")
+            assert reply.headers["cache-control"] == "no-store"
+            assert links.secret not in reply.text
+            result = BytesIO(reply.content)
+            result.geturl = lambda: address
+            return result
+
+        monkeypatch.setattr(sharing.urllib.request, "urlopen", probe)
+        assert links.check_public(candidate) is None
+        assert sharing.Links().check_public(candidate) is not None
+
+
+def test_export_offline(tmp_path):
+    dest = tmp_path / "Arvadio.md"
+    assert cli("docs", "--export", str(dest)).returncode == 0
+    guide = dest.read_text()
+    assert "arvadio.serve" in guide and "arvadio.invoke_ui" in guide
+    assert cli("docs", "--export", str(dest)).returncode != 0
+    assert dest.read_text() == guide

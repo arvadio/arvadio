@@ -68,6 +68,7 @@ For FastAPI integration, use arvadio.create_app(app). Keep model keys on the ser
 - [Python source](https://github.com/arvadio/arvadio)
 - [All guides in one file](${root}llms-full.txt)
 `
+const assistant = [intro, readFileSync('public/releases/'+version+'/signatures.md', 'utf8')]
 const groups = new Map()
 const full = [intro, readFileSync('public/releases/'+version+'/signatures.md', 'utf8')]
 for (const file of readdirSync(docs, { recursive: true }).sort()) {
@@ -101,8 +102,12 @@ for (const file of readdirSync(docs, { recursive: true }).sort()) {
   mkdirSync(dirname('dist/' + path), {recursive:true})
   writeFileSync('dist/' + path, guide)
   full.push(guide)
+  if (['quickstart','first-graph','chat-history','cli','errors'].includes(slug)) assistant.push(guide)
 }
 const index = [...groups].map(([name, links]) => '## ' + name + '\n\n' + links.join('\n'))
+const offline = assistant.join('\n---\n\n')
+writeFileSync('dist/arvadio-assistant.md', offline)
+writeFileSync('../src/arvadio/assistant.md', offline)
 writeFileSync('dist/llms.txt', [intro, ...index].join('\n\n') + '\n')
 writeFileSync('dist/llms-full.txt', full.join('\n---\n\n'))
 

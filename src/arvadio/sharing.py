@@ -6,12 +6,16 @@ import platform
 import re
 import secrets
 import shutil
+import socket
 import subprocess
 import tarfile
 import tempfile
 import threading
+import time
 import urllib.request
+from http.client import HTTPException
 from pathlib import Path
+from urllib.error import HTTPError, URLError
 
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -68,8 +72,11 @@ def client_binary():
 
 class Links:
     def __init__(self):
+        self.stopped = threading.Event()
+        self.probe = secrets.token_hex(16)
         self.secret = secrets.token_urlsafe(24)
         self.tunnel = None
+        self.published = False
         self.lock = threading.Lock()
         self.process = None
         self.closed = False
@@ -79,7 +86,10 @@ class Links:
 
     def close(self):
         with self.lock:
+            if self.closed:
+                return
             self.closed = True
+            self.stopped.set()
             child = self.process
         if child and child.poll() is None:
             child.terminate()
@@ -89,7 +99,39 @@ class Links:
                 child.kill()
                 child.wait()
 
+    def check_public(self, candidate):
+        # No invitation, cookies or conversation data are sent to the probe.
+        address = candidate + "/.well-known/arvadio-ready"
+        try:
+            with urllib.request.urlopen(address, timeout=4) as response:
+                if (
+                    response.geturl() == address
+                    and response.read(33) == self.probe.encode()
+                ):
+                    return None
+                return "The public address did not reach this Arvadio server."
+        except HTTPError as exc:
+            exc.close()
+            return f"Cloudflare returned HTTP {exc.code}."
+        except URLError as exc:
+            if isinstance(exc.reason, socket.gaierror):
+                return "DNS could not resolve the temporary trycloudflare.com address."
+            return "Could not connect to the public address over HTTPS."
+        except (OSError, HTTPException):
+            return "The public address did not respond."
+
     def connect(self, url):
+        for attempt in range(2):
+            if self.closed:
+                return
+            self._connect(url, retry=attempt == 0)
+            if self.closed or self.published or attempt:
+                return
+            if self.stopped.wait(3):
+                return
+
+    def _connect(self, url, *, retry):
+        reason = "Could not start cloudflared. Check installation and internet access."
         try:
             binary = client_binary()
             with self.lock:
@@ -102,33 +144,78 @@ class Links:
                     text=True,
                     errors="replace",
                 )
-            timer = threading.Timer(45, child.terminate)
+            reason = "Tunnel registration failed. Check outbound connectivity and cloudflared configuration."
+            timer = threading.Timer(110, child.terminate)
             timer.daemon = True
             timer.start()
             candidate = None
+            registered = False
             try:
                 for line in child.stdout:
+                    if not self.published:
+                        message = line.lower()
+                        if "connection refused" in message:
+                            reason = "The network refused the connection to Cloudflare."
+                        elif (
+                            "no such host" in message
+                            or "temporary failure in name resolution" in message
+                        ):
+                            reason = (
+                                "DNS could not resolve Cloudflare's tunnel service."
+                            )
+                        elif "failed to request quick tunnel" in message:
+                            reason = "Cloudflare did not issue a Quick Tunnel. Check internet access and try again later."
+                        elif "timeout" in message:
+                            reason = "The connection to Cloudflare timed out."
                     match = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com\b", line)
                     if match and match[0] != "https://api.trycloudflare.com":
                         candidate = match[0]
-                    if (
-                        "Registered tunnel connection" in line
-                        and candidate
-                        and not self.tunnel
-                    ):
-                        timer.cancel()
-                        self.tunnel = candidate
-                        print("   Cloudflare   " + self.link(candidate), flush=True)
+                    registered |= "Registered tunnel connection" in line
+                    if registered and candidate and not self.tunnel:
+                        print(
+                            "   Cloudflare   Checking DNS and public access…",
+                            flush=True,
+                        )
+                        deadline = time.monotonic() + 60
+                        while not self.stopped.is_set() and child.poll() is None:
+                            failure = self.check_public(candidate)
+                            if not failure:
+                                with self.lock:
+                                    if self.closed or child.poll() is not None:
+                                        return
+                                    timer.cancel()
+                                    self.published = True
+                                    self.tunnel = candidate
+                                    print(
+                                        "   Cloudflare   " + self.link(candidate),
+                                        flush=True,
+                                    )
+                                reason = "The tunnel disconnected. The previous link has expired."
+                                break
+                            reason = failure
+                            if time.monotonic() >= deadline:
+                                child.terminate()
+                                return
+                            self.stopped.wait(2)
             finally:
                 timer.cancel()
-                child.wait()
+                try:
+                    child.wait(timeout=4)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait()
         except (OSError, tarfile.TarError, StopIteration, subprocess.SubprocessError):
             pass
         finally:
             self.tunnel = None
-            if not self.closed:
+            if not self.closed and retry and not self.published:
                 print(
-                    "   Cloudflare   Unavailable. Check connectivity and cloudflared installation. Local chat is still running.",
+                    f"   Cloudflare   {reason} Retrying once in 3 seconds…", flush=True
+                )
+            elif not self.closed:
+                print(
+                    f"   Cloudflare   {reason} Local and LAN access remain available. "
+                    "Restart with --share to retry. https://arvadio.github.io/cli/#cloudflare",
                     flush=True,
                 )
 
@@ -139,6 +226,12 @@ class LinkAccess:
 
     async def __call__(self, scope, receive, send):
         if scope["type"] == "http":
+            if scope["path"] == "/.well-known/arvadio-ready":
+                from starlette.responses import PlainTextResponse
+
+                return await PlainTextResponse(
+                    self.links.probe, headers={"Cache-Control": "no-store"}
+                )(scope, receive, send)
             req = Request(scope)
             tunnel = self.links.tunnel
             if tunnel and req.headers.get("host") == tunnel[8:]:

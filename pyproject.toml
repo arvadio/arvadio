@@ -57,7 +57,7 @@ include-package-data = true
 where = ["src"]
 
 [tool.setuptools.package-data]
-arvadio = ["py.typed", "static/*", "static/assets/*"]
+arvadio = ["py.typed", "assistant.md", "static/*", "static/assets/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
