@@ -18,10 +18,33 @@ if (home) {
     if (item.attrs?.property === 'og:type') item.attrs.content = 'website'
   }
 }
-const website = { '@type': 'WebSite', '@id': root+'#website', name: 'Arvadio', url: root, inLanguage: 'en' }
+const packageUrl = 'https://pypi.org/project/arvadio/'
+const repository = 'https://github.com/arvadio/arvadio'
+const publisher = { '@id': root+'#organization' }
+const organization = {
+  ...publisher, '@type': 'Organization', name: 'Arvadio', url: root,
+  logo: { '@type': 'ImageObject', url: root+'logo.png', width: 1254, height: 1254 },
+  sameAs: ['https://github.com/arvadio']
+}
+const application = {
+  '@type': 'SoftwareApplication', '@id': root+'#package', name: 'Arvadio',
+  softwareVersion: version, description, url: root, publisher, downloadUrl: packageUrl,
+  sameAs: [packageUrl, repository], applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'Linux, macOS, Windows', softwareRequirements: 'Python >=3.11, <3.15',
+  isAccessibleForFree: true, license: 'https://www.apache.org/licenses/LICENSE-2.0',
+  offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', url: packageUrl },
+  installationUrl: root+'installation/', image
+}
+for (const item of head) {
+  if (item.tag === 'link' && item.attrs?.href === '/favicon.png') {
+    item.attrs.rel = 'icon'
+    item.attrs.sizes = '96x96'
+  }
+}
+const website = { '@type': 'WebSite', '@id': root+'#website', name: 'Arvadio', alternateName: 'Arvadio SDK', publisher, url: root, inLanguage: 'en' }
 const project = {
   '@type': 'SoftwareSourceCode', '@id': root+'#project', name: 'Arvadio',
-  codeRepository: 'https://github.com/arvadio/arvadio', programmingLanguage: 'Python',
+  codeRepository: repository, targetProduct: { '@id': application['@id'] }, publisher, programmingLanguage: 'Python',
   version, url: root, description, image
 }
 const page = {
@@ -29,9 +52,12 @@ const page = {
   name: title, headline: title, description, inLanguage: 'en', image,
   isPartOf: { '@id': website['@id'] }, about: { '@id': project['@id'] }
 }
-const data = { '@context': 'https://schema.org', '@graph': home ? [website, project, page] : [page] }
+const data = { '@context': 'https://schema.org', '@graph': home ? [website, organization, application, project, page] : [page] }
 ---
 <Head />
+<meta name="application-name" content="Arvadio" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="alternate" type="text/plain" href="/llms-full.txt" title="Arvadio guides and Python examples" />
 {missing ? <meta name="robots" content="noindex" /> : <>
   {home && verification && <meta name="google-site-verification" content={verification} />}
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />

@@ -7,7 +7,7 @@ export default defineConfig({
   integrations: [starlight({
     title: 'Arvadio',
     logo: { src: './src/assets/logo.png' },
-    favicon: '/logo.png',
+    favicon: '/favicon.png',
     social: [{icon: 'github', label: 'GitHub', href: 'https://github.com/arvadio/arvadio'}],
     editLink: {baseUrl: 'https://github.com/arvadio/arvadio/edit/main/website/'},
     customCss: ['./src/theme.css'],

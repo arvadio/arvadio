@@ -18,6 +18,7 @@ class Links(HTMLParser):
         self.canonical = None
         self.meta = {}
         self.markdown = None
+        self.icon = None
         self.schema = None
         self.read_schema = False
         self.feed(file.read_text())
@@ -56,6 +57,8 @@ class Links(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         fields = dict(attrs)
+        if tag == "link" and fields.get("rel") == "icon":
+            self.icon = fields.get("href"), fields.get("sizes")
         if tag == "meta":
             self.meta[fields.get("name") or fields.get("property")] = fields.get(
                 "content", ""
@@ -85,7 +88,30 @@ guide_index = (ROOT / "llms.txt").read_text()
 full = (ROOT / "llms-full.txt").read_text()
 pages, descriptions = set(), set()
 for file in files:
-    Links(file)
+    doc = Links(file)
+    if file == ROOT / "index.html":
+        graph = {node["@type"]: node for node in (doc.schema or {}).get("@graph", [])}
+        site = graph.get("WebSite", {})
+        app = graph.get("SoftwareApplication", {})
+        package = "https://pypi.org/project/arvadio/"
+        if (
+            site.get("name") != "Arvadio"
+            or site.get("url") != SITE
+            or doc.meta.get("og:site_name") != "Arvadio"
+        ):
+            errors.append("Check Arvadio site identity")
+        if (
+            doc.icon != ("/favicon.png", "96x96")
+            or not (ROOT / "favicon.ico").is_file()
+        ):
+            errors.append("Missing favicon or incorrect dimensions")
+        if app.get("downloadUrl") != package or package not in guide_index:
+            errors.append("Missing link to the Arvadio package")
+        version = app.get("softwareVersion")
+        for filename in ["signatures.md", "openapi.json"]:
+            path = f"releases/{version}/{filename}"
+            if SITE + path not in guide_index or not (ROOT / path).is_file():
+                errors.append(f"Missing published contract {path}")
 robots = (ROOT / "robots.txt").read_text()
 if (
     f"Sitemap: {SITE}sitemap-index.xml" not in robots

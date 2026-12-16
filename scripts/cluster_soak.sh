@@ -33,12 +33,16 @@ for i in 1 2 3 4; do
     pids+=("$!")
 done
 for i in 1 2 3 4; do
-    curl -fs --retry 30 --retry-delay 1 --retry-connrefused "http://127.0.0.1:1870$i/ready"
+    curl -fs --retry 30 --retry-delay 1 --retry-connrefused "http://127.0.0.1:1870$i/ready" >/dev/null
+    role=api
+    if [ "$i" -gt 2 ]; then role=worker; fi
+    echo "Ready: $role on 1870$i"
     kill -0 "${pids[i-1]}"
 done
 proxy=$(docker run -d --network host -v "$lab:/lab:ro" -v "$PWD/tests/cluster/nginx.conf:/etc/nginx/nginx.conf:ro" nginx:alpine)
 containers+=("$proxy")
-curl -fs --retry 10 --retry-connrefused --cacert "$ARVADIO_TEST_CA" https://127.0.0.1:18700/ready
+curl -fs --retry 10 --retry-connrefused --cacert "$ARVADIO_TEST_CA" https://127.0.0.1:18700/ready >/dev/null
+echo "Nginx ready. Starting ${USERS:-32} users for ${DURATION:-2h}."
 locust -f tests/cluster/locustfile.py --headless -u "${USERS:-32}" -r 1 -t "${DURATION:-2h}" --stop-timeout 40 -H https://127.0.0.1:18700 --csv "$lab/soak" --only-summary > "$lab/soak.log" 2>&1 &
 driver=$!
 echo 'epoch,api1_kib,api2_kib,worker1_kib,worker2_kib' >"$lab/memory.csv"
@@ -48,6 +52,9 @@ while kill -0 "$driver" 2>/dev/null; do
         printf ',%s' "$(ps -p "$pid" -o rss= | tr -d ' ')" >>"$lab/memory.csv"
     done
     echo >>"$lab/memory.csv"
+    if [[ -s "$lab/soak_stats.csv" ]]; then
+        awk -F, -v stamp="$(date -u +%FT%TZ)" '$2=="Aggregated" {printf "%s requests=%s failures=%s p95_ms=%s p99_ms=%s\n",stamp,$3,$4,$16,$18}' "$lab/soak_stats.csv"
+    fi
     sleep 15
 done
 result=0

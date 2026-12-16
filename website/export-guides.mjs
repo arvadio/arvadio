@@ -8,9 +8,43 @@ const version = JSON.parse(readFileSync('package.json', 'utf8')).version
 const docs = 'src/content/docs'
 const intro = `# Arvadio
 
-> Arvadio — Build beyond the prototype. A Python framework for conversational AI with LangChain and LangGraph. These are the official guides for version ${version}.
+> Arvadio — Build beyond the prototype. A Python framework for conversational AI with LangChain and LangGraph. Official documentation for the arvadio Python package. Published release: ${version}.
 
-Use Python 3.11–3.14. Check the installed version with arvadio --version.
+## Install and verify
+
+- [Official PyPI package](https://pypi.org/project/arvadio/)
+- [Live release metadata](https://pypi.org/pypi/arvadio/json)
+- [Release ${version}](https://pypi.org/project/arvadio/${version}/)
+- [Installation](${root}markdown/installation.md)
+- [Runnable offline quickstart](${root}markdown/quickstart.md)
+
+Use Python 3.11–3.14. Install with pip install arvadio or uv add arvadio.
+Check the installed version with arvadio --version. The import is arvadio.
+The PyPI wheel includes the React UI and FastAPI server. Node.js is unnecessary.
+The repository main branch includes unreleased features. PostgreSQL worker coordination,
+generative UI and the new agent adapters require a source build and are absent from 0.9.0.
+
+- [PyPI ${version} Python signatures and defaults](${root}releases/${version}/signatures.md)
+- [PyPI ${version} OpenAPI contract](${root}releases/${version}/openapi.json)
+- [Development branch signatures](${root}signatures.md)
+
+## Start a local app without an API key
+
+Save as app.py and run arvadio run app.py --no-share.
+
+\`\`\`python
+import arvadio
+
+def track(message: str) -> str:
+    orders = {"A104": "Packed", "B225": "In transit"}
+    return orders.get(message.strip().upper(), "Check the order ID.")
+
+arvadio.serve(track, title="Dispatch", share=False)
+\`\`\`
+
+## Connect a LangGraph workflow
+
+
 Keep the workflow in main.py and import it from app.py. For an existing compiled graph named app, use:
 
 \`\`\`python
@@ -28,7 +62,7 @@ For FastAPI integration, use arvadio.create_app(app). Keep model keys on the ser
 - [All guides in one file](${root}llms-full.txt)
 `
 const groups = new Map()
-const full = [intro]
+const full = [intro, readFileSync('public/releases/'+version+'/signatures.md', 'utf8')]
 for (const file of readdirSync(docs, { recursive: true }).sort()) {
   if (!/\.mdx?$/.test(file)) continue
   const slug = file.replaceAll('\\', '/').replace(/\.mdx?$/, '')
@@ -52,11 +86,11 @@ for (const file of readdirSync(docs, { recursive: true }).sort()) {
       return line.replace(/^```(\w+) title="([^"]+)"$/, '**$2**\n\n```$1')
     }
     if (fenced) return line
-    if (/^(import .* from |<\/?CardGrid>|<Dispatch\/>)/.test(line)) return ''
+    if (/^(import .* from |<\/?(?:CardGrid|Tabs|TabItem)\b|<(?:Dispatch|LoanDemo)\s*\/>)/.test(line)) return ''
     return line.replace(/^<LinkCard title="([^"]+)" description="([^"]+)" href="([^"]+)" \/>$/, '- [$1]($3): $2')
       .replaceAll('](/', '](' + root)
   }).join('\n').trim()
-  const guide = `# ${title}\n\nSource: ${root}${route}\n\n${body}\n`
+  const guide = `# ${title}\n\nSource: ${root}${route}\n\n${description}\n\n${body}\n`
   mkdirSync(dirname('dist/' + path), {recursive:true})
   writeFileSync('dist/' + path, guide)
   full.push(guide)
@@ -64,3 +98,26 @@ for (const file of readdirSync(docs, { recursive: true }).sort()) {
 const index = [...groups].map(([name, links]) => '## ' + name + '\n\n' + links.join('\n'))
 writeFileSync('dist/llms.txt', [intro, ...index].join('\n\n') + '\n')
 writeFileSync('dist/llms-full.txt', full.join('\n---\n\n'))
+
+// Package the brand artwork at browser and search icon sizes.
+const { default: sharp } = await import('sharp')
+const icon = size => sharp('public/logo.png').resize(size, size).png().toBuffer()
+writeFileSync('dist/favicon.png', await icon(96))
+writeFileSync('dist/apple-touch-icon.png', await icon(180))
+// ICO directory with PNG-encoded entries for clients requesting /favicon.ico.
+const sizes = [16, 32, 48, 96]
+const icons = await Promise.all(sizes.map(icon))
+const directory = Buffer.alloc(6 + 16 * sizes.length)
+directory.writeUInt16LE(1, 2)
+directory.writeUInt16LE(sizes.length, 4)
+let offset = directory.length
+icons.forEach((png, i) => {
+  const at = 6 + i * 16
+  directory[at] = directory[at+1] = sizes[i]
+  directory.writeUInt16LE(1, at+4)
+  directory.writeUInt16LE(32, at+6)
+  directory.writeUInt32LE(png.length, at+8)
+  directory.writeUInt32LE(offset, at+12)
+  offset += png.length
+})
+writeFileSync('dist/favicon.ico', Buffer.concat([directory, ...icons]))
