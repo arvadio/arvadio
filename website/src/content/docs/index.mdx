@@ -6,6 +6,7 @@ hero:
   title: Build beyond the prototype.
   tagline: Turn a Python function, LangChain agent or LangGraph workflow into a chat app. Arvadio streams replies, saves conversations and lets people approve the next step.
 ---
+import Recording from '../../components/Recording.astro'
 import { CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components'
 
 <div class="load-result">
@@ -43,43 +44,55 @@ The [arvadio package on PyPI](https://pypi.org/project/arvadio/) includes the Re
 
 ## See what you can build
 
-These screenshots come from local Arvadio apps running on sample data. Pick a workflow to see its Python code.
+Watch three conversations recorded in the bundled chat client. [Download all three Python apps](/conversations.zip) and extract the ZIP. Each runs offline after installation with fixed sample data and no API key.
 
 <Tabs>
-<TabItem label="Order tracking">
+<TabItem label="Incident response">
 
-### Dispatch · Answer from a record
+### Did search recover?
 
-[Run Dispatch](/examples/#dispatch--order-tracking) and ask “Where is B225?” The graph finds the order ID and returns the carrier update. Try Z999 to see how it handles an unknown shipment.
+An engineer sees complaints about slow searches. In Pulse, choose the suggested question to plot p95 latency. Then ask **“Write a short update for my team.”** The response summarizes the recovery without guessing the cause.
 
-[![Dispatch returning three different shipment statuses in one chat](/dispatch-chat.png)](/dispatch-chat.png)
+<Recording name="pulse" alt="Pulse charts a search latency spike and recovery from 1,240 to 186 milliseconds." />
 
-</TabItem>
-<TabItem label="Customer support">
+```bash
+arvadio run pulse.py
+```
 
-### Order review · Wait for a person
-
-[Build the refund workflow](/support-desk/) and submit a duplicate shipping charge for review. Restart while the decision is pending, reopen the thread and choose Reject. The local example records the decision without moving money.
-
-[![A support reviewer choosing whether to approve a twelve dollar shipping refund](/review-chat.png)](/review-chat.png)
+[Read the model code](https://github.com/arvadio/arvadio/blob/main/examples/conversations/pulse.py) · [How interactive responses work](/interactive/)
 
 </TabItem>
-<TabItem label="Finance">
+<TabItem label="Recruiting">
 
-### Meridian · Explore the numbers
+### When can both teams meet?
 
-[Run Meridian locally](/meridian/) to chart a year of sales, filter the table and compare loan terms. The sample works offline after installation.
+Maya is in Bengaluru and her interviewers are in London. Choose Wednesday at 11:30 am and submit the decision. The graph resumes with a draft that includes both local times. Nothing is sent.
 
-[![Meridian showing a monthly chart and three key figures](/meridian.png)](/meridian.png)
+<Recording name="studio" alt="Studio recruiting pauses for a choice of interview slots across two time zones." />
+
+```bash
+arvadio run studio.py
+```
+
+[Read the scheduling graph](https://github.com/arvadio/arvadio/blob/main/examples/conversations/studio.py) · [How to pause and resume a workflow](/workflows/)
+
+</TabItem>
+<TabItem label="Trip planning">
+
+### Can I make the 2 pm train?
+
+Start with the four-hour Kyoto stopover. Then ask **“What if it rains?”** The planner swaps the garden for an indoor stop while keeping the 1:15 pm luggage pickup. A single Python function returns both plans as Markdown.
+
+<Recording name="kyoto" alt="A Kyoto morning itinerary with time for lunch and a 45-minute train connection." />
+
+```bash
+arvadio run kyoto.py
+```
+
+[Read the planning function](https://github.com/arvadio/arvadio/blob/main/examples/conversations/kyoto.py) · [Start with plain Python](/quickstart/)
 
 </TabItem>
 </Tabs>
-
-## Choose your next step
-
-[Try an interactive calculator](/interactive/)
-
-[Existing Python project](/reference/) · [Production and login](/production/) · [Client delivery](/clients/) · [Status and migration](/versions/)
 
 ## Learn with one small project
 

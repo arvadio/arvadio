@@ -59,8 +59,16 @@ with sync_playwright() as p:
                 assert "$265.92" in demo.locator(".turn:last-child output").inner_text()
                 reset.click()
                 assert term.input_value() == "24"
-        for name in ["Order tracking", "Customer support", "Finance"]:
+        for name in ["Incident response", "Recruiting", "Trip planning"]:
             page.get_by_role("tab", name=name, exact=True).click()
-            page.locator("[role=tabpanel]:visible img").last.wait_for()
+            poster = page.locator("figure.recording:visible img")
+            play = page.locator("button[data-film]:visible")
+            for suffix in (".png", ".gif", ".png"):
+                if not poster.get_attribute("src").endswith(suffix):
+                    play.click()
+                assert poster.get_attribute("src").endswith(suffix)
+                poster.evaluate("img => img.decode()")
+                assert poster.evaluate("img => img.naturalWidth") == 1050
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         print(w, "passed")
         page.close()

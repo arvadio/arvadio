@@ -6,43 +6,100 @@
   />
 </p>
 
-# Arvadio
+<h1 align="center">Arvadio</h1>
+<p align="center">
+  <strong>Turn a Python function, LangChain model or LangGraph workflow into a chat app.</strong><br>
+  Stream replies, explore charts and pause for a human decision in a bundled React client.
+</p>
+<p align="center">
+  <a href="https://pypi.org/project/arvadio/"><img alt="Arvadio on PyPI" src="https://img.shields.io/pypi/v/arvadio?color=7755ed&amp;label=PyPI"></a>
+  <a href="https://arvadio.github.io/installation/"><img alt="Supported Python versions" src="https://img.shields.io/pypi/pyversions/arvadio?color=7755ed"></a>
+  <a href="https://github.com/arvadio/arvadio/actions/workflows/check.yml"><img alt="Build and tests" src="https://github.com/arvadio/arvadio/actions/workflows/check.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/arvadio/arvadio/blob/main/LICENSE"><img alt="Apache 2.0" src="https://img.shields.io/badge/license-Apache_2.0-7755ed"></a>
+</p>
+<p align="center">
+  <a href="https://arvadio.github.io/"><strong>Live demos</strong></a> ·
+  <a href="https://arvadio.github.io/quickstart/">Quickstart</a> ·
+  <a href="https://arvadio.github.io/reference/">Python API</a> ·
+  <a href="https://arvadio.github.io/conversations.zip">Download examples</a> ·
+  <a href="https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md">Contribute</a>
+</p>
 
-Turn a Python function, LangChain runnable or LangGraph workflow into a chat app. Arvadio serves a React interface from FastAPI, streams replies, and lets people return to conversations or respond to a paused workflow. Your Python code decides what the assistant can do.
+## From a slow search to a team update
 
-[![PyPI](https://img.shields.io/pypi/v/arvadio)](https://pypi.org/project/arvadio/)
-[![Tests](https://github.com/arvadio/arvadio/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/arvadio/arvadio/actions/workflows/check.yml)
-[Documentation](https://arvadio.github.io/) · [Live example](https://arvadio.github.io/examples/) · [API reference](https://arvadio.github.io/reference/) · [Contribute](https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md)
+> “Search felt slow after 9. Can you chart p95 and tell me if it recovered?”
 
-> **Two-hour load test** · **26,058 conversations** · **130,290 requests** · **0 recorded failures**
-> 32 simulated users on one host with a synthetic reply. Request p95 was 590 ms and complete streaming p95 was 1.5 s. [Workload, earlier failures and limits](https://arvadio.github.io/operations/#postgresql-load-and-recovery-exercise)
+Pulse plots nine samples. When the engineer asks for a team update, the same conversation switches to a short incident summary.
 
-## Three projects you can run
+<p align="center">
+  <a href="https://arvadio.github.io/pulse.png"><img width="840" src="https://arvadio.github.io/pulse.gif" alt="Pulse plots the search latency spike and drafts an update as p95 returns to 186 ms."></a>
+</p>
+<p align="center"><a href="https://arvadio.github.io/pulse.png">Still image</a> · <a href="https://github.com/arvadio/arvadio/blob/main/examples/conversations/pulse.py">View pulse.py</a> · <a href="https://arvadio.github.io/interactive/">Interactive responses</a></p>
 
-[Try the interactive previews](https://arvadio.github.io/) or open the screenshots below. Each one comes from a running Arvadio project using sample records.
+## Run the conversations locally
 
-| [Dispatch · Track an order](https://arvadio.github.io/examples/#dispatch--order-tracking) | [Customer support · Review a refund](https://arvadio.github.io/support-desk/) |
-| --- | --- |
-| Ask about B225 and check the carrier update. An unknown ID returns a correction prompt. | Pause a $12 shipping refund, restart the app and resume the decision from a SQLite checkpoint. |
-| ![Dispatch tracking three shipments](https://raw.githubusercontent.com/arvadio/arvadio/main/website/public/dispatch-chat.png) | ![A pending refund decision](https://raw.githubusercontent.com/arvadio/arvadio/main/website/public/review-chat.png) |
-
-### Meridian · Explore a year of sales
-
-![Meridian filtering a year of revenue in an Arvadio chat](https://raw.githubusercontent.com/arvadio/arvadio/main/website/public/meridian.gif)
-
-[Download Meridian](https://arvadio.github.io/meridian.zip) and extract both files. After installation run `arvadio run graph_ui.py` in that folder. Select **Show revenue trends**, filter to December, then ask for a loan calculator. This [offline walkthrough](https://arvadio.github.io/meridian/) uses fixed sample data.
-
-## Install and run
-
-Use Python 3.11–3.14. The wheel includes the frontend. Choose one command in your Python environment.
+Install with Python 3.11–3.14. The package includes FastAPI and the browser client. All three recordings use offline examples with fixed sample data.
 
 ```bash
 pip install arvadio
 ```
 
+Or in a uv project
+
 ```bash
 uv add arvadio
 ```
+
+[Download and extract the three scripts](https://arvadio.github.io/conversations.zip). From the extracted folder, run one app at a time. Select the suggested question to start. Press Ctrl+C to stop.
+
+```bash
+arvadio run pulse.py
+```
+
+With uv, use `uv run arvadio run pulse.py`. Replace the filename with either example below.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<h3>Coordinate an interview</h3>
+<p>“Can you find 45 minutes for Maya’s portfolio interview?”</p>
+<a href="https://arvadio.github.io/studio.png"><img src="https://arvadio.github.io/studio.png" width="100%" alt="A LangGraph interview scheduler waiting for a time slot"></a>
+<p>Pick Wednesday in London. LangGraph resumes the paused conversation and drafts an invitation with both local times. No email is sent.</p>
+<a href="https://github.com/arvadio/arvadio/blob/main/examples/conversations/studio.py"><code>studio.py</code></a> · <a href="https://arvadio.github.io/workflows/">Human decisions</a>
+</td>
+<td width="50%" valign="top">
+<h3>Plan a Kyoto stopover</h3>
+<p>“I have four hours in Kyoto before my 2 pm train. Can I fit in a garden and lunch?”</p>
+<a href="https://arvadio.github.io/kyoto.png"><img src="https://arvadio.github.io/kyoto.png" width="100%" alt="A timed Kyoto itinerary rendered as a Markdown table"></a>
+<p>Ask “What if it rains?” A Python function swaps the garden for a museum while keeping the 1:15 pm luggage pickup.</p>
+<a href="https://github.com/arvadio/arvadio/blob/main/examples/conversations/kyoto.py"><code>kyoto.py</code></a> · <a href="https://arvadio.github.io/quickstart/">Plain Python</a>
+</td>
+</tr>
+</table>
+
+<details>
+<summary><strong>Watch the interview scheduling conversation</strong></summary>
+<p align="center"><img width="840" src="https://arvadio.github.io/studio.gif" alt="Choosing a time for Maya and reviewing the draft invitation"></p>
+</details>
+
+<details>
+<summary><strong>Watch the Kyoto planner adapt to rain</strong></summary>
+<p align="center"><img width="840" src="https://arvadio.github.io/kyoto.gif" alt="Switching from a garden visit to an indoor itinerary"></p>
+</details>
+
+## What happened under load?
+
+<table>
+<tr><th>Duration</th><th>Chat cycles</th><th>HTTP requests</th><th>Recorded failures</th><th>Request p95</th></tr>
+<tr><td align="center"><strong>2 hours</strong></td><td align="center">26,058</td><td align="center">130,290</td><td align="center">0</td><td align="center">590 ms</td></tr>
+</table>
+
+32 simulated users shared one host with Nginx, PostgreSQL, two API processes and two workers. Complete synthetic streams took 1.5 seconds at p95. Live model and tool latency will vary. [Read the test setup, earlier failures and recovery results](https://arvadio.github.io/operations/#postgresql-load-and-recovery-exercise).
+
+## Build your own app
+
+<details>
+<summary><strong>Start with a single Python function</strong></summary>
 
 Save this as `app.py`. A suggestion sends the same text you would type. Start without a model key so you can verify the whole round trip.
 
@@ -60,7 +117,9 @@ arvadio.serve(track, title="Order lookup", suggestions=["A104", "B225"])
 
 Run `arvadio run app.py` or `uv run arvadio run app.py`. Open the local URL and type `a104`. Expect **Packed**. Type `Z999` to check the missing-order reply.
 
-## Connect the code you already have
+</details>
+
+### Connect an existing workflow
 
 If `main.py` exports a compiled LangGraph graph or a LangChain runnable, replace the example in `app.py` with this.
 
@@ -73,7 +132,7 @@ arvadio.serve(app, title="Support desk")
 
 Keep your existing checkpointer. For [personal SQLite history](https://arvadio.github.io/memory/savers/), run locally. For shared projects, [scope access to authenticated users](https://arvadio.github.io/production/). A temporary link gives its holder access to your app and tools.
 
-### Add interactive replies in 0.10.1
+### Add interactive replies
 
 For a tool-capable chat model use `arvadio.serve(llm, generative_ui="components")`. For a graph, wrap the model in the final node’s module before compiling.
 
@@ -89,9 +148,8 @@ def chat(state):
 
 [Compile the graph](https://arvadio.github.io/first-graph/#interactive-tools) and call `arvadio.serve(app, generative_ui="components")`. The node inherits the mode. Keep the complete message so controls survive. A valid response uses one model call. A rejected display tool can trigger a text retry. Choose `"full"` for supported motion previews.
 
-![Actual Arvadio chart with monthly KPIs and a filterable table](https://raw.githubusercontent.com/arvadio/arvadio/main/website/public/meridian.png)
-
-## Which interface fits?
+<details>
+<summary><strong>Compare Arvadio with other UI frameworks</strong></summary>
 
 | Start with | When your project needs |
 | --- | --- |
@@ -103,9 +161,7 @@ def chat(state):
 
 [Compare more frameworks](https://arvadio.github.io/#which-framework-fits-your-project) · [Upload PDFs](https://arvadio.github.io/langchain/uploads/) · [Pause for approval](https://arvadio.github.io/workflows/) · [Customize the client](https://arvadio.github.io/customize/)
 
-## What we measured
-
-A two-hour single-machine run with 32 simulated users, Nginx, PostgreSQL, two API processes and two workers completed **26,058 chat cycles**. Across 130,290 requests there were zero recorded failures and the 95th percentile was 590 ms. Streaming alone had a 1.5 s p95. The test used a synthetic workload. Real model latency, tool costs and your deployment topology will change the results. [Review the conditions and earlier failed run](https://arvadio.github.io/operations/) before planning capacity.
+</details>
 
 ## Troubleshooting and development
 
