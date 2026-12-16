@@ -29,7 +29,13 @@ class Activity(BaseCallbackHandler):
         self.events = {}
         self.parents = {}
         self.policy = None
-        self.usage = {"tools": 0, "models": 0, "input_tokens": 0, "output_tokens": 0}
+        self.usage = {
+            "reported": 0,
+            "tools": 0,
+            "models": 0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+        }
 
     def configure(self, policy, user):
         self.policy = policy
@@ -133,6 +139,8 @@ class Activity(BaseCallbackHandler):
                         getattr(getattr(item, "message", None), "usage_metadata", None)
                         or {}
                     )
+                    if usage:
+                        self.usage["reported"] += 1
                     for k in ("input_tokens", "output_tokens"):
                         self.usage[k] += usage.get(k, 0)
         self.end(run_id)

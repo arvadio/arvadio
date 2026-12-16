@@ -73,6 +73,7 @@ def create(directory, authenticate, *, brand="Dispatch", accent="#af92ff"):
             "GET /api/events",
             "POST /api/stop",
             "GET /api/export",
+            "GET /api/usage",
         }
 
     def ready():

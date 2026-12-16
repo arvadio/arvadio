@@ -56,4 +56,6 @@ With pip, activate a virtual environment, run `python -m pip install -e '.[dev,o
 
 The test identity owns A104. The workflow reads only that tenant and customer, pauses for a manager, then writes a simulated refund once. The same owner needs both roles. Independent supervisor delegation requires a separate domain approval service. No payment API is called. The database record is the source of truth for this demonstration. Real payments require provider idempotency keys, an outbox and reconciliation.
 
+![Harbor support asking for a decision on a simulated 1200-cent refund.](/support-review.png)
+
 For deployment use [the HTTPS guide](/production/). If a restart loses a chat, compare the two database paths and identity before trying again. [Troubleshoot history](/troubleshooting/). Stop the app before removing your test folder.

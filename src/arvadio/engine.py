@@ -145,7 +145,7 @@ class Manager:
             status = row["status"]
             if waiting:
                 status = "waiting"
-            elif pending and status not in ("failed", "cancelled"):
+            elif pending and status not in ("failed", "cancelled", "timed_out"):
                 status = "paused"
             elif status in ("running", "waiting", "paused"):
                 status = (
@@ -411,6 +411,8 @@ class Manager:
                     hint="Run deadline exceeded. Check side effects before retrying.",
                     error_code="NET01",
                 )
+            if "status" in changes and isinstance(self.store, Store):
+                changes["usage"] = activity.usage.copy()
             self.store.update(*key, **changes)
             if self.production and self.production.observe and "status" in changes:
                 try:

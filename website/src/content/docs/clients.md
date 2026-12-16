@@ -32,3 +32,5 @@ The 0.9 development line uses [Apache-2.0](https://github.com/arvadio/arvadio/bl
 2. Use client-owned accounts. Transfer source, lockfiles, notices, architecture, domains, environments and deployment instructions. Deliver secrets through an approved vault.
 3. Rehearse [restore and rollback](/operations/), record agreed objectives and give the client the tests and open risks. Assign a patch owner. Community support includes no uptime agreement.
 4. At exit export authorized conversations, application data and required audit records. Test a replacement UI against the graph independently. Revoke agency credentials, remove development tunnels and apply the agreed backup expiry schedule.
+
+For recurring invoices, [export run usage](/protocol/#usage-export) before deletion and reconcile it against dated provider invoices. A shared customer dashboard needs an application-managed reporting service with separate administrative permissions.

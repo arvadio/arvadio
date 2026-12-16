@@ -40,3 +40,9 @@ new → running → waiting / paused → new run on explicit resume
 `GET api/events` sends JSON fields `delta`, `replace`, `events` or `done`. For SQLite resume with `Last-Event-ID` for the same run. Keep the accumulated text and discard already applied IDs. A gap outside the latest 128 frames returns a replacement snapshot with `resync`. On done, reload the thread for authoritative history. The current run is the stream target. Older IDs finish without replay. JSON metadata lacks durable cursors. Slow consumers read bounded batches. Set proxy buffering off. [Worker limits](/distributed/).
 
 Missing authentication returns 401, policy denial 403, unavailable threads 404, conflicts 409, invalid input 422, shared admission overload 429 and unavailable storage 503. Local worker and rate checks can also return 409. Treat unknown results of external writes as requiring reconciliation.
+
+## Usage export
+
+`GET api/usage?after=0` returns `arvadio-usage-1` records for the authenticated owner, filtered by start time in Unix seconds. This route needs explicit policy access in production. Records include execution, graph version, timestamps, status, callback counts for models and tools, reported input/output tokens and the count of generations with usage metadata. A missing record or zero reported generations cannot establish that a call was free. Chat deletion removes its usage data. Archive authorized aggregates outside the app if required by the client's retention policy.
+
+Production checks the run's model-call, token and tool limits before starting another instrumented call. The token limit depends on previous provider reports. It does not truncate an active generation. Bound provider output separately. Callbacks do not cover arbitrary Python functions or replace authorization in the application. Require `tool:<name>` permission for LangChain tools and validate arguments at the business service.

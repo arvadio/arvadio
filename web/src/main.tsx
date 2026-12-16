@@ -202,7 +202,10 @@ function Review({
             {q.question ?? JSON.stringify(value)}
             {q.details && <pre>{JSON.stringify(q.details)}</pre>}
             {Array.isArray(q.choices) ? (
-              <select name={id}>
+              <select name={id} required defaultValue="">
+                <option value="" disabled>
+                  Select a decision
+                </option>
                 {q.choices.map((v: unknown, i: number) => (
                   <option key={i} value={JSON.stringify(v)}>
                     {String(v)}

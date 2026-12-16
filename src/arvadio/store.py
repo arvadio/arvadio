@@ -55,6 +55,9 @@ class Store:
                 UNIQUE(owner,tid,request_key));
             CREATE INDEX IF NOT EXISTS arv_state ON arv_runs(status,tenant);
             CREATE INDEX IF NOT EXISTS arv_rate ON arv_runs(owner,started);
+            CREATE TABLE IF NOT EXISTS arv_usage (
+                execution TEXT PRIMARY KEY, models INTEGER, tools INTEGER,
+                input_tokens INTEGER, output_tokens INTEGER, reported INTEGER);
             CREATE TABLE IF NOT EXISTS arv_frames (
                 owner TEXT, tid TEXT, execution TEXT, seq INTEGER, payload TEXT,
                 PRIMARY KEY(owner,tid,execution,seq));
@@ -164,6 +167,20 @@ class Store:
             ).fetchone()
             return not result or bool(result[0])
 
+    def usage(self, owner, after):
+        with self.lock:
+            rows = self.db.execute(
+                """
+                SELECT r.execution, r.started, r.finished, r.status, r.version,
+                       u.models, u.tools, u.input_tokens, u.output_tokens, u.reported
+                FROM arv_runs AS r LEFT JOIN arv_usage AS u USING(execution)
+                WHERE r.owner=? AND r.started>=? ORDER BY r.started
+            """,
+                (owner, after),
+            )
+            cols = [c[0] for c in rows.description]
+            return [dict(zip(cols, row, strict=True)) for row in rows]
+
     def runs(self, owner, tid):
         with self.lock:
             rows = self.db.execute(
@@ -173,7 +190,7 @@ class Store:
             cols = [c[0] for c in rows.description]
             return [dict(zip(cols, row, strict=True)) for row in rows]
 
-    def update(self, owner, tid, *, admission=None, **fields):
+    def update(self, owner, tid, *, admission=None, usage=None, **fields):
         with self.lock, self.db:
             self.db.execute("BEGIN IMMEDIATE")
             data = self.get(owner, tid)
@@ -232,6 +249,18 @@ class Store:
                         "UPDATE arv_runs SET status=?,finished=? WHERE owner=? AND tid=? AND execution=?",
                         (fields["status"], now, owner, tid, execution),
                     )
+                    if usage is not None:
+                        self.db.execute(
+                            "INSERT OR REPLACE INTO arv_usage VALUES(?,?,?,?,?,?)",
+                            (
+                                execution,
+                                usage["models"],
+                                usage["tools"],
+                                usage["input_tokens"],
+                                usage["output_tokens"],
+                                usage["reported"],
+                            ),
+                        )
                     if fields["status"] == "waiting":
                         fields["waiting_since"] = now
                 payload = {}
@@ -270,6 +299,10 @@ class Store:
             self.db.execute("BEGIN IMMEDIATE")
             if self.get(owner, tid)["status"] == "running":
                 raise ValueError("Stop the task before deleting.")
+            self.db.execute(
+                "DELETE FROM arv_usage WHERE execution IN (SELECT execution FROM arv_runs WHERE owner=? AND tid=?)",
+                (owner, tid),
+            )
             self.db.execute(
                 "DELETE FROM arv_frames WHERE owner=? AND tid=?", (owner, tid)
             )

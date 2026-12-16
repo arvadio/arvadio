@@ -362,3 +362,20 @@ def test_process_recovery_and_stop(tmp_path, crash):
         if child.is_alive():
             child.terminate()
             child.join()
+
+
+def test_usage_export_and_deletion(tmp_path):
+    app = service(tmp_path / "usage", lambda text: "Resolved")
+    c = browser(app)
+    tid = c.post("/api/chats").json()["id"]
+    body = {"id": tid, "execution": "", "prompt": "demo"}
+    run = c.post("/api/run", json=body).json()["execution"]
+    assert wait(c, tid)["status"] == "completed"
+    usage = c.get("/api/usage").json()["runs"]
+    assert usage[0]["execution"] == run and usage[0]["reported"] == 0
+    assert browser(app, tenant="west").get("/api/usage").json()["runs"] == []
+    assert c.delete("/api/chat", params={"id": tid}).status_code == 200
+    assert c.get("/api/usage").json()["runs"] == []
+    assert app.state.manager.store.db.execute(
+        "SELECT count(*) FROM arv_usage"
+    ).fetchone() == (0,)

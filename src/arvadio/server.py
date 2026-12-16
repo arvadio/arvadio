@@ -269,6 +269,16 @@ def application(
         store.update(request.state.owner, id, **changes)
         return {"ok": True}
 
+    @app.get("/api/usage")
+    def usage(request: Request, after: int = 0):
+        """Owner-scoped run counts since a Unix timestamp. Missing usage is unknown."""
+        if not isinstance(store, Store):
+            raise HTTPException(422, "Use SQLite metadata to export run usage.")
+        return {
+            "format": "arvadio-usage-1",
+            "runs": store.usage(request.state.owner, after),
+        }
+
     @app.get("/api/export")
     def export(request: Request, id: str):
         owner = request.state.owner
