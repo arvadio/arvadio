@@ -3,6 +3,7 @@
 import asyncio
 import hashlib
 import json
+import logging
 import secrets
 import sqlite3
 import sys
@@ -24,7 +25,7 @@ from ._ui.events import verify
 from ._ui.schema import Action
 from ._ui.schema import Event as UIEvent
 from .engine import Manager, SubmissionError
-from .feedback import diagnosis, storage_error
+from .feedback import diagnosis, diagnostics, storage_error
 from .migration import HistoryConflict, sync_history
 from .policy import Principal, _current
 from .store import CapacityError, ConversationUnavailable, Store
@@ -132,6 +133,26 @@ def application(
             422,
         )
 
+    def local_debug(request):
+        return bool(
+            manager.debug
+            and not production
+            and request.client
+            and request.client.host in ("127.0.0.1", "::1")
+            and request.url.hostname in ("localhost", "127.0.0.1", "::1")
+        )
+
+    def log_request_failure(exc, stage="API request"):
+        code, hint = diagnosis(exc)
+        logging.getLogger("arvadio.server").error(
+            "%s · %s · %s · %s%s",
+            code,
+            stage,
+            type(exc).__name__,
+            hint,
+            "\n" + diagnostics(exc) if manager.debug else "",
+        )
+
     @app.middleware("http")
     async def guard(request: Request, call_next):
         route = get_route_path(request.scope)
@@ -169,7 +190,8 @@ def application(
                 return JSONResponse({"detail": "This service requires HTTPS."}, 403)
             try:
                 user = await run_in_threadpool(production.authenticate, request)
-            except Exception:  # noqa: BLE001 - isolate operator callbacks and fail closed
+            except Exception as exc:  # noqa: BLE001 - isolate operator callbacks and fail closed
+                log_request_failure(exc, "authentication")
                 user = None
             if not isinstance(user, Principal):
                 return JSONResponse(
@@ -178,7 +200,8 @@ def application(
             operation = request.method + " " + route
             try:
                 allowed = await run_in_threadpool(production.authorize, user, operation)
-            except Exception:  # noqa: BLE001 - isolate operator callbacks and fail closed
+            except Exception as exc:  # noqa: BLE001 - isolate operator callbacks and fail closed
+                log_request_failure(exc, "authorization")
                 allowed = False
             if allowed is not True:
                 return JSONResponse({"detail": "Permission required."}, 403)
@@ -212,12 +235,14 @@ def application(
                 409,
             )
         except (sqlite3.Error, PermissionError) as exc:
+            log_request_failure(exc)
             return JSONResponse({"detail": storage_error(exc)}, 503)
         except CapacityError as exc:
             return JSONResponse({"detail": str(exc)}, 429, headers={"Retry-After": "5"})
         except SubmissionError as exc:
             return JSONResponse({"detail": str(exc)}, 409)
         except Exception as exc:  # noqa: BLE001 - never expose provider details
+            log_request_failure(exc)
             if store.distributed and isinstance(
                 exc,
                 (
@@ -265,7 +290,8 @@ def application(
             if isinstance(store, Store):
                 with store.lock:
                     store.db.execute("SELECT 1 FROM chats LIMIT 1").fetchone()
-        except Exception:  # noqa: BLE001 - isolate operator callbacks and fail closed
+        except Exception as exc:  # noqa: BLE001 - isolate operator callbacks and fail closed
+            log_request_failure(exc, "readiness")
             return PlainTextResponse("unavailable", 503)
         return PlainTextResponse("ready")
 
@@ -385,9 +411,9 @@ def application(
             )
         else:
             row.pop("surfaces", None)
-        if manager.debug and not production:
+        if local_debug(request):
             row["traceEnabled"] = True
-        if not manager.debug:
+        if not local_debug(request):
             row.pop("error", None)
         row["waiting"] = [{"id": i.id, "value": i.value} for i in waiting]
         row["pending"] = pending
@@ -400,17 +426,20 @@ def application(
     @app.get("/api/trace")
     def trace(request: Request, id: str):
         if not isinstance(store, Store) or not (
-            manager.debug
-            and not production
-            or production
-            and registry.permit("trace:read")
+            local_debug(request) or production and registry.permit("trace:read")
         ):
             raise HTTPException(
                 403, "Developer traces require local debug mode or trace:read access."
             )
         owner = request.state.owner
         row = store.get(owner, id)
+        warning = manager.warnings.get((owner, id))
         return {
+            **(
+                {"warning": warning[1]}
+                if local_debug(request) and warning and warning[0] == row["execution"]
+                else {}
+            ),
             "execution": row["execution"],
             "events": [
                 {

@@ -1,0 +1,39 @@
+name: Bug report
+description: Reproduce an incorrect result, failed run or unexpected UI.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: Use fictional data. Omit keys, personal data, invitations and raw provider payloads. For private reports follow [SECURITY.md](https://github.com/arvadio/arvadio/blob/main/SECURITY.md).
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened and what did you expect?
+      description: Include the visible result, whether a retry worked and how often this happens.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Smallest reproducible example
+      description: Include Python code, launch command, sample message and clicks. Replace real services with test data where possible.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment and versions
+      description: Include arvadio --version, Python, OS, browser, installation method, model SDK, LangGraph and checkpointer versions when relevant.
+    validations:
+      required: true
+  - type: dropdown
+    id: execution
+    attributes:
+      label: Execution path
+      options: [Python function, Direct model, Chain or agent, Compiled graph, Other or unknown]
+  - type: textarea
+    id: activity
+    attributes:
+      label: Sanitized diagnostic
+      description: Include the Activity code, run ID, stage, status, UI mode and stream settings. Review every line before sharing.
+      render: text

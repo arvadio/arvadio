@@ -48,6 +48,8 @@ Replace `Hello` with `Welcome` in the node, restart and try again. The interface
 
 ## Interactive tools
 
+For the Groq streaming fix and a complete SQLite example, see [model diagnostics](/diagnostics/). The published 0.10.1 wheel predates the nested-error fallback on main.
+
 **Requires Arvadio 0.10.1 or newer.** Choose one upgrade command.
 
 ```bash

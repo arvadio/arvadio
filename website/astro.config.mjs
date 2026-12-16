@@ -19,7 +19,7 @@ export default defineConfig({
       {label:'LangGraph',collapsed:true,items:['langgraph/graphs','langgraph/state','langgraph/routing','langgraph/command','langgraph/send','langgraph/subgraphs','langgraph/functional','workflows','langgraph/context','langgraph/store','langgraph/recovery']},
       {label:'Memory and streaming',items:['chat-history','memory/savers','memory/async','streaming']},
       {label:'Production and operations',collapsed:true,items:['deployment','production','distributed','operations','clients','testing','errors','troubleshooting']},
-      {label:'Reference',items:['reference','protocol','cli','compatibility']},
+      {label:'Reference',items:['reference','api-internals','runtime','components','diagnostics','protocol','cli','compatibility']},
       {label:'Community',items:[{label:'Contribute to Arvadio',link:'https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md'},{label:'Get help',link:'https://github.com/arvadio/arvadio/blob/main/SUPPORT.md'},{label:'Report a problem',link:'https://github.com/arvadio/arvadio/issues/new/choose'}]},
     ]
   })]

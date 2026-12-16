@@ -2,6 +2,7 @@
 
 import json
 import sys
+from typing import ClassVar
 
 import pytest
 from fastapi.testclient import TestClient
@@ -212,3 +213,254 @@ def test_no_tools_when_client_does_not_support_them():
         row, _ = turn(c, "loan")
         assert "Try a loan" in row["history"][-1][1]
         assert not row.get("surfaces")
+
+
+@pytest.mark.parametrize("wrap", [False, True])
+@pytest.mark.parametrize("stream", [False, True])
+@pytest.mark.parametrize("version", [None, "1.0", "2.0", "invalid-props"])
+def test_sqlite_version_roundtrip(tmp_path, wrap, stream, version):
+    import sqlite3
+
+    from langgraph.checkpoint.sqlite import SqliteSaver
+
+    class Calculator(DemoModel):
+        def _generate(self, messages, *args, **kwargs):
+            assert not any(isinstance(m, AIMessage) and m.tool_calls for m in messages)
+            if not kwargs.get("tools"):
+                return ChatResult(
+                    generations=[
+                        ChatGeneration(message=AIMessage(content="Text answer"))
+                    ]
+                )
+            schema = kwargs["tools"][0]["function"]
+            assert "schema_version" not in json.dumps(schema)
+            spec = {
+                "id": "loan",
+                "type": "loan_calculator",
+                "props": {
+                    "principal": 100000,
+                    "annual_interest_percent": 5,
+                    "tenure_years": 15,
+                    "currency": "USD",
+                },
+            }
+            if version == "invalid-props":
+                spec["props"]["principal"] = -20
+            elif version:
+                spec["schema_version"] = version
+            message = AIMessage(
+                content="",
+                tool_calls=[
+                    {"name": "render_ui", "id": "call", "args": {"spec": spec}}
+                ],
+            )
+            return ChatResult(generations=[ChatGeneration(message=message)])
+
+    model = Calculator()
+    wrapped = arvadio.ui(model)
+    conn = sqlite3.connect(tmp_path / "chatbot.db", check_same_thread=False)
+    try:
+        app = (
+            StateGraph(MessagesState)
+            .add_node(
+                "chat", lambda state: {"messages": [wrapped.invoke(state["messages"])]}
+            )
+            .add_edge(START, "chat")
+            .compile(checkpointer=SqliteSaver(conn))
+        )
+        server = arvadio.create_app(
+            app if wrap else model, stream=stream, generative_ui="components"
+        )
+        with TestClient(server, headers=HEAD) as c:
+            row, events = turn(
+                c,
+                "Create an interactive loan calculator for $100,000 at 5% interest over 15 years.",
+            )
+            if version in ("2.0", "invalid-props"):
+                assert not row.get("surfaces") and "UI01" in str(row["events"])
+                assert row["history"][-1][1] == "Text answer"
+            else:
+                assert row["surfaces"][0]["spec"]["schema_version"] == "1.0"
+                assert "ui.create" in events
+                if wrap:
+                    saved = app.get_state(
+                        {"configurable": {"thread_id": row["id"]}}
+                    ).values["messages"][-1]
+                    assert (
+                        saved.response_metadata["arvadio_ui"][0]["args"]["spec"][
+                            "schema_version"
+                        ]
+                        == "1.0"
+                        and not saved.tool_calls
+                    )
+                again, _ = turn(c, "loan calculator", row)
+                assert len(again["surfaces"]) == 2
+    finally:
+        conn.close()
+
+
+class StreamFailure(Exception):
+    body: ClassVar[dict] = {
+        "error": {
+            "status_code": 400,
+            "code": "tool_use_failed",
+            "message": "Tool call validation failed: parameters for tool render_ui /spec missing properties: schema_version",
+            "failed_generation": "private-credential",
+        }
+    }
+    request_id = "req_12345"
+
+
+@pytest.mark.parametrize("wrap", [False, True])
+@pytest.mark.parametrize("partial", [True, False])
+def test_nested_stream_rejection(wrap, partial, caplog):
+    from langchain_core.messages import AIMessageChunk
+    from langchain_core.outputs import ChatGenerationChunk
+
+    calls = []
+
+    class Provider(DemoModel):
+        def _stream(self, messages, stop=None, run_manager=None, **kwargs):
+            calls.append(bool(kwargs.get("tools")))
+            if kwargs.get("tools"):
+                if partial:
+                    yield ChatGenerationChunk(
+                        message=AIMessageChunk(content="Already visible")
+                    )
+                raise StreamFailure(
+                    "private-credential sk-secret Authorization: Bearer abc"
+                )
+            yield ChatGenerationChunk(message=AIMessageChunk(content="Text fallback"))
+
+    provider = Provider()
+    model = arvadio.ui(provider)
+    agent = (
+        graph(lambda state: {"messages": [model.invoke(state["messages"])]})
+        if wrap
+        else provider
+    )
+    with TestClient(
+        arvadio.create_app(agent, debug=True, generative_ui="components"),
+        headers=HEAD,
+        base_url="http://127.0.0.1",
+        client=("127.0.0.1", 5000),
+    ) as c:
+        row, events = turn(c, "loan calculator")
+        trace = c.get("/api/trace", params={"id": row["id"]}).text
+        assert row["history"][-1][1] == (
+            "Already visible" if partial else "Text fallback"
+        )
+        assert calls == ([True] if partial else [True, False])
+        for token in (
+            "UI01",
+            "HTTP 400",
+            "tool_use_failed",
+            "render_ui",
+            "/spec/schema_version",
+            row["execution"][:10],
+        ):
+            assert token in str(row["events"]) and token in caplog.text
+        assert "req_12345" in trace
+        for secret in ("private-credential", "sk-secret", "Bearer abc"):
+            assert secret not in str(row) + events + trace + caplog.text
+
+
+@pytest.mark.parametrize(
+    "status,code",
+    [(401, "MODEL01"), (403, "MODEL01"), (429, "MODEL02"), (503, "NET01")],
+)
+def test_non_retry_status(status, code):
+    from arvadio._ui.model import rejected
+    from arvadio.feedback import diagnosis
+
+    exc = StreamFailure()
+    exc.status_code = status
+    assert not rejected(exc)
+    assert diagnosis(exc)[0] == code
+
+
+def test_private_trace_and_chain(caplog):
+    from arvadio._ui.model import rejected
+    from arvadio.feedback import diagnostics
+
+    assert not rejected(TimeoutError("invalid tool schema"))
+    assert not rejected(ValueError("application function failed"))
+    try:
+        try:
+            raise ValueError(
+                "invalid field jane@example.org postgresql://user:pass@host/db"
+            )
+        except ValueError as exc:
+            raise RuntimeError("sensitive prompt") from exc
+    except RuntimeError as exc:
+        text = diagnostics(exc)
+        assert (
+            "ValueError" in text and "RuntimeError" in text and "invalid field" in text
+        )
+        assert "jane" not in text and "pass@" not in text and "sensitive" not in text
+    with TestClient(arvadio.create_app(str, debug=True), headers=HEAD) as c:
+        assert c.get("/api/trace?id=any").status_code == 403
+
+
+def test_limit_without_tool_call_is_not_a_rejection():
+    from langchain_core.messages import AIMessageChunk
+    from langchain_core.outputs import ChatGenerationChunk
+
+    class Truncated(DemoModel):
+        def _stream(self, messages, **kwargs):
+            yield ChatGenerationChunk(
+                message=AIMessageChunk(
+                    content="Beginning", response_metadata={"finish_reason": "length"}
+                )
+            )
+
+    with TestClient(
+        arvadio.create_app(Truncated(), generative_ui="components"), headers=HEAD
+    ) as c:
+        row, _ = turn(c, "loan calculator")
+        assert row["limited"] and "Model output limit" in str(row["events"])
+        assert "UI01" not in str(row["events"])
+
+
+def test_disabled_mode_does_not_bind():
+    class Plain(DemoModel):
+        def bind_tools(self, *args, **kwargs):
+            raise AssertionError("Unexpected tools")
+
+    model = arvadio.ui(Plain())
+    with TestClient(
+        arvadio.create_app(
+            graph(lambda state: {"messages": [model.invoke(state["messages"])]})
+        ),
+        headers=HEAD,
+    ) as c:
+        row, _ = turn(c, "loan calculator")
+        assert not row.get("surfaces")
+
+
+@pytest.mark.parametrize("debug", [True, False])
+def test_async_error_context_is_filtered(debug, caplog):
+    async def lookup(prompt):
+        try:
+            raise ConnectionError("postgresql://private:user@host/db")
+        except ConnectionError as cause:
+            raise RuntimeError(
+                "Authorization: Bearer private-user jane@example.org"
+            ) from cause
+
+    app = arvadio.create_app(lookup, debug=debug)
+    with TestClient(
+        app, headers=HEAD, base_url="http://127.0.0.1", client=("127.0.0.1", 5000)
+    ) as c:
+        tid = c.post("/api/chats").json()["id"]
+        start = c.post("/api/run", json={"id": tid, "execution": "", "prompt": "hello"})
+        c.get("/api/events", params={"id": tid, **start.json()})
+        row = c.get("/api/chat", params={"id": tid}).json()
+        assert row["error_code"] == "NET01"
+        for field in ("ConnectionError", "NET01", row["execution"][:10], "stream"):
+            assert field in caplog.text and field in str(row["events"])
+        assert ("error" in row) == debug
+        if debug:
+            assert "RuntimeError" in row["error"] and "test_ui_tools.py" in row["error"]
+        for term in ("private-user", "jane@", "postgresql:", "private:user"):
+            assert term not in caplog.text + json.dumps(row)

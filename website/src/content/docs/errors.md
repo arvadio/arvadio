@@ -2,6 +2,8 @@
 title: Error reference
 description: Match a failed chat to its server log and resolve provider, graph, database and tool failures.
 ---
+[Follow a real provider failure through Activity, the terminal and checkpoint state](/diagnostics/)
+
 A failed reply includes a short run ID. Find that same ID in the server terminal to identify the failed turn. Open the help link in the response to jump to its error code.
 
 ## Reproduce an error locally

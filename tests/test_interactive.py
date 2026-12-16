@@ -250,6 +250,8 @@ def test_custom_alias_and_trace():
             components={"sales": {"description": "Total sales", "renderer": "kpi"}},
         ),
         headers=HEAD,
+        base_url="http://127.0.0.1",
+        client=("127.0.0.1", 5000),
     ) as c:
         row, _ = run(c, "sales dashboard")
         assert row["surfaces"][0]["types"]["c"] == "kpi"

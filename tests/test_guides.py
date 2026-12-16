@@ -155,6 +155,49 @@ def test_readme_starter_matches_runnable_guide():
     readme = (ROOT.parents[3] / "README.md").read_text()
     starter = re.search(r"```python\n(.*?)\n```", readme, re.DOTALL)
     assert starter is not None
-    assert f'```python title="app.py"\n{starter[1]}\n```' in (
-        ROOT / "quickstart.md"
-    ).read_text()
+    assert (
+        f'```python title="app.py"\n{starter[1]}\n```'
+        in (ROOT / "quickstart.md").read_text()
+    )
+
+
+def test_implementation_guide_covers_public_contract():
+    import inspect
+    from dataclasses import fields
+
+    guide = (ROOT / "api-internals.md").read_text()
+    names = set(arvadio.__all__)
+    for function in (arvadio.serve, arvadio.create_app):
+        names.update(inspect.signature(function).parameters)
+    names.update(f.name for f in fields(arvadio.Production))
+    assert sorted(n for n in names - {"options"} if f"`{n}`" not in guide) == []
+
+
+def test_component_catalog_and_tool_examples():
+    import json
+
+    from langchain_core.messages import AIMessage
+
+    from arvadio._ui.capabilities import Registry
+    from arvadio._ui.model import surface
+    from arvadio._ui.schema import KINDS
+
+    guide = (ROOT / "components.md").read_text()
+    for kind in (*KINDS, "motion_app"):
+        assert f"| `{kind}` |" in guide
+    registry = Registry("components", {}, {}, None, None)
+    answers = re.findall(r"```json\n(.*?)\n```", guide, re.DOTALL)
+    assert len(answers) >= 4
+    for block in answers:
+        message = AIMessage(
+            content="",
+            tool_calls=[
+                {"id": "example", "name": "render_ui", "args": json.loads(block)}
+            ],
+        )
+        assert (
+            surface(message, registry, registry.allowed(), "example", 0)["spec"][
+                "schema_version"
+            ]
+            == "1.0"
+        )

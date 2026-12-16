@@ -2,6 +2,8 @@
 title: Python API
 description: Explore arvadio.serve, arvadio.create_app and UploadedFile with Python examples for chat, storage, callbacks and uploads.
 ---
+[Follow the full request path](/runtime/) · [Every Python option](/api-internals/) · [Every UI component](/components/) · [Debug a provider failure](/diagnostics/)
+
 [PyPI 0.10.1 Python signatures](/releases/0.10.1/signatures.md) · [PyPI 0.10.1 OpenAPI](/releases/0.10.1/openapi.json)
 
 [Source signatures and defaults](/signatures.md) · [OpenAPI](/openapi.json) · [HTTP and SSE](/protocol/) · [Version changes](/versions/)

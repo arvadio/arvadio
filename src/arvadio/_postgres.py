@@ -245,8 +245,11 @@ class Coordinator(Thread):
                         ).start()
                         continue
                 self.halt.wait(0.1)
-            except Exception:  # noqa: BLE001 - retry queue access after database failover
-                log.warning("Queue unavailable. Retrying worker connection.")
+            except Exception as exc:  # noqa: BLE001 - retry queue access after database failover
+                log.warning(
+                    "DB01 · Worker queue · %s · Retrying worker connection.",
+                    type(exc).__name__,
+                )
                 self.halt.wait(1)
 
     def execute(self, control, key, execution, job, fence, attempt, limit, stopping):
@@ -311,9 +314,11 @@ class Coordinator(Thread):
             )
         except LostClaim:
             log.warning("Discarded a stale worker result.")
-        except Exception:  # noqa: BLE001 - abandoned claims expire and are reconciled
+        except Exception as exc:  # noqa: BLE001 - abandoned claims expire and are reconciled
             log.warning(
-                "Worker lost its claim or identity provider. Awaiting reconciliation."
+                "Run %s · Worker claim or identity · %s · Awaiting reconciliation.",
+                execution[:10],
+                type(exc).__name__,
             )
         finally:
             with m.store.lock:

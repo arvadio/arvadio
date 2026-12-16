@@ -2,13 +2,15 @@
 
 import logging
 import re
+from collections.abc import Callable
 from contextvars import ContextVar
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_core.messages.utils import convert_to_messages
 from langchain_core.runnables import RunnableBinding
+from langgraph.runtime import RunControl
 
 from .capabilities import Registry
 from .schema import OPS, walk
@@ -48,7 +50,7 @@ def instructions(registry, allowed):
         else ""
     )
     return (
-        "Arvadio UI v1.0. Use render_ui only if useful. Prefer local controls. Never emit HTML, React or JSON for UI. Include a short text answer. Executable mini-apps unavailable. Use only trusted data. Allowed types: "
+        "Arvadio UI. Use render_ui only if useful. Prefer local controls. Never emit HTML, React or JSON for UI. Include a short text answer. Executable mini-apps unavailable. Use only trusted data. Allowed types: "
         + catalog
         + assets
     )
@@ -56,7 +58,7 @@ def instructions(registry, allowed):
 
 def tool(allowed):
     hints = [
-        "spec: {schema_version:'1.0',id,type,props,children?}. Each child has unique id,type,props. Props: label,text,value,unit."
+        "spec: {id,type,props,children?}. Each child has unique id,type,props. Props: label,text,value,unit."
     ]
     if "chart" in allowed:
         hints.append(
@@ -93,13 +95,12 @@ def tool(allowed):
                     "spec": {
                         "type": "object",
                         "properties": {
-                            "schema_version": {"type": "string", "enum": ["1.0"]},
                             "id": {"type": "string"},
                             "type": {"type": "string", "enum": list(allowed)},
                             "props": {"type": "object"},
                             "children": {"type": "array", "items": {"type": "object"}},
                         },
-                        "required": ["schema_version", "id", "type"],
+                        "required": ["id", "type"],
                     }
                 },
                 "required": ["spec"],
@@ -187,11 +188,11 @@ def get_tools(mode: Literal["off", "components", "full"] | None = None) -> list[
     """Return fresh LangChain function definitions for a model you own."""
     active = runtime.get()
     if mode is None:
-        mode = active[0].mode if active else "components"
+        mode = active.registry.mode if active else "components"
     registry = Registry(mode, {}, {}, None, None)
     if active:
         return (
-            definitions(active[0].allowed(active[1] and mode == "full"))
+            definitions(active.registry.allowed(active.sandbox and mode == "full"))
             if mode != "off"
             else []
         )
@@ -199,7 +200,20 @@ def get_tools(mode: Literal["off", "components", "full"] | None = None) -> list[
 
 
 UI_NAMES = {"render_ui", "create_mini_app"}
-runtime = ContextVar("arvadio_ui_runtime", default=None)
+
+
+class RunUI(NamedTuple):
+    registry: Registry
+    sandbox: bool
+    progress: Callable
+    debug: bool
+    execution: str
+    warning_trace: Callable
+    stop: RunControl
+    record_limit: Callable
+
+
+runtime: ContextVar[RunUI | None] = ContextVar("arvadio_ui_runtime", default=None)
 TEXT_ONLY = (
     "Answer the original question in plain text. Do not call tools or write UI code."
 )
@@ -266,16 +280,11 @@ def render_message(message, registry, sandbox, execution, index, results):
 def report(exc):
     from pydantic import ValidationError
 
-    from ..feedback import diagnostics
+    from ..feedback import diagnostics, failure
 
     reason = type(exc).__name__
-    status = getattr(exc, "status_code", None)
-    if isinstance(status, int):
-        reason += f" HTTP {status}"
-        if "tool_use_failed" in str(exc):
-            reason += " tool_use_failed"
-        elif rejected(exc):
-            reason += " rejected tool schema"
+    detail = failure(exc)
+    reason += " " + detail.summary()
     if isinstance(exc, ValidationError) and exc.error_count():
         first = exc.errors(
             include_input=False, include_url=False, include_context=False
@@ -314,23 +323,22 @@ def report(exc):
         "Invalid identifiers",
     }:
         reason += " " + str(exc)
-    note = "UI01 · " + reason + " · UI tool unavailable. Using text."
     active = runtime.get()
+    prefix = f"Run {active.execution[:10]} · " if active else ""
+    note = f"UI01 · {prefix}UI fallback · {reason.strip()} · Using text. Check display tool arguments."
     if active:
-        active[2](note)
-    log.warning("%s%s", note, "\n" + diagnostics(exc) if active and active[3] else "")
+        active.progress(note, "warning")
+        if active.debug:
+            active.warning_trace(diagnostics(exc))
+    log.warning(
+        "%s%s", note, "\n" + diagnostics(exc) if active and active.debug else ""
+    )
 
 
 def rejected(exc):
-    # Never retry quota, authentication, transport or general graph failures.
-    status = getattr(exc, "status_code", None)
-    return (
-        status in (400, 422)
-        or (status is None and isinstance(exc, (TypeError, ValueError)))
-    ) and any(
-        term in str(exc).lower()
-        for term in ("tool", "schema", "function", "render_ui", "create_mini_app")
-    )
+    from ..feedback import failure
+
+    return failure(exc).rejected
 
 
 def invoke_ui(
@@ -342,14 +350,20 @@ def invoke_ui(
 ) -> AIMessage:
     """Call one unbound chat model in a graph node. Retry rejected UI only as text."""
     if mode is None:
-        mode = active[0].mode if (active := runtime.get()) else "components"
+        mode = active.registry.mode if (active := runtime.get()) else "components"
     if mode not in ("off", "components", "full"):
         raise ValueError("Choose off, components or full.")
     active = runtime.get()
     registry, sandbox = (
-        active[:2] if active else (Registry(mode, {}, {}, None, None), mode == "full")
+        (active.registry, active.sandbox)
+        if active
+        else (Registry(mode, {}, {}, None, None), mode == "full")
     )
     if mode == "off" or registry.mode == "off":
+        if active and active.debug:
+            log.warning(
+                "Run %s · display tools disabled for this turn", active.execution[:10]
+            )
         return model.invoke(messages, config=config)
     if not isinstance(messages, str):
         messages = (
@@ -361,13 +375,36 @@ def invoke_ui(
     if not prepared:
         return model.invoke(messages, config=config)
     bound, enhanced, allowed = prepared
+    from langchain_core.callbacks import BaseCallbackHandler
+    from langchain_core.runnables.config import merge_configs
+
+    class PartialText(BaseCallbackHandler):
+        def on_llm_new_token(self, token, *, chunk=None, **kwargs):
+            message = getattr(chunk, "message", None)
+            if message is not None and message.text:
+                pieces.append(str(message.text))
+
+    pieces = []
     try:
-        reply = bound.invoke(enhanced, config=config)
+        reply = bound.invoke(
+            enhanced, config=merge_configs(config or {}, {"callbacks": [PartialText()]})
+        )
     except Exception as exc:
         if not rejected(exc):
             raise
         report(exc)
+        if pieces or (active and active.stop.drain_requested):
+            return AIMessage(
+                content="".join(pieces), response_metadata={"arvadio_ui": []}
+            )
     else:
+        if active and active.debug:
+            log.warning(
+                "Run %s · graph model returned %d display calls and %d invalid calls",
+                active.execution[:10],
+                sum(c["name"] in UI_NAMES for c in reply.tool_calls),
+                len(reply.invalid_tool_calls),
+            )
         if not ui_call(reply) and not reply.invalid_tool_calls:
             return reply.model_copy(
                 update={
@@ -384,7 +421,13 @@ def invoke_ui(
             report(exc)
             item = None
         if item or reply.text:
-            # Keep UI metadata out of provider tool-call history on subsequent turns.
+            # Persist normalized specs separately from provider tool-call history.
+            calls = []
+            if item:
+                call = reply.tool_calls[0]
+                if call["name"] == "render_ui":
+                    call = {**call, "args": {"spec": item["spec"]}}
+                calls.append(call)
             return AIMessage(
                 content=reply.text
                 or item["spec"].get("props", {}).get("label")
@@ -393,9 +436,11 @@ def invoke_ui(
                 usage_metadata=reply.usage_metadata,
                 response_metadata={
                     **reply.response_metadata,
-                    "arvadio_ui": reply.tool_calls if item else [],
+                    "arvadio_ui": calls,
                 },
             )
+    if active and active.stop.drain_requested:
+        return AIMessage(content="", response_metadata={"arvadio_ui": []})
     original = (
         [HumanMessage(content=messages)]
         if isinstance(messages, str)
@@ -455,6 +500,15 @@ def prepare(model, data, registry, isolated=False, prompt=None):
     except (TypeError, NotImplementedError, ValueError) as exc:
         report(exc)
         return
+    active = runtime.get()
+    if active and active.debug:
+        log.warning(
+            "Run %s · display tools bound · mode=%s · model=%s · types=%d",
+            active.execution[:10],
+            registry.mode,
+            type(model).__name__,
+            len(allowed),
+        )
     return bound, messages, allowed
 
 
@@ -478,7 +532,10 @@ def surface(message, registry, allowed, execution, index):
             },
         }
     else:
-        raw = args["spec"]
+        if not isinstance(args["spec"], dict):
+            raise ValueError("Malformed arguments")
+        raw = dict(args["spec"])
+        raw.setdefault("schema_version", "1.0")
         if raw.get("type") == "motion_app":
             raise ValueError("Invalid tool")
     tree, _ = registry.parse(raw, allowed)
@@ -495,6 +552,14 @@ def surface(message, registry, allowed, execution, index):
     }
 
 
+def record_limit(chunk):
+    from ..adapters import reached_limit
+
+    active = runtime.get()
+    if active and reached_limit(chunk):
+        active.record_limit()
+
+
 def stream(prepared, config, registry, execution, index, results, stop, fallback=None):
     bound, messages, allowed = prepared
     response = None
@@ -503,6 +568,7 @@ def stream(prepared, config, registry, execution, index, results, stop, fallback
             if stop.drain_requested:
                 return
             response = chunk if response is None else response + chunk
+            record_limit(chunk)
             if chunk.text:
                 yield str(chunk.text)
     except Exception as exc:
@@ -544,6 +610,7 @@ def stream(prepared, config, registry, execution, index, results, stop, fallback
         ):
             if stop.drain_requested:
                 return
+            record_limit(chunk)
             if chunk.text:
                 yield str(chunk.text)
 

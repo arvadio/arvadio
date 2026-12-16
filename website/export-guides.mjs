@@ -111,7 +111,7 @@ for (const file of readdirSync(docs, { recursive: true }).sort()) {
   mkdirSync(dirname('dist/' + path), {recursive:true})
   writeFileSync('dist/' + path, guide)
   full.push(guide)
-  if (['quickstart','examples','support-desk','meridian','first-graph','chat-history','cli','errors'].includes(slug)) assistant.push(guide)
+  if (['quickstart','diagnostics','runtime','api-internals','components','examples','support-desk','meridian','first-graph','chat-history','cli','errors'].includes(slug)) assistant.push(guide)
 }
 const index = [...groups].map(([name, links]) => '## ' + name + '\n\n' + links.join('\n'))
 const offline = assistant.join('\n---\n\n')

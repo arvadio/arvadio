@@ -1,0 +1,19 @@
+name: Feature request
+description: Propose a new capability or a simpler workflow.
+title: "[Feature] "
+body:
+  - type: textarea
+    attributes:
+      label: What should a person using your app be able to do?
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: How do you handle this today?
+      description: Share the smallest example you can using fictional data.
+  - type: textarea
+    attributes:
+      label: What would a successful result look like?
+      description: Include sample Python or interaction steps and any compatibility needs.
+    validations:
+      required: true

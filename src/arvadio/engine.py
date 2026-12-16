@@ -25,7 +25,7 @@ from .adapters import (
     transcript,
     visible,
 )
-from .feedback import diagnosis, diagnostics
+from .feedback import chain, diagnosis, diagnostics, failure
 from .policy import current_principal
 from .store import JSONStore, Store
 
@@ -92,6 +92,7 @@ class Manager:
         self.active = {}
         self.requests = {}
         self.errors = {}
+        self.warnings = {}
         self.live_history = {}
 
     def messages(self, values):
@@ -360,6 +361,7 @@ class Manager:
                     else None,
                 }
             self.errors.pop(key, None)
+            self.warnings.pop(key, None)
             self.store.update(
                 *key,
                 **extra,
@@ -455,7 +457,13 @@ class Manager:
                         ):
                             stop.request_drain("Cancellation requested")
                             return
-                    except Exception:  # noqa: BLE001 - isolate operator callbacks and fail closed
+                    except Exception as exc:  # noqa: BLE001 - drain if the lease is unavailable
+                        log.error(
+                            "DB01 · Run %s · heartbeat · %s%s",
+                            execution[:10],
+                            type(exc).__name__,
+                            "\n" + diagnostics(exc) if self.debug else "",
+                        )
                         stop.request_drain("Storage unavailable")
                         return
 
@@ -488,8 +496,13 @@ class Manager:
                             "usage": activity.usage.copy(),
                         }
                     )
-                except Exception:  # noqa: BLE001 - isolate operator callbacks and fail closed
-                    log.warning("Observer unavailable")
+                except Exception as exc:  # noqa: BLE001 - optional observer
+                    log.warning(
+                        "Run %s · observer unavailable · %s%s",
+                        execution[:10],
+                        type(exc).__name__,
+                        "\n" + diagnostics(exc) if self.debug else "",
+                    )
 
         activity = Activity(
             lambda events: update(events=events), self.names, self.details, self.redact
@@ -521,12 +534,24 @@ class Manager:
 
         sandbox = bool(ui_prompt and isolated)
         ui_handled = False
+
+        def warning_trace(detail):
+            self.warnings[key] = (execution, detail)
+
+        def record_limit():
+            nonlocal limited
+            limited = True
+
         token = widgets.runtime.set(
-            (
+            widgets.RunUI(
                 self.registry if ui_prompt else widgets.disabled,
                 sandbox,
                 progress,
                 self.debug,
+                execution,
+                warning_trace,
+                stop,
+                record_limit,
             )
         )
         results = []
@@ -534,6 +559,7 @@ class Manager:
         limited = False
         partial = ""
         history = row["history"]
+        stage = "input mapping"
         info = {"thread_id": tid, "execution_id": execution}
         log.info("Started workflow", extra=info)
         try:
@@ -556,6 +582,7 @@ class Manager:
             elif self.input_mapper and isinstance(data, dict):
                 data = self.input_mapper(data["messages"][0].content)
             if self.graph:
+                stage = "graph execution"
                 values = {}
                 last_id = None
                 for event in graph_stream(
@@ -594,7 +621,9 @@ class Manager:
                         activity.end(rid)
                     if stop.drain_requested:
                         break
+                stage = "checkpoint read"
                 snap = self.state(tid)
+                stage = "history mapping"
                 final_state = snap.values if snap else values
                 messages = self.messages(final_state)
                 if (
@@ -643,6 +672,7 @@ class Manager:
                     data = self.file_mapper(prompt, files)
                 elif self.input_mapper:
                     data = self.input_mapper(prompt)
+                stage = "model or runnable stream"
                 prepared = None
                 if ui and ui.direct(self.agent) and not self.output_mapper:
                     prepared = ui.prepare(
@@ -745,11 +775,23 @@ class Manager:
                             ).strip()[:100]
                             or title
                         )
-                    except Exception:  # noqa: BLE001 - optional user callback
-                        log.warning("Title unavailable", extra=info)
+                    except Exception as exc:  # noqa: BLE001 - optional title model
+                        note = f"Run {execution[:10]} · Title generation · {type(exc).__name__} · Using first message"
+                        progress(note, "warning")
+                        log.warning(
+                            "%s%s",
+                            note,
+                            "\n" + diagnostics(exc) if self.debug else "",
+                            extra=info,
+                        )
                 with self.store.lock:
                     if not self.store.get(*key)["edited"]:
                         update(title=title, titled=True)
+            if limited:
+                note = f"Run {execution[:10]} · Model output limit reached. Shorten the request or raise the model output budget."
+                progress(note, "warning")
+                log.warning("%s", note, extra=info)
+            stage = "save response"
             additions = {}
             if (
                 status == "completed"
@@ -794,13 +836,34 @@ class Manager:
             ):
                 code = "TOOL01"
                 hint = "A tool failed. Check its inputs and service permissions. Verify whether it changed anything before you retry."
-            progress(f"{code} · {type(exc).__name__} · {hint}", "failed")
+            if code == "TOOL01":
+                stage = "tool execution"
+            elif code == "DB01":
+                stage = "storage or checkpoint"
+            elif any(
+                e["type"] == "model" and e["status"] == "failed"
+                for e in activity.events.values()
+            ):
+                stage = "model invocation or streaming"
+            cause = list(chain(exc))[-1]
+            summary = failure(cause).summary()
+            message = " · ".join(
+                x
+                for x in (
+                    code,
+                    "Run " + execution[:10],
+                    stage,
+                    type(cause).__name__,
+                    summary,
+                    hint,
+                )
+                if x
+            )
+            progress(message, "failed")
             detail = diagnostics(exc) if self.debug else ""
             log.error(
-                "%s · Run %s · %s%s",
-                code,
-                execution[:10],
-                hint,
+                "%s%s",
+                message,
                 "\n" + detail if detail else "",
                 extra=info,
             )

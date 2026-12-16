@@ -169,6 +169,10 @@ def chat(state):
 
 ## Troubleshooting and development
 
+If your model returns code instead of a widget, [trace the model call and graph state](https://arvadio.github.io/diagnostics/). The fixes for missing UI schema versions and nested provider streaming errors are on main. The 0.10.1 wheel predates them.
+
+[How streaming works](https://arvadio.github.io/runtime/) · [Python options](https://arvadio.github.io/api-internals/) · [Component catalog](https://arvadio.github.io/components/)
+
 - Run `arvadio docs errors` for [error codes](https://arvadio.github.io/errors/) or `arvadio docs --export arvadio.md` for an offline assistant guide.
 - Use `arvadio run app.py --share` for a temporary demo. An unverified Cloudflare address may still be waiting for DNS. [Sharing and shutdown](https://arvadio.github.io/cli/#cloudflare)
 - [Test a change locally](https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md) · [Release notes](https://github.com/arvadio/arvadio/blob/main/CHANGELOG.md) · [Apache 2.0 license](https://github.com/arvadio/arvadio/blob/main/LICENSE)

@@ -260,6 +260,148 @@ oidc_identity(
 
 ---
 
+# Python API and implementation guide
+
+Source: https://arvadio.github.io/api-internals/
+
+Trace every public Arvadio Python entry point, application option and production callback from configuration through execution, storage and rendering.
+
+Use this page when deciding where your Python code runs. The [signatures](https://arvadio.github.io/signatures.md) give types and defaults. The [HTTP contract](https://arvadio.github.io/protocol/) describes the client boundary. This guide follows the implementation in [the Python package](https://github.com/arvadio/arvadio/tree/main/src/arvadio).
+
+## Start from a function
+
+Save this file and run `arvadio run app.py --no-share`. Ask for **search**. An input mapper normalizes the query and the output mapper formats the finished dictionary.
+
+**app.py**
+
+```python
+import arvadio
+
+def lookup(service):
+    return {"service": service, "owner": {"search": "Catalog"}.get(service)}
+
+def present(result):
+    return result["owner"] or "No team is registered for that service."
+
+arvadio.serve(lookup, input_mapper=lambda s: s.strip().lower(),
+              output_mapper=present, title="Team directory",
+              suggestions=["Search", "Payments"])
+```
+
+Choose Payments to test the missing entry. Try extra spaces around SEARCH. Remove the output mapper only after changing lookup to return text. A mapper that needs a complete object cannot incrementally format provider tokens.
+
+## Entry points and process ownership
+
+| Public API | What happens when you call it |
+| --- | --- |
+| `serve` | Validates UI mode, combines options and hands control to the development launcher. It normally blocks until shutdown. |
+| `create_app` | Resolves adapters, validates configuration, creates the UI registry and constructs a FastAPI app with a run manager. Your ASGI server owns the socket and lifespan. |
+| `__version__` | Version embedded in the imported module. Compare its file path with your active environment when two installs coexist. |
+
+`serve(agent, asgi=True)` returns the app instead of starting Uvicorn. The launcher accepts `host`, `port`, `open_browser` and `share`. With `asgi=True` configure networking on the host server and omit these launcher options. An ASGI host must run lifespan events so the manager can reconcile interrupted work and close resources.
+
+```python
+from main import app as graph
+import arvadio
+
+application = arvadio.create_app(graph, title="Order desk")
+```
+
+Save this as server.py and start `uvicorn server:application --host 127.0.0.1 --port 8501`. For a shared deployment read [production](https://arvadio.github.io/production/) before choosing a public endpoint. For a temporary demo [CLI sharing](https://arvadio.github.io/cli/) describes link lifetime, DNS and shutdown.
+
+## Agent and transformation options
+
+| Option | Contract and execution point |
+| --- | --- |
+| `agent` | A compiled graph retains state and interrupt handling. A runnable keeps its invocation protocol. A Python callable is wrapped in RunnableLambda. |
+| `adapter` | A callable adapts the supplied agent at construction. A supported string selects an integration that calls a zero-argument factory per turn. |
+| `input_mapper` | Converts the current string before ordinary execution. A custom graph mapper must return the graph's accepted state update. |
+| `file_mapper` | Receives the prompt and a tuple of UploadedFile objects instead of the ordinary input mapper on file turns. Return the entire workflow input. |
+| `output_mapper` | Converts a completed runnable result to a string. A non-string result fails. Graphs use history_mapper instead. |
+| `history_mapper` | Given graph values, return chronological pairs with roles user or assistant and string content. Omit private state. |
+| `context` | Shared graph runtime context forwarded with execution options. Use immutable policy or configuration here. Resolve caller-specific identity at request time. |
+| `async_loop` | A running loop for a graph using asynchronous persistence. Keep it alive for both streaming and state reads. See [async checkpointers](https://arvadio.github.io/memory/async/). |
+
+[External adapters](https://github.com/arvadio/arvadio/blob/main/src/arvadio/_external.py) reduce SDK output to a text contract. CrewAI reads raw after kickoff_async, AutoGen uses the last message, LlamaIndex reads response after aquery, OpenAI Agents reads final_output and Pydantic AI reads output. The streaming Pydantic AI path keeps one producer task and a bounded queue of eight text deltas. If your SDK returns typed objects, supply a small custom callable. See the [integration matrix](https://arvadio.github.io/compatibility/).
+
+### Uploaded documents
+
+An `UploadedFile` holds name, content_type and data. Each call to `open()` creates an independent BytesIO over the same bytes. The browser sends encoded files for this turn. The decoder keeps the basename, checks the file type and enforces a combined 10 MiB decoded limit. Supported extensions are PDF, TXT, MD, CSV and JSON. The PDF prefix check does not replace a scanner. Use a production scan callback before parsing.
+
+```python
+def read_notes(question, files):
+    notes = [file.open().read().decode("utf-8") for file in files
+             if file.content_type == "text/plain"]
+    return {"question": question, "notes": notes}
+```
+
+A later turn does not automatically include those bytes. Decide how to retain authorized text, vectors, document identifiers and expiration metadata. [PDF retrieval](https://arvadio.github.io/langchain/uploads/) covers chunking, embeddings and citations.
+
+## Streaming, history and interruption
+
+| Option | Effect |
+| --- | --- |
+| `stream` | Publish intermediate text when true. False still permits final replies, Activity and provider-internal streaming. |
+| `stream_nodes` | Filter live graph text by LangGraph node name. Saved history is derived separately. |
+| `threads` | Show the conversation sidebar. Hiding it does not remove the thread ID or configure persistence. |
+| `storage` | Metadata backend for titles, status, partials and UI state. Use SQLite for a single host. JSON has reduced capabilities. PostgreSQL requires the distributed policy. |
+| `db` | Explicitly discover existing personal threads via the graph's saver, its own connection or auto. An unrelated connection is rejected. |
+| `history` | auto uses normal discovery rules. local selects personal discovery. browser isolates metadata by browser and cannot be combined with a personal db. |
+| `thread_ids` | Optional zero-argument catalog of existing IDs for personal discovery. Use when a saver cannot list roots. |
+| `title_model` | Separate runnable invoked after the first successful answer to propose a title. A manual edit wins. The title call can transmit part of the first exchange to another provider. |
+| `allow_regenerate` | Enables eligible replay. A graph requires standard message state and a checkpointer. Do not replay irreversible business actions without deduplication. |
+
+[Trace streaming](https://arvadio.github.io/runtime/) to see how chunks are coalesced and recovered. [Reopen existing chats](https://arvadio.github.io/chat-history/) explains which database owns each record. [Approvals](https://arvadio.github.io/workflows/) explains why code before an interrupt can run again.
+
+## Appearance and Activity
+
+| Option | How to choose it |
+| --- | --- |
+| `brand`, `logo` | Sidebar identity and image path. Ensure the browser can load the asset from the deployed origin. |
+| `title`, `description` | Name and optional welcome text. Use the description to tell someone what the assistant can actually do. |
+| `placeholder`, `suggestions` | Composer hint and up to four starter prompts. Selecting a suggestion sends its text through the normal submission path. |
+| `theme`, `accent` | Choose dark, light or system and a six-digit hexadecimal accent. Test contrast in both color schemes. |
+| `font`, `custom_css` | Select system, inter, serif or mono. Only supply trusted CSS. The server checks a 32,768-character limit. |
+| `agent_names` | Map internal graph node names to display labels. Filtering still uses the original names. |
+| `show_tool_details`, `redact` | Details are off by default. Provide a callable that returns only approved text before enabling them. Tool data may contain private customer information. |
+| `debug` | Private development mode with filtered exception details. Disable it on shared services. See [debugging](https://arvadio.github.io/diagnostics/). |
+
+## Generative UI APIs
+
+| Name | Contract |
+| --- | --- |
+| `generative_ui` | off keeps normal text. components enables the declarative catalog. full can add a constrained motion path. |
+| `ui` | Wrap an unbound tool-capable chat model once. The RunnableLambda uses the active graph request's mode and calls the managed invocation helper. Return the entire AIMessage from the node. |
+| `invoke_ui` | Lower-level managed invocation with model, messages and optional mode and config. A rejected display request can fall back to text once. |
+| `tools` | A static list of default component definitions for manual binding. Handle returned calls and receipts in your graph. |
+| `get_tools` | Build a fresh list. Inside a served node it uses current capabilities. Outside a request the default is components. Explicit off returns an empty list. |
+| `ui_model` | Optional visualization pass after a workflow has answered. It consumes a prompt and answer excerpt. Consider privacy, latency and cost before enabling it. |
+| `components` | Up to 32 aliases with description and renderer. Each renderer must already exist in the client. An alias does not register new executable JavaScript. |
+| `assets` | Up to 32 identifiers mapped to same-origin media paths. Register the identifier and serve the actual resource separately. |
+
+Choose a direct model when possible. When you own a graph, place the wrapper in its final answering node. For manual tools see [message receipts](https://arvadio.github.io/first-graph/#interactive-tools). The [component reference](https://arvadio.github.io/components/) covers accepted inputs and the revision protocol.
+
+## Limits and deployment policy
+
+The development manager checks `max_chars` (16,000), `max_active` (3 per owner), `requests_per_minute` (30) and `max_workers` (32 per process). These are separate constraints. A free worker does not override an owner limit. Increasing the worker count can exceed your provider allowance.
+
+Pass `production` to create_app to install a `Production` policy. A `Principal` holds tenant, subject and a frozen set of roles. Ownership is derived from tenant and subject. Roles influence your permission decisions. `current_principal` reads the authenticated context in a tool or node. `oidc_identity` creates a verifier using a configured issuer, audience, HTTPS key URL and tenant claim. See [the policy implementation](https://github.com/arvadio/arvadio/blob/main/src/arvadio/policy.py).
+
+| Policy parameters | Implementation boundary |
+| --- | --- |
+| `authenticate`, `authorize` | Resolve a Principal from the request, then grant individual operations explicitly. Authentication failures and denied permissions stop the request. |
+| `graph_version`, `approval_seconds` | Identify compatible graph state and bound the lifetime of a pending approval. Validate deployment upgrades with an interrupted thread. |
+| `timeout_seconds`, `recursion_limit` | The monitor requests cancellation on deadline. LangGraph enforces a step bound. Blocking dependencies need their own timeouts. |
+| `tenant_limit`, `max_tools`, `max_model_calls`, `max_tokens` | Bound tenant concurrency and callback-observed run costs. Token accounting depends on usage reported by the provider. |
+| `scan`, `purge` | Check uploads before use and provide deletion handling for application-owned data. Deleting sidebar metadata alone cannot erase a separate business store. |
+| `ready`, `observe` | Supply a dependency readiness check and a terminal run observer. Keep metrics free of prompt text. |
+| `resolve`, `worker_mode` | For PostgreSQL, resolve users again in workers. Choose api, worker or both. A worker-only process exposes health and readiness routes. |
+| `lease_seconds`, `max_attempts` | Claims expire without a heartbeat. A fencing value prevents stale writes. Distributed graphs require a shared durable saver and one attempt. |
+
+For a real service, start with [single-host requirements](https://arvadio.github.io/production/), [PostgreSQL coordination](https://arvadio.github.io/distributed/) and [operational checks](https://arvadio.github.io/operations/). Test repeated requests and process restarts against your own database and tools.
+
+---
+
 # Reopen existing conversations
 
 Source: https://arvadio.github.io/chat-history/
@@ -367,6 +509,26 @@ The checkpoint saver holds graph state. The new SQLite index associates chats wi
 2. Add a message, restart with the same connection and verify that the new turn appears once.
 3. If the sidebar is empty, compare the absolute database path with the original process before creating more chats.
 
+## What each database actually stores
+
+When you call `arvadio.serve(app, db=conn)`, the connection must be the one already attached to the graph's saver. The personal catalog reads through that graph. Arvadio does not copy your messages into a second graph database.
+
+| Question | Where the answer comes from |
+| --- | --- |
+| Which conversations appear in this sidebar? | The metadata store's chats rows filtered by owner |
+| What did a checkpointed graph remember? | The graph's current state for configurable.thread_id |
+| Which run is active? | The execution ID and status in the manager and run ledger |
+| Which UI values were edited? | The saved component state and revision in metadata |
+| Can the browser reconnect mid-answer? | The current partial and, with SQLite, recent sequence frames |
+
+For an attached durable saver the default sidebar file lives under .arvadio. Its stem uses the first 16 hex characters of a SHA-256 digest of the resolved launch path. A personal index adds .local. Moving the script or changing the working directory can select a new file. Set an explicit storage path if you need a stable index. With no saver or an InMemorySaver the default metadata database is in memory. A persistent sidebar does not make an in-memory checkpointer durable.
+
+### How existing IDs are found
+
+The [discovery code](https://github.com/arvadio/arvadio/blob/main/src/arvadio/migration.py) checks for a SQLite checkpoints table, selects root checkpoints with an empty namespace, groups by thread ID and orders by the most recent row ID. Subgraph checkpoints do not become separate chats. Other savers use list or alist and their checkpoint timestamps. A custom thread_ids catalog can provide IDs when enumeration is unsupported.
+
+A refresh reconciles the catalog with the saver. Selecting a chat reads the current snapshot and maps it to a display history. If a title exists but messages are absent, inspect the state keys and history_mapper. If the state exists but the sidebar is empty, compare the launch path, metadata path, browser profile and history mode before changing the saver. See [how a new thread is created](https://arvadio.github.io/runtime/).
+
 ---
 
 # Command line
@@ -459,11 +621,296 @@ The launcher reads the `[server]` section in `arvadio.toml` beside the script. I
 
 ---
 
+# Interactive component reference
+
+Source: https://arvadio.github.io/components/
+
+Understand every Arvadio UI type, model tool arguments, client rendering, editable fields, formulas, charts, media, actions and validation limits.
+
+Arvadio renders a validated tree of data. The model selects a tool and proposes values. Python checks the tree. The React client chooses a built-in renderer. Your app supplies any business operations.
+
+## Start with one model
+
+Install a [provider integration](https://arvadio.github.io/providers/) and select a tool-capable model in CHAT_MODEL. A direct chat model needs one UI setting.
+
+**app.py**
+
+```python
+from os import environ
+from langchain.chat_models import init_chat_model
+import arvadio
+
+model = init_chat_model(environ["CHAT_MODEL"])
+arvadio.serve(model, generative_ui="components", suggestions=[
+    "Create a loan calculator for $100,000 at 5% over 15 years",
+    "Chart orders for Mon 12, Tue 18, Wed 15",
+    "Make a form with a required project name",
+])
+```
+
+Run `arvadio run app.py`. The suggestions are prompts, so the model may choose text. For a deterministic chart, run [Pulse](https://github.com/arvadio/arvadio/blob/main/examples/conversations/pulse.py) from the [example ZIP](https://arvadio.github.io/conversations.zip). For a graph, wrap the model before compilation and return the full AIMessage as shown in [the graph guide](https://arvadio.github.io/first-graph/#interactive-tools).
+
+## What the model sees
+
+The client advertises a protocol version and supported components. The server intersects them with configured assets, mode and policy. A direct model uses a local English intent filter to decide when to offer UI tools. A graph wrapper binds inside a served invocation. A plain text-only client cannot request controls. In full mode, a compatible isolated client can also use the motion tool.
+
+The following examples are arguments to render_ui. The **main branch** fills in an omitted root schema_version with 1.0. In the published **0.10.1** release include `"schema_version": "1.0"` inside spec. Explicit incompatible versions fail validation. Persisted events and manually submitted state still require the protocol version.
+
+```json
+{"spec":{"id":"mortgage","type":"loan_calculator","props":{"principal":100000,"annual_interest_percent":5,"tenure_years":15,"currency":"USD"}}}
+```
+
+The client creates editable keys mortgage_amount, mortgage_rate and mortgage_years. It recalculates payments locally. A zero rate divides principal by the number of months. The example excludes taxes, fees and insurance.
+
+## Containers and actions
+
+| Type | How to use it | What happens |
+| --- | --- | --- |
+| row | Place related KPIs in children | Groups items horizontally where space permits |
+| column | Put a chart above its data | Preserves the vertical order of children |
+| grid | Provide repeated cards | Arranges children in a responsive grid |
+| card | Combine a heading and a few fields | Visually groups a single topic |
+| tabs | Give each child a distinct label | Switches the visible section locally |
+| form | Set root props.action to submit | Groups editable children and requests confirmation |
+| button | Use as the root with action submit | Exposes the confirmation action without a separate field layout |
+
+Only the root can declare an action. A display tool is not a business tool. A confirmed form supplies data for a new turn. Your workflow must validate the proposed operation and check permissions before acting.
+
+```json
+{"spec":{"id":"brief","type":"form","props":{"label":"Project brief","action":"submit"},"children":[{"id":"project","type":"input","props":{"label":"Project name","required":true}},{"id":"due","type":"date","props":{"label":"Target date"}}]}}
+```
+
+## Inputs and local calculations
+
+| Type | Key properties | Example and behavior |
+| --- | --- | --- |
+| number | value, min, max, step | Enter a quantity. Values outside the bounds fail validation. |
+| slider | Same numeric properties | Drag an annual rate. Use a positive step. |
+| select | options and value | Supply up to 40 choices. A selected string must appear in options. |
+| checkbox | Boolean value | Use its ID in another component's visible_if property. |
+| input | String value | Collect a short answer. Mark required for submission checks. |
+| date | ISO date string | Use 2026-06-15. The server parses nonempty dates. |
+| document | String value | Edit a longer draft. Saved text belongs to the component state. |
+| loan_calculator | principal, annual_interest_percent, tenure_years, currency | Defaults to 100000, 5, 10 and USD. Use a positive principal, 0–100 percent and 1–100 years. |
+| kpi | value, unit or expression | Show one result with a label and optional unit. |
+| math | expression | Evaluate a numeric expression using the same calculation path as a KPI. |
+
+Expressions use postfix order. The following multiplies hours by 75. Changing 8 to 10 moves the result from 600 to 750 without a model round trip.
+
+```json
+{"spec":{"id":"estimate","type":"column","children":[{"id":"hours","type":"slider","props":{"label":"Hours","value":8,"min":1,"max":40}},{"id":"cost","type":"kpi","props":{"label":"Estimate","unit":"USD","expression":["hours",75,"multiply"]}}]}}
+```
+
+Each token pushes a number, reads a numeric field or consumes operands. Binary operations are add, subtract, multiply, divide, power, min and max. Unary operations are sqrt, sin and cos. Exactly one value must remain. Identifiers must be unique and cannot shadow operators. Use bind to reference an existing field. An unknown binding fails validation.
+
+## Charts and structured content
+
+| Type | Data contract | Rendering |
+| --- | --- | --- |
+| chart | Nonempty data, xKey and numeric yKey | Use bar, line, area, scatter, pie, histogram, heatmap or candlestick. |
+| table | Array of records | Search rows, sort a column or inspect the data behind a chart. At most 24 distinct column names. |
+| map | Each record needs numeric lat and lon | Plots coordinates and displays a table. Latitude must be within 90 degrees and longitude within 180. |
+| timeline | Ordered data records | Each row becomes a list item with values in record order. |
+| diagram | Ordered data records | Displays a sequence of labeled steps. Supply data instead of diagram source code. |
+| heading | text or label | Renders a section heading. |
+| text | text or label | Displays regular text. |
+| product | text or label | Displays product copy. Compose a card with other controls for richer details. |
+| code | text | Displays preformatted code without executing it. |
+
+```json
+{"spec":{"id":"orders","type":"chart","props":{"label":"Daily orders","kind":"area","xKey":"day","yKey":"count","data":[{"day":"Mon","count":12},{"day":"Tue","count":18},{"day":"Wed","count":15}]}}}
+```
+
+A histogram groups numeric observations. Heatmaps additionally require numeric intensity. Candlesticks need low, high and open with both open and the closing y value inside that range. Use numbers such as 1200 instead of formatted strings like "$1,200". Inspect [Plot.tsx](https://github.com/arvadio/arvadio/blob/main/web/src/Plot.tsx) for axis and series construction.
+
+## Media and motion
+
+Configure `assets={"manual": "/docs/manual.pdf"}` in serve and make that same-origin route available to your client. Registration maps names to URLs. It does not copy files. Use the identifier in props.asset. A model cannot register its own URL.
+
+| Type | Source | Behavior |
+| --- | --- | --- |
+| image | PNG, JPG or WebP asset | Lazy-loaded image with label as alternative text |
+| audio | MP3 or WAV asset | Native playback controls |
+| video | MP4 asset | Video player |
+| pdf | PDF asset | Opens a registered document. For user uploads use [file_mapper](https://arvadio.github.io/langchain/uploads/). |
+| motion_app | create_mini_app tool in full mode | Animates a point along 2–60 coordinate pairs from 0 to 100, over more than 0.2 and at most 15 seconds. No generated scripts. |
+
+## From validation to persistence
+
+1. [model.py](https://github.com/arvadio/arvadio/blob/main/src/arvadio/_ui/model.py) takes one display call and builds a root. Keep IDs stable. Names start with a letter and contain at most 48 letters, digits, underscores or hyphens.
+2. [schema.py](https://github.com/arvadio/arvadio/blob/main/src/arvadio/_ui/schema.py) rejects unknown properties and non-finite numbers. Limits include 32,768 serialized bytes, 48 nodes, root depth zero through depth five, 16 children per parent, 48 editable fields and 300 data rows per node.
+3. The worker associates the validated tree with a message index and revision zero. [Interactive.tsx](https://github.com/arvadio/arvadio/blob/main/web/src/Interactive.tsx) dispatches each node to its renderer. Editing a field changes local state first.
+4. PUT /api/ui carries message_id, component_id, revision, schema_version and payload. The server checks ownership and policy, parses the tree again, validates up to 12,000 serialized state bytes and increments revision. A stale revision gives 409. Reload before reapplying your edit.
+5. A confirmed submit uses POST /api/run and a request key. The server verifies the action before constructing a new prompt beginning with Submitted form. This differs from resuming a LangGraph interrupt, which uses a pending interrupt ID.
+
+If a widget becomes text, follow [the diagnostic walkthrough](https://arvadio.github.io/diagnostics/). For transport integrations see the [component schema](https://arvadio.github.io/ui-component-v1.json), [state schema](https://arvadio.github.io/ui-state-v1.json) and [action schema](https://arvadio.github.io/ui-action-v1.json).
+
+---
+
+# Debug a failed model or tool call
+
+Source: https://arvadio.github.io/diagnostics/
+
+Reproduce a Groq tool rejection, read sanitized Arvadio diagnostics, distinguish a UI fallback from a fatal failure, and check streaming and SQLite history.
+
+Start with the result the person saw. A completed answer with a **UI01** warning means the display path encountered a problem. A failed run means the workflow still needs attention. A short answer with a length warning points to the model’s output budget.
+
+The nested provider error handling, automatic display schema version and additional debug fields on this page are on **GitHub main**. The PyPI 0.10.1 implementation predates these fixes. Check the actual environment before comparing results.
+
+```bash
+uv run python -c "import arvadio; print(arvadio.__version__, arvadio.__file__)"
+uv pip show arvadio langchain-core langchain-groq langgraph groq
+```
+
+To try the branch in an isolated test project, install with one of these commands. Recheck your lockfile before adopting it in a team project.
+
+```bash
+uv add "arvadio[sqlite] @ git+https://github.com/arvadio/arvadio.git@main"
+```
+
+```bash
+python -m pip install "arvadio[sqlite] @ git+https://github.com/arvadio/arvadio.git@main"
+```
+
+## Follow a failure without a provider
+
+**app.py**
+
+```python
+import arvadio
+
+def inventory(message: str):
+    if message == "timeout":
+        raise TimeoutError("Upstream request timed out")
+    if message == "format":
+        try:
+            int("unavailable")
+        except ValueError as cause:
+            raise RuntimeError("Invalid upstream value") from cause
+    return "The stock check completed."
+
+arvadio.serve(inventory, title="Stock check",
+              suggestions=["timeout", "format", "retry"])
+```
+
+1. Run `arvadio run app.py --no-share --debug`. Choose **timeout**. Find NET01 and the same ten-character run ID in Activity and the terminal.
+2. Choose **format**. Inspect Developer details. The outer error describes the operation. The inner error shows where conversion failed. Find the first frame in your own file. Correct the parser or missing-value handling there.
+3. Choose **retry**. A later successful turn uses a new execution ID. Compare it to the failed one before correlating logs.
+
+The framework catches run failures at the worker boundary. A startup failure has a file and line instead of a run ID. A request rejected before admission has no execution yet. A browser transport issue can occur after a successful worker completion. Check the [run lifecycle](https://arvadio.github.io/runtime/) before replaying a side effect.
+
+## Reproduce the Groq calculator case
+
+Install langchain-groq and provide GROQ_API_KEY in the server environment. Use a private development database. Save the following as main.py.
+
+```python
+import sqlite3
+import arvadio
+from langchain_groq import ChatGroq
+from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.graph import START, END, MessagesState, StateGraph
+
+llm = ChatGroq(model="openai/gpt-oss-20b", max_retries=0)
+model = arvadio.ui(llm)
+
+def chat(state: MessagesState):
+    answer = model.invoke(state["messages"])
+    return {"messages": [answer]}
+
+conn = sqlite3.connect("chatbot.db", check_same_thread=False)
+builder = StateGraph(MessagesState)
+builder.add_node("chat", chat)
+builder.add_edge(START, "chat")
+builder.add_edge("chat", END)
+app = builder.compile(checkpointer=SqliteSaver(conn))
+```
+
+Replace the earlier app.py with this launcher. Start it with the same private command.
+
+```python
+import arvadio
+from main import app
+
+arvadio.serve(app, title="My Chatbot", stream=True, threads=True,
+              generative_ui="components")
+```
+
+Ask **“Create an interactive loan calculator for $100,000 at 5% interest over 15 years.”** A model can choose text. With a valid calculator response you should see editable inputs and a monthly payment of about $790.79. Edit the term and reload. Then ask another question in the same conversation.
+
+### Why the original request could fail
+
+The original model-facing schema required a protocol field. A provider could reject an otherwise useful call before Arvadio saw it. On main, the model supplies a root ID and type. The renderer copies the spec and adds schema_version 1.0 only when absent. Explicit unsupported versions, invalid identifiers and bad properties still fail. The versioned [wire schema](https://arvadio.github.io/ui-component-v1.json) remains strict.
+
+Groq can open a successful HTTP stream and send an error event later. The SDK may attach a 400 status and tool_use_failed code inside the exception body. [feedback.py](https://github.com/arvadio/arvadio/blob/main/src/arvadio/feedback.py) checks the exception, response and structured body. A safe example of the resulting warning is shown below.
+
+```text
+UI01 · Run be72577299 · UI fallback · APIError HTTP 400 · tool_use_failed · render_ui · /spec/schema_version missing required field
+```
+
+| What happened | What Arvadio does | What to inspect |
+| --- | --- | --- |
+| Provider rejects a display call before any text | Managed path requests one plain answer without display tools | Check vendor support and the model-facing schema |
+| Provider rejects after emitting text | Keep existing text and skip a second answer | Check whether the text is complete before using it |
+| The model returns text plus an invalid component | Keep the usable answer and report validation | Check the first field path, types and allowed components |
+| The text retry also fails | Surface the failing execution and its cause | Inspect the final error as well as the preceding UI warning |
+| User-bound tool call raises inside an arbitrary node | Propagate the node failure | Move the final display call into the managed wrapper if appropriate |
+| Login, quota or transport problem | Handle as a service failure | Check MODEL01, MODEL02 or NET01 |
+| A separate visualization model fails | Preserve the completed primary response | Inspect UI01 before changing the graph |
+
+The retry bound applies to Arvadio's managed display retry. Your SDK, graph and HTTP client may each have separate retry settings. Confirm those before estimating costs.
+
+### Why a widget can disappear
+
+Check each boundary in order. Use sample data in local debug mode.
+
+1. **Mode.** Confirm the process loaded the intended module. For a compatible client, the debug log identifies the bound model, mode and number of offered types. If the mode is off, a plain model invocation is expected.
+2. **Model.** Check whether a display call was returned. A text response with zero calls is different from a rejected call. A finish reason of length means the provider stopped at its output budget. Increasing that budget cannot supply an omitted protocol field reliably.
+3. **State.** Return an AIMessage. A string parser or returning only content loses the tool metadata. In a managed successful result, the wrapper moves display calls into response_metadata under arvadio_ui and clears pending display tool calls. An empty list means no usable widget was selected. Metadata can be absent when the wrapper took a plain path.
+4. **Persistence.** Use the same thread ID and saver. Read the latest snapshot and inspect counts, without printing the conversation. The sidebar index and the graph checkpoint are separate.
+5. **Delivery.** Inspect the completed chat snapshot for surfaces. The renderer checks component support and permissions again. A text-only client receives the text fallback. A graph UI result is normally finalized after the node returns.
+
+```python
+def inspect_last(app, thread_id):
+    config = {"configurable": {"thread_id": thread_id}}
+    state = app.get_state(config)
+    messages = state.values.get("messages", [])
+    if not messages:
+        return {"messages": 0}
+    last = messages[-1]
+    meta = getattr(last, "response_metadata", {})
+    return {
+        "calls": len(getattr(last, "tool_calls", [])),
+        "has_ui_metadata": "arvadio_ui" in meta,
+        "widgets": len(meta.get("arvadio_ui") or []),
+        "finish": meta.get("finish_reason"),
+    }
+```
+
+### Compare the paths
+
+Use a fresh thread for each trial. Vary one setting at a time. Keep the same question and record the installed versions.
+
+- Direct model: pass llm to serve. Compiled graph: use the wrapper in the node. This separates binding from message persistence.
+- Server stream: change stream on serve. This controls publication of partial text.
+- Provider stream: change streaming on ChatGroq. LangChain callbacks can also request streaming. Inspect the SDK request in a local test double to verify which path actually ran.
+- Offline verification in a checkout: run `python -m pytest tests/test_ui_tools.py tests/test_agent_sdks.py -k "groq or sqlite_version or nested_stream"` after installing development dependencies and langchain-groq.
+- Optional live verification: run `python scripts/groq_smoke.py` in the checkout. This sends one synthetic calculator question to Groq and can incur provider charges. The script uses a temporary SQLite saver and distinguishes a calculator from a text-only answer.
+
+## What a developer can see
+
+Normal Activity labels and terminal summaries identify the stage, exception class, code and run when a run exists. For local debug, Developer details shows a filtered exception chain with stack locations. A recovered UI error can be inspected under Developer trace for the current run on the same process. Request identifiers appear only when they match a recognized format. The public summary excludes raw request bodies, generations and stack frames.
+
+Debug messages keep selected diagnostic words and mask other content. Expect some vendor wording to be omitted. This protects prompts that appear inside errors. Third-party SDK logs are independent. Avoid enabling raw request logging with customer data. A hosted service should keep debug off. For a bug report attach the smallest synthetic reproduction, versions, stage, code and whether a text response had begun.
+
+---
+
 # Error reference
 
 Source: https://arvadio.github.io/errors/
 
 Match a failed chat to its server log and resolve provider, graph, database and tool failures.
+
+[Follow a real provider failure through Activity, the terminal and checkpoint state](https://arvadio.github.io/diagnostics/)
 
 A failed reply includes a short run ID. Find that same ID in the server terminal to identify the failed turn. Open the help link in the response to jump to its error code.
 
@@ -751,6 +1198,8 @@ Replace `Hello` with `Welcome` in the node, restart and try again. The interface
 
 ## Interactive tools
 
+For the Groq streaming fix and a complete SQLite example, see [model diagnostics](https://arvadio.github.io/diagnostics/). The published 0.10.1 wheel predates the nested-error fallback on main.
+
 **Requires Arvadio 0.10.1 or newer.** Choose one upgrade command.
 
 ```bash
@@ -992,6 +1441,107 @@ arvadio.serve(app, title="Support desk")
 A plain function sees the latest message. For free-form questions like “Where is B225?”, try [the LangGraph shipment example](https://arvadio.github.io/examples/). For follow-up questions that refer to earlier messages, add a [checkpointer](https://arvadio.github.io/memory/savers/). Before using real customer data, check that the signed-in customer can access each requested order.
 
 [Build a LangChain workflow](https://arvadio.github.io/first-chain/) · [Build a graph](https://arvadio.github.io/first-graph/) · [Troubleshoot startup](https://arvadio.github.io/troubleshooting/)
+
+---
+
+# From a message to a streamed reply
+
+Source: https://arvadio.github.io/runtime/
+
+Trace a Python or LangGraph turn from the React composer through FastAPI, worker execution, SSE replay, checkpoint reads and the final chat snapshot.
+
+A chat has three different identifiers. The **thread ID** chooses a conversation. An **execution ID** identifies one attempt to answer. The **event sequence** is a position inside that attempt. Reconnecting to a stream uses the last two values. Submitting a new question starts another execution.
+
+## Observe a turn without a model
+
+Install Arvadio, save this file and run `arvadio run app.py --no-share`. This generator yields three pieces slowly enough to see them arrive separately.
+
+**app.py**
+
+```python
+from time import sleep
+import arvadio
+
+def status(question: str):
+    yield "Searching the incident log… "
+    sleep(0.2)
+    yield "Search recovered at 09:40 UTC. "
+    sleep(0.2)
+    yield f"Your question was **{question}**."
+
+arvadio.serve(status, storage="incident.sqlite", title="Status desk")
+```
+
+Send **Is search back?**. Use your browser’s Network panel to filter for `api/`. Ignore unrelated refreshes. Find the request that submits the question, then follow that execution ID through the response stream. Avoid sharing unedited network captures because they may contain conversation data.
+
+## 1. Startup and the first conversation
+
+[serve and create_app](https://github.com/arvadio/arvadio/blob/main/src/arvadio/__init__.py) validate options before opening a port. The launcher prepares the app and starts Uvicorn. A function becomes a LangChain RunnableLambda. A compiled graph keeps its own saver. The React client is built into the wheel. It requests configuration, lists chats and creates a thread when needed.
+
+[server.py](https://github.com/arvadio/arvadio/blob/main/src/arvadio/server.py) resolves an owner for each API request. A development browser receives a random HTTP-only cookie. The database uses its SHA-256 digest as the owner. A personal catalog uses the local owner. A production identity derives ownership from tenant and subject. Opening another browser profile can therefore show an empty list even if the same database is open.
+
+`POST /api/chats` calls `Store.create(owner)`. It generates a random UUID using `uuid4().hex` and inserts a row with status `new`, an empty execution ID, empty history and the title **New Chat**. The list endpoint filters unused rows. A new chat does not call your model. The first accepted question supplies the graph's `configurable.thread_id` and metadata.
+
+## 2. Admission and execution
+
+`POST /api/run` includes the thread ID, the execution value last seen by the browser and one kind of input. The server checks ownership and validates the request. With a request key it compares a digest of the request with the stored digest. An identical retry returns the existing execution. Reusing that key for different content gives HTTP 409. Never treat a retry as evidence that an external side effect failed.
+
+[Manager.submit](https://github.com/arvadio/arvadio/blob/main/src/arvadio/engine.py) checks the current run, capacity, pending checkpoints and input size. It creates a new execution UUID, records the run and starts a worker or queues a PostgreSQL job. The HTTP response can return before any model token exists.
+
+| Input | What reaches Python |
+| --- | --- |
+| Ordinary function | Current prompt as a string, unless a mapper transforms it |
+| Compiled graph | A new HumanMessage under messages, plus the thread configuration |
+| Pending approval | A Command with resume values keyed by interrupt ID |
+| Pending work | A continuation with no new user message |
+| Regeneration | An eligible earlier checkpoint selected for replay |
+| File upload | The question and a tuple of UploadedFile objects go to file_mapper |
+
+## 3. How text leaves the model
+
+[adapters.py](https://github.com/arvadio/arvadio/blob/main/src/arvadio/adapters.py) selects the execution method. A synchronous RunnableLambda uses `stream`. Other runnable streams use `astream` bridged to the consumer. An output mapper needs a complete object, so it waits for invoke or ainvoke. A single returned string cannot be split into genuine provider tokens after the model finishes.
+
+Graph execution requests LangGraph v2 events with subgraphs enabled. An explicit `async_loop` owns asynchronous resources. Graphs with no saver or an in-memory saver use the asynchronous path by default. A synchronous durable saver uses the graph's synchronous stream.
+
+| LangGraph event | Arvadio behavior |
+| --- | --- |
+| messages | Append visible assistant content. Ignore UI tool chunks, excluded node names and messages tagged nostream. Separate different assistant message IDs. |
+| values | Keep the latest root state. At completion use the saved snapshot when one exists. |
+| custom | A dictionary with type status and a string message becomes a progress item in Activity. |
+
+The worker accumulates the full partial string. While streaming is enabled it publishes partial updates at most about once per 50 milliseconds. This groups small chunks. It does not promise a network frame per token. Short answers can go straight to the completed snapshot.
+
+## 4. How SSE reaches React
+
+The SQLite [store](https://github.com/arvadio/arvadio/blob/main/src/arvadio/store.py) compares the new partial with the previous one. When the old string is a prefix it emits the suffix as a delta. A rewrite emits replacement text. The following is a simplified wire example.
+
+```text
+id: 5
+data: {"delta":"Search "}
+
+id: 6
+data: {"delta":"recovered."}
+
+data: {"done":true}
+```
+
+The client subscribes to `GET /api/events?id=…&execution=…`. FastAPI returns a streaming response. The SQLite store reads up to 16 frames per batch and retains up to 128 recent frames per execution. The server uses the Last-Event-ID cursor on reconnect. A gap or cursor ahead of the stored sequence triggers a replacement snapshot with resync. Legacy JSON storage uses a different polling path without the SQLite frame ledger.
+
+[subscribe in api.ts](https://github.com/arvadio/arvadio/blob/main/web/src/api.ts) updates text and Activity separately. It can retry an interrupted SSE connection four times at 1.2 second intervals. It ignores individual UI frames and loads the authorized final chat snapshot at completion. Thus a recorded ui.create frame and a visible widget are separate checkpoints in diagnosis. Quick Tunnels use the client polling path described in [sharing](https://arvadio.github.io/cli/#cloudflare).
+
+## 5. Completion and cancellation
+
+For a plain function Arvadio appends the question and assembled answer to chat history. For a checkpointed graph it derives messages from state. A title model may supply a short title on the first successful turn. Without one, the first message supplies up to 60 characters. Manually edited titles take precedence.
+
+Closing a tab only disconnects the reader. Stop asks the server to drain the active execution. A blocking call may return before cancellation takes effect. Inspect external actions before retrying. If a provider signals a length limit, check the output budget separately from transport errors.
+
+## Three experiments
+
+1. Change `stream=False` in the serve call. You still get the full final answer. The provider may still stream internally.
+2. Increase both sleeps to three seconds and refresh after the first phrase. Compare the execution ID before and after reconnection.
+3. Restart with the same SQLite path and browser profile. Compare the sidebar with a second profile. Then ask a follow-up. A visible transcript alone does not add past turns to a plain function's arguments.
+
+Continue with [saved conversation discovery](https://arvadio.github.io/chat-history/), [filtering graph nodes](https://arvadio.github.io/streaming/) and the [HTTP contract](https://arvadio.github.io/protocol/).
 
 ---
 

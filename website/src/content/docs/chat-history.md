@@ -98,3 +98,23 @@ The checkpoint saver holds graph state. The new SQLite index associates chats wi
 1. Start in the original project folder and find a thread you recognize.
 2. Add a message, restart with the same connection and verify that the new turn appears once.
 3. If the sidebar is empty, compare the absolute database path with the original process before creating more chats.
+
+## What each database actually stores
+
+When you call `arvadio.serve(app, db=conn)`, the connection must be the one already attached to the graph's saver. The personal catalog reads through that graph. Arvadio does not copy your messages into a second graph database.
+
+| Question | Where the answer comes from |
+| --- | --- |
+| Which conversations appear in this sidebar? | The metadata store's chats rows filtered by owner |
+| What did a checkpointed graph remember? | The graph's current state for configurable.thread_id |
+| Which run is active? | The execution ID and status in the manager and run ledger |
+| Which UI values were edited? | The saved component state and revision in metadata |
+| Can the browser reconnect mid-answer? | The current partial and, with SQLite, recent sequence frames |
+
+For an attached durable saver the default sidebar file lives under .arvadio. Its stem uses the first 16 hex characters of a SHA-256 digest of the resolved launch path. A personal index adds .local. Moving the script or changing the working directory can select a new file. Set an explicit storage path if you need a stable index. With no saver or an InMemorySaver the default metadata database is in memory. A persistent sidebar does not make an in-memory checkpointer durable.
+
+### How existing IDs are found
+
+The [discovery code](https://github.com/arvadio/arvadio/blob/main/src/arvadio/migration.py) checks for a SQLite checkpoints table, selects root checkpoints with an empty namespace, groups by thread ID and orders by the most recent row ID. Subgraph checkpoints do not become separate chats. Other savers use list or alist and their checkpoint timestamps. A custom thread_ids catalog can provide IDs when enumeration is unsupported.
+
+A refresh reconciles the catalog with the saver. Selecting a chat reads the current snapshot and maps it to a display history. If a title exists but messages are absent, inspect the state keys and history_mapper. If the state exists but the sidebar is empty, compare the launch path, metadata path, browser profile and history mode before changing the saver. See [how a new thread is created](/runtime/).

@@ -1,1 +1,6 @@
+# Default reviewer for all code, examples, documentation and issue forms.
 * @adityassarode
+
+# Keep release workflows and review policy explicitly assigned.
+/.github/workflows/ @adityassarode
+/.github/CODEOWNERS @adityassarode

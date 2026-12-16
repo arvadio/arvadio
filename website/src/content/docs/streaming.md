@@ -70,3 +70,9 @@ Use a provider with token streaming. For a provider that only sends a final mess
 1. Ask for a one-line answer to measure the delay before the first text.
 2. Ask for a numbered list of ten items. Check the last number after the stream finishes.
 3. Stop a long answer and send a new message. Check whether the underlying provider also stops generating.
+
+## Debug the boundary that stopped moving
+
+Use the [offline three-chunk generator](/runtime/) to isolate transport from the provider. If its phrases arrive separately, compare the provider stream with the graph's messages events. If the graph produces deltas but the interface only shows the final reply, check stream_nodes, nostream tags, output mapping and proxy buffering in that order. A callable returning one string has no earlier chunk to publish.
+
+A saved graph can show an answer that differs from its live draft. Live text uses eligible assistant chunks. The final transcript uses the saved snapshot and the history mapper. Filtering a node out of live streaming alone does not remove it from state. To hide intermediate model reasoning from chat, store approved display messages separately and expose those through a history mapper.

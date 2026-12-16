@@ -84,7 +84,10 @@ def test_openai_agents():
     )
 
 
-def test_groq_ui_rejection_retries_only_model():
+@pytest.mark.parametrize("provider_stream", [False, True])
+@pytest.mark.parametrize("server_stream", [False, True])
+@pytest.mark.parametrize("wrapped", [False, True])
+def test_groq_ui_rejection_retries_only_model(provider_stream, server_stream, wrapped):
     import json
 
     import httpx
@@ -100,6 +103,21 @@ def test_groq_ui_rejection_retries_only_model():
         body = json.loads(request.content)
         requests.append(body)
         if "tools" in body:
+            assert "schema_version" not in json.dumps(body["tools"])
+            if body.get("stream"):
+                event = {
+                    "error": {
+                        "status_code": 400,
+                        "code": "tool_use_failed",
+                        "message": "Tool call validation failed for render_ui /spec missing properties: schema_version",
+                        "failed_generation": "private-value",
+                    }
+                }
+                return httpx.Response(
+                    200,
+                    text="data: " + json.dumps(event) + "\n\n",
+                    headers={"Content-Type": "text/event-stream"},
+                )
             return httpx.Response(
                 400,
                 json={
@@ -141,11 +159,12 @@ def test_groq_ui_rejection_retries_only_model():
             api_key="offline",
             http_client=http,
             max_retries=0,
+            streaming=provider_stream,
         )
 
         def node(state):
             calls.append(1)
-            return {"messages": [arvadio.invoke_ui(model, state["messages"])]}
+            return {"messages": [arvadio.ui(model).invoke(state["messages"])]}
 
         graph = (
             StateGraph(MessagesState)
@@ -153,7 +172,11 @@ def test_groq_ui_rejection_retries_only_model():
             .add_edge(START, "chat")
             .compile()
         )
-        app = arvadio.create_app(graph, generative_ui="components")
+        app = arvadio.create_app(
+            graph if wrapped else model,
+            generative_ui="components",
+            stream=server_stream,
+        )
         with TestClient(
             app, headers={"X-Arvadio": "1", "X-Arvadio-UI": "1.0"}
         ) as client:
@@ -170,5 +193,5 @@ def test_groq_ui_rejection_retries_only_model():
             assert row["history"][-1] == ["assistant", "A text answer."]
             assert "UI01" in json.dumps(row["events"])
             assert "private-value" not in json.dumps(row)
-            assert calls == [1]
+            assert calls == ([1] if wrapped else [])
             assert [bool(body.get("tools")) for body in requests] == [True, False]
