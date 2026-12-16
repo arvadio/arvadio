@@ -54,3 +54,9 @@ Test a real provider separately with a dedicated account. For a durable app, res
 ## Next steps
 
 [Troubleshoot](/troubleshooting/) · [LangChain testing](https://docs.langchain.com/oss/python/langchain/test)
+
+## Three examples to try
+
+1. Use a fixed reply to test the graph without a provider key.
+2. Change the expected text temporarily. Confirm the test fails at the assertion you intended.
+3. Restore the assertion and run the suite twice to catch accidental reuse of state.

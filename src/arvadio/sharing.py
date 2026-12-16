@@ -70,6 +70,10 @@ def client_binary():
     return str(target)
 
 
+class PendingDNS(str):
+    """The launching computer could not resolve the assigned hostname."""
+
+
 class Links:
     def __init__(self):
         self.stopped = threading.Event()
@@ -115,7 +119,9 @@ class Links:
             return f"Cloudflare returned HTTP {exc.code}."
         except URLError as exc:
             if isinstance(exc.reason, socket.gaierror):
-                return "DNS could not resolve the temporary trycloudflare.com address."
+                return PendingDNS(
+                    "DNS could not resolve the temporary trycloudflare.com address."
+                )
             return "Could not connect to the public address over HTTPS."
         except (OSError, HTTPException):
             return "The public address did not respond."
@@ -177,15 +183,25 @@ class Links:
                             flush=True,
                         )
                         deadline = time.monotonic() + 60
+                        dns_failures = 0
                         while not self.stopped.is_set() and child.poll() is None:
                             failure = self.check_public(candidate)
-                            if not failure:
+                            if isinstance(failure, PendingDNS):
+                                dns_failures += 1
+                            else:
+                                dns_failures = 0
+                            if not failure or dns_failures >= 2:
                                 with self.lock:
                                     if self.closed or child.poll() is not None:
                                         return
                                     timer.cancel()
                                     self.published = True
                                     self.tunnel = candidate
+                                    if failure:
+                                        print(
+                                            "   Cloudflare   Registered but unverified. Local DNS failed. Try the link on another network, or use the LAN link.",
+                                            flush=True,
+                                        )
                                     print(
                                         "   Cloudflare   " + self.link(candidate),
                                         flush=True,

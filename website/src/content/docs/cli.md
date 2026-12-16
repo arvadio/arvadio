@@ -27,6 +27,7 @@ arvadio.serve(lambda prompt: "Server is ready.", title="Local app")
 | --network | Bind to all IPv4 interfaces for a trusted network |
 | --host 127.0.0.1 | Bind to a specific address |
 | arvadio docs | Open https://arvadio.github.io/ and print guide links in 0.10.0 |
+| arvadio docs --export arvadio.md | Save an offline copy for a coding assistant or a laptop without internet (0.10.1+) |
 | arvadio docs cli | Open [server flags](/cli/#commands-and-flags) in 0.10.0 |
 | arvadio docs errors | Open [error explanations](/errors/) in 0.10.0 |
 | arvadio docs first-graph | Open the [LangGraph guide](/first-graph/#interactive-tools) in 0.10.0 |
@@ -61,7 +62,7 @@ Personal database history and debug mode stay local. In 0.9, invitation links ex
 
 ### Cloudflare
 
-On GitHub main, Arvadio waits for Cloudflare to register the tunnel, then checks that its public HTTPS address reaches your running app. It waits up to a minute for DNS and retries setup once with a fresh tunnel. Local and LAN access remain available while it checks. Press Ctrl+C to stop. Wait for “Arvadio stopped.” before restarting on the same port.
+In 0.10.1, registration and verification are separate. Arvadio waits for a registered tunnel and checks whether the public HTTPS address reaches this instance. If local DNS repeatedly fails, it keeps the tunnel open and prints an **unverified** link. Try it from a phone on mobile data. The hostname can take time to appear. A registered link alone does not guarantee reachability. If registration itself fails there is no usable link. Press Ctrl+C once and wait for “Arvadio stopped.” before restarting.
 
 If the browser reports `DNS_PROBE_POSSIBLE`, check that the server is still running and copy its latest complete link. A DNS lookup can work on the server and fail on a different network. If your network blocks temporary tunnel domains, use the Network link on a trusted LAN or a hosted HTTPS deployment. Keep the invitation suffix private. Restart to invalidate a link that was accidentally shared.
 
@@ -74,3 +75,9 @@ Arvadio looks for `cloudflared` on PATH. On supported Linux, macOS and Windows m
 ## Configuration precedence
 
 The launcher reads the `[server]` section in `arvadio.toml` beside the script. It accepts integer `port` and boolean `open_browser`, `network` and `share`. CLI options override file defaults. The CLI sets `ARVADIO_HOST`, `ARVADIO_PORT`, `ARVADIO_BROWSER`, `ARVADIO_SHARE` and `ARVADIO_DEBUG` for the launched script. Direct Python launches can supply those variables without the CLI. Use 1 for enabled and 0 for disabled switches. Explicit host, port, browser and sharing arguments in `serve` take priority. Debug and personal history restrict network access. Configure `network = false` and `share = false` together for private development. Use `create_app` for the strict HTTPS profile.
+
+## Three examples to try
+
+1. Run arvadio run app.py --no-browser and open the Local URL manually.
+2. Run arvadio run app.py --network for a phone on the same trusted Wi-Fi. Use the complete Network link.
+3. Run arvadio run app.py --share on sample data and test the Cloudflare link over mobile data. Stop the server to end the demo.

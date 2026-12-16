@@ -66,13 +66,7 @@ def ready(
         else "Separate browser histories",
     )
     if ui != "off":
-        table.add_row(
-            "  UI tools",
-            Text(f'{ui} · In graph nodes use arvadio.get_tools(mode="{ui}")'),
-        )
-        table.add_row(
-            "  Guide", Text("https://arvadio.github.io/first-graph/#interactive-tools")
-        )
+        table.add_row("  Interactive", Text(ui.title(), style="bold #bea6ff"))
     if debug:
         table.add_row("  Debug", "Enabled · stack locations visible")
     console.print()
@@ -94,3 +88,20 @@ def ready(
     console.print(
         Text("   Ctrl+C  Stop server    ·    arvadio docs  Open guides\n", style="dim")
     )
+
+
+def shutdown(*, complete=False):
+    console = Console(highlight=False)
+    if complete:
+        console.print(
+            Text.assemble(
+                ("  ✓  ", "bold #68d8b2"), ("Arvadio stopped.", "bold #68d8b2")
+            )
+        )
+    else:
+        console.print(
+            Text.assemble(
+                ("\n  ◌  Stopping Arvadio…", "bold #c2a6ff"),
+                ("  Closing connections and finishing active work.", "dim"),
+            )
+        )

@@ -58,3 +58,9 @@ Send `Warehouse schedule` and click Regenerate. This deterministic example retur
 Regeneration requires an eligible checkpoint immediately following a human turn. Use a durable saver for restart recovery. Resuming a pending step, regenerating an answer and continuing a truncated answer are distinct operations. Arvadio does not expose a full checkpoint time-travel editor.
 
 [Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)
+
+## Three examples to try
+
+1. Generate a draft for Warehouse schedule and regenerate it. A fixed template produces the same text.
+2. Change the subject in a new turn. Check that regeneration uses the most recent eligible prompt.
+3. Open a new chat before entering a message. There is no previous checkpoint to regenerate.

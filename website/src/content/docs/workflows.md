@@ -79,3 +79,9 @@ Submit `Publish the June policy update`. Choose Approve and submit `{"edition": 
 An interrupted node can run again from the beginning. Keep external writes after approval and give each operation an idempotency key. Check the reviewer’s permissions in your own backend. Use a durable saver when reviews may span restarts.
 
 [Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)
+
+## Three examples to try
+
+1. Submit a request and leave the approval pending. Check that the downstream action waits.
+2. Choose Reject and inspect the final answer for Rejected.
+3. Start a new request using sample data and approve it. Verify that the intended action runs once.

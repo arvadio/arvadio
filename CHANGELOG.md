@@ -1,3 +1,9 @@
+# Arvadio 0.10.1
+
+- Wrap a model with `arvadio.ui(model)` and set the UI mode once in `serve`. Existing explicit helpers remain supported.
+- Keep registered tunnels open when local DNS cannot verify them. Show shutdown progress and export guides offline with `arvadio docs --export arvadio.md`.
+- Explore the offline Meridian graph and its interactive revenue chart.
+
 # Arvadio 0.10.0
 
 - Bind UI tools inside LangGraph with `get_tools` and `invoke_ui`. Preserve text on rendering errors and distinguish configuration failures from workflow errors.

@@ -80,3 +80,9 @@ Ask `Where is order A104?`. Expand **Activity** to verify that order_status ran.
 Use a model that supports tool calling. Replace the sample dictionary with an authorized lookup scoped to the current account. Keep permission checks in the tool. Use a durable saver for restart recovery. Review [human approvals](/workflows/) before allowing the agent to change an order.
 
 [Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)
+
+## Three examples to try
+
+1. Ask for A104 and find order_status in Activity. Compare its result with the answer.
+2. Ask about B225 in the same thread. Check the new tool argument before judging the wording.
+3. Ask about Z999. A missing record should lead to clarification, never a fabricated shipment.

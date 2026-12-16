@@ -73,3 +73,9 @@ Run `uvicorn server:api --host 127.0.0.1 --port 8501` behind a same-origin HTTPS
 4. Require a `scan(user, file)` hook for file mappers. Return True only for approved content. Isolate document parsing and limit CPU, page count and outbound connections. Keep long-lived objects in private application storage with audited, authorized access.
 
 The framework rejects production with personal imports, in-memory metadata, JSON metadata, in-memory graphs, missing graph checkpointers or debug. Custom savers must actually persist. Use the [complete working project](/support-desk/) to test approvals and cleanup.
+
+## Three examples to try
+
+1. Sign in with a staging account and create a test conversation.
+2. Sign in independently with a second test account. Verify that its sidebar contains only its own threads.
+3. Restart the service with the same persistent storage and reopen the first conversation as its owner.

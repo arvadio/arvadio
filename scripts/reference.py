@@ -15,6 +15,7 @@ for item in (
     arvadio.create_app,
     arvadio.serve,
     arvadio.get_tools,
+    arvadio.ui,
     arvadio.invoke_ui,
     arvadio.Production,
     arvadio.Principal,

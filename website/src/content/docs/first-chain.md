@@ -57,3 +57,9 @@ chain = prompt | model | StrOutputParser()
 ```
 
 Restart the app. Try `Where is the train station?`. You should now get a different translation. Next try [tools](/langchain/agents/) or the [LangChain quickstart](https://docs.langchain.com/oss/python/langchain/quickstart).
+
+## Three examples to try
+
+1. Send Hello! and expect Bonjour ! from the practice model.
+2. Send Goodbye. The same output confirms the fake model is deterministic.
+3. Change the fake response to Salut ! and restart. If Bonjour ! remains, verify the file and process you launched.

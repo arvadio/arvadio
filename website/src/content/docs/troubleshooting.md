@@ -35,3 +35,9 @@ Close other database editors and finish open transactions. Use the same connecti
 ## A service rejected the request
 
 Check provider credentials on the server, model availability and request quota. Keep keys out of browser messages and bug reports. Enable debug only in a private development environment.
+
+## Three examples to try
+
+1. No terminal command found. Run uv run arvadio --version inside the project to check its environment.
+2. The page opens but a request fails. Inspect Activity for the affected run.
+3. A local reply streams but the proxy buffers it. Compare both paths with the same long prompt.

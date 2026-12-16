@@ -59,3 +59,9 @@ Production checks the run's model-call, token and tool limits before starting an
 The [v1 schema](/ui-component-v1.json) describes the common structure. Runtime validation also limits trees to 48 nodes, depth five beneath the root and 32 KiB of serialized JSON. IDs are unique. Form actions belong on the root. A KPI formula is a postfix list of numbers, numeric input IDs and named operators. For example, `["cost", "count", "multiply"]` computes a total. Derived fields cannot reference each other.
 
 This extension uses Arvadio's own protocol. It does not claim wire compatibility with AG-UI, A2UI, MCP Apps or OpenAI chat completions.
+
+## Three examples to try
+
+1. Create a chat and retain its returned ID for later requests.
+2. Submit a short prompt and track its run ID separately from the chat ID.
+3. Reconnect after a partial stream using the last processed event cursor. Check the final text for duplicates.

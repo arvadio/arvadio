@@ -75,3 +75,9 @@ Run `uv run arvadio run app.py --no-share`. Change CHAT_MODEL and restart to eva
 Streaming, structured output and tool calling are independent capabilities. Verify each one you plan to use. For retrieval, configure an embedding model separately. The browser always receives the text selected by your workflow.
 
 [Provider integrations](https://docs.langchain.com/oss/python/integrations/chat) · [Agent tool calls](/langchain/agents/) · [Error codes](/errors/)
+
+## Three examples to try
+
+1. Choose a local Ollama model already installed on your machine and send a greeting.
+2. Switch CHAT_MODEL to a hosted integration after installing its provider package. Restart to load the new setting.
+3. Send the same short prompt to both models. Compare response time and tool support separately.

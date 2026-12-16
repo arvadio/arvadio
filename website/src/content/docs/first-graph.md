@@ -48,23 +48,23 @@ Replace `Hello` with `Welcome` in the node, restart and try again. The interface
 
 ## Interactive tools
 
-**Requires Arvadio 0.10.0 or newer.** Choose one upgrade command.
+**Requires Arvadio 0.10.1 or newer.** Choose one upgrade command.
 
 ```bash
-python -m pip install -U "arvadio==0.10.0"
+python -m pip install -U "arvadio==0.10.1"
 ```
 
 ```bash
-uv add "arvadio==0.10.0"
+uv add "arvadio==0.10.1"
 ```
 
-Verify the environment that runs your app with `python -c "import arvadio; print(arvadio.__version__, arvadio.get_tools)"`. In a uv project, prefix this command with `uv run`. See the [source signatures](/signatures.md).
+Verify the environment that runs your app with `python -c "import arvadio; print(arvadio.__version__, arvadio.ui)"`. In a uv project, prefix this command with `uv run`. See the [source signatures](/signatures.md).
 
 For a working offline example, run `arvadio run examples/graph_ui.py --no-share` in the [repository checkout](https://github.com/arvadio/arvadio). Choose **Loan calculator**, edit the term and reload. Send “Sales dashboard” in the same conversation to render a chart and filterable table.
 
 ### One model call inside the graph
 
-Suppose your project exports a tool-capable LangChain chat model named `llm` from `models.py`. Use the same mode in the node and the server. No separate `ui_model` is needed.
+Suppose your project exports a tool-capable LangChain chat model named `llm` from `models.py`. Wrap the model once and choose the mode only in serve. No separate `ui_model` is needed.
 
 ```python
 import arvadio
@@ -72,10 +72,10 @@ from langgraph.graph import START, END, MessagesState, StateGraph
 from langgraph.checkpoint.memory import InMemorySaver
 from models import llm
 
-MODE = "components"
+model = arvadio.ui(llm)
 
 def chat(state: MessagesState):
-    answer = arvadio.invoke_ui(llm, state["messages"], mode=MODE)
+    answer = model.invoke(state["messages"])
     return {"messages": [answer]}
 
 builder = StateGraph(MessagesState)
@@ -83,12 +83,12 @@ builder.add_node("chat", chat)
 builder.add_edge(START, "chat")
 builder.add_edge("chat", END)
 app = builder.compile(checkpointer=InMemorySaver())
-arvadio.serve(app, generative_ui=MODE)
+arvadio.serve(app, generative_ui="components")
 ```
 
-Ask “Show a loan calculator for $12,000 at 5% over two years.” Change `MODE` to `"full"` for a motion example such as “Animate a point following a curved path.” Full mode includes components and a restricted numeric motion tool on supported clients. Keep the default `"off"` for text-only apps. The in-memory saver loses state after shutdown.
+Ask “Show a loan calculator for $12,000 at 5% over two years.” Change `generative_ui` to `"full"` for a motion example such as “Animate a point following a curved path.” Full mode includes components and a restricted numeric motion tool on supported clients. Keep the default `"off"` for text-only apps. The in-memory saver loses state after shutdown.
 
-`invoke_ui` binds the permitted definitions and preserves a validated result in the returned AIMessage metadata. Return the entire message in state. Converting it to `answer.content` loses the widget. On the next turn the provider sees a normal assistant message with no outstanding display tool request. The server checks the component types again before emitting UI events. One valid answer takes one model call.
+`arvadio.ui` binds the permitted definitions and preserves a validated result in the returned AIMessage metadata. Return the entire message in state. Converting it to `answer.content` loses the widget. On the next turn the provider sees a normal assistant message with no outstanding display tool request. The server checks the component types again before emitting UI events. One valid answer takes one model call.
 
 A rejected schema or malformed arguments can trigger one additional text-only call if no usable text exists. The helper retries only the model. A completed graph or business action is never repeated for rendering. Open Activity for `UI01`. For debugging, run locally with `arvadio run app.py --debug --no-share`. See [UI fallback](/errors/#ui01).
 
@@ -115,7 +115,7 @@ from langchain_core.messages import SystemMessage, ToolMessage
 components_llm = llm.bind_tools(arvadio_tools)
 full_llm = llm.bind_tools(get_tools(mode="full"))
 # Existing project tools can share the same model call.
-combined = llm.bind_tools([*my_tools, *get_tools(mode=MODE)])
+combined = llm.bind_tools([*my_tools, *get_tools()])
 ```
 
 The exported list is the default components catalog. `get_tools` returns fresh definitions. When called inside a served node, it respects the active mode, client support and permissions. For per-request permissions, bind inside the node. A model bound at module import always sees its static definitions even if a particular client cannot render them.
@@ -143,4 +143,10 @@ def display(state: MessagesState):
 
 Route this display node to END. Substitute `full_llm` for `components_llm` when serving with `generative_ui="full"`. Arvadio reads the last assistant message before the receipts. Each receipt pairs with its original call ID, so a saved chat can continue on providers that require tool results. Do not send these display calls to LangGraph's business ToolNode. If using `combined`, route business calls to their registered handlers and finish those steps before the display node. A receipt is never authorization to execute an action.
 
-With manual binding, a provider can reject the request before your node returns anything. Use `invoke_ui` in the final node for automatic recovery. For a LangChain pipeline, return the AIMessage directly from the last step, for example `chain = prompt | components_llm`. A string output parser discards tool calls.
+With manual binding, a provider can reject the request before your node returns anything. Use `arvadio.ui` in the final node for automatic recovery. For a LangChain pipeline, return the AIMessage directly from the last step, for example `chain = prompt | components_llm`. A string output parser discards tool calls.
+
+## Three examples to try
+
+1. Enter Asha to trace a greeting through the first graph.
+2. In Meridian choose Show revenue trends. Keep the entire assistant message to display the chart.
+3. With a tool-capable model and full mode ask for an animated point on a curve. If you see text, check client support and Activity.

@@ -71,3 +71,9 @@ Ask about an invoice and then a delivery. Verify that only the selected branch a
 Avoid adding an unconditional edge out of the same routing node. Static edges can execute alongside Command destinations. This workflow suggests a queue without writing to a ticket system.
 
 [Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)
+
+## Three examples to try
+
+1. Enter invoice and check that Activity shows Billing.
+2. Enter delivery and inspect the shipping branch.
+3. Enter “invoice for a delivery”. Inspect which condition wins and decide whether mixed requests need a separate queue.

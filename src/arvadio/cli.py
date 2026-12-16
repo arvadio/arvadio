@@ -116,10 +116,7 @@ def start(agent, host, port, open_browser, options):
         class DevelopmentServer(uvicorn.Server):
             def handle_exit(self, sig, frame):
                 if not self.should_exit:
-                    print(
-                        "\n   Stopping Arvadio… Closing connections and finishing active work.",
-                        flush=True,
-                    )
+                    terminal.shutdown()
                 super().handle_exit(sig, frame)
 
         server = DevelopmentServer(
@@ -173,7 +170,7 @@ def start(agent, host, port, open_browser, options):
             if links:
                 links.close()
             if server.started and server.should_exit:
-                print("   Arvadio stopped.", flush=True)
+                terminal.shutdown(complete=True)
 
 
 def settings(path):

@@ -14,7 +14,7 @@ export default defineConfig({
     components: {Footer:'./src/components/Footer.astro',PageTitle:'./src/components/PageTitle.astro',Head:'./src/components/Head.astro',Hero:'./src/components/Hero.astro',SocialIcons:'./src/components/Links.astro'},
     sidebar: [
       {label:'Start here',items:['installation','quickstart','versions',{slug:'examples',label:'Project examples',badge:'Try it'},'providers','concepts','customize']},
-      {label:'Guided tutorials',items:['first-chain','first-graph','interactive','support-desk']},
+      {label:'Guided tutorials',items:['meridian','first-chain','first-graph','interactive','support-desk']},
       {label:'LangChain',collapsed:true,items:['langchain/models','langchain/chains','langchain/agents','langchain/tools','langchain/retrieval','langchain/rag','langchain/uploads','langchain/structured-output','langchain/middleware','langchain/fallbacks']},
       {label:'LangGraph',collapsed:true,items:['langgraph/graphs','langgraph/state','langgraph/routing','langgraph/command','langgraph/send','langgraph/subgraphs','langgraph/functional','workflows','langgraph/context','langgraph/store','langgraph/recovery']},
       {label:'Memory and streaming',items:['chat-history','memory/savers','memory/async','streaming']},

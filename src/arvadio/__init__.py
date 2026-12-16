@@ -8,7 +8,7 @@ from os import PathLike
 from pathlib import Path
 from typing import Any, Literal
 
-from ._ui.model import get_tools, invoke_ui
+from ._ui.model import get_tools, invoke_ui, ui
 from .policy import Principal, Production, current_principal, oidc_identity
 
 
@@ -23,7 +23,7 @@ class UploadedFile:
         return BytesIO(self.data)
 
 
-__version__ = "0.10.0"
+__version__ = "0.10.1"
 tools = get_tools()
 __all__ = [
     "Principal",
@@ -37,6 +37,7 @@ __all__ = [
     "oidc_identity",
     "serve",
     "tools",
+    "ui",
 ]
 
 

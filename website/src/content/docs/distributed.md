@@ -2,7 +2,7 @@
 title: PostgreSQL workers and failover
 description: Run stateless API replicas and PostgreSQL workers, choose a retry policy and test recovery under load.
 ---
-Use SQLite for a single host. For multiple application hosts, Arvadio 0.10.0 adds PostgreSQL coordination. A LangGraph saver stores graph state separately. The examples below distinguish the two deployment modes.
+Use SQLite for a single host. For multiple application hosts, Arvadio 0.10.1 supports PostgreSQL coordination. A LangGraph saver stores graph state separately. The examples below distinguish the two deployment modes.
 
 ## Observe disconnect and stop
 
@@ -28,10 +28,10 @@ With SQLite the service admits work directly up to its limits. There is no durab
 
 ## Split the API from execution
 
-Install the PostgreSQL and identity extras for 0.10.0.
+Install the PostgreSQL and identity extras for 0.10.1.
 
 ```bash
-pip install 'arvadio[postgres,oidc]==0.10.0'
+pip install 'arvadio[postgres,oidc]==0.10.1'
 ```
 
 For an existing application, wire the same workflow and identity directory into both roles. The API verifies incoming credentials. A worker looks up membership again from the tenant and subject, without storing a bearer token. Return `None` for a revoked user. The [runbook example](https://github.com/arvadio/arvadio/blob/main/examples/cluster/service.py) implements these functions.
@@ -86,3 +86,9 @@ DURATION=2h USERS=32 bash scripts/cluster_soak.sh
 ```
 
 The failover drill waits for synchronous replication, kills its own database primary and promotes a standby. The load driver checks chat creation, run admission, SSE completion, exact history and deletion through Nginx. Its report directory includes request percentiles, errors and per-process resident memory samples. Repeat with your workflow and separate load hosts. These local tests cannot establish multi-zone reliability, an enterprise capacity limit or independent assurance.
+
+## Three examples to try
+
+1. Submit a job through one API process and read it through a second one using the same identity.
+2. Restart an idle worker in staging. Check that the remaining worker can accept another request.
+3. Repeat a completed submission with its original idempotency key. Verify a single logical action in your downstream records.

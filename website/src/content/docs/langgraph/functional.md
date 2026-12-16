@@ -64,3 +64,9 @@ Enter `CB-104`, then `ST 208`. Check that the out-of-stock result stays distinct
 Keep unique identifiers intact when adapting this to your own catalog. This entrypoint handles one independent request at a time. Put side effects in idempotent tasks when enabling durable replay.
 
 [Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)
+
+## Three examples to try
+
+1. Look up CB-104. Check for 12 available units.
+2. Try ST 208. Confirm that a space survives the lookup.
+3. Submit an unknown catalog number. Distinguish a missing record from a product with zero stock.

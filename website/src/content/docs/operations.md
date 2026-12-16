@@ -101,3 +101,9 @@ The [distributed setup](/distributed/) was exercised on one Linux machine with P
 | Complete SSE response | 380 ms | 1.5 s | 3.7 s |
 
 The slowest request took 27.1 seconds. Peak resident memory across 474 samples stayed under 94 MiB per Arvadio process. The load generator shared the test host with other jobs. Two separate synchronous replication drills recovered a queued job in 1.17 and 1.34 seconds after killing the primary and promoting a standby. The first reconnect returned 503. Retrying the identical request recovered the original execution. These results apply to the fixture and local network only. Measure your own model, provider latency, memory, database recovery and multi-host workload before setting targets.
+
+## Three examples to try
+
+1. Record idle memory before the first request to establish a baseline.
+2. Run the same workload twice and compare p95 with the median. A slow tail may be hidden by the average.
+3. Stop sending requests. Inspect memory and queue depth after workers drain before increasing concurrency.

@@ -71,3 +71,9 @@ Enter `CUST-125 needs a new receipt.` Confirm the resulting transcript shows the
 The expression covers only the sample reference format. Redact sensitive data before ingestion if original prompts must never appear in storage, traces, logs or browser state. Middleware operates after submission. Additional model calls, tools and attachments require their own controls.
 
 [Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)
+
+## Three examples to try
+
+1. Send “Update CUST-104”. Inspect the message after the hook for [customer].
+2. Put CUST-104 and CUST-205 in one message. Both matches should change.
+3. Try cust-104 with fictional data. The uppercase pattern misses it. Use a case-insensitive expression if both forms are valid.

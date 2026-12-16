@@ -79,3 +79,9 @@ Ask about the returns window. Then ask about a warranty. The second reply should
 The example rebuilds the index at startup. For a larger collection, ingest changed documents in a separate job, use a persistent vector store, enforce permissions on retrieval and evaluate answers against a held-out question set. An embedding provider may receive document contents.
 
 [Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)
+
+## Three examples to try
+
+1. Ask for the return window. Check the number against the source policy.
+2. Ask about a warranty. Confirm the model admits when supporting text is missing.
+3. Change the return period in the source and restart to rebuild this index. Repeat the first question to check freshness.

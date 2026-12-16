@@ -63,3 +63,9 @@ Submit `Guaranteed next-day delivery`. Expect a review request and a policy chec
 Use a wrapper node when the child should keep its state private. Copy only approved output fields to the parent. Add tests for each policy before using results in a real approval process.
 
 [Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)
+
+## Three examples to try
+
+1. Submit “Delivery guaranteed”. The child should flag the promise.
+2. Submit “Expected delivery on Friday”. The keyword check should pass.
+3. Submit “Delivery is not guaranteed”. The false positive shows why keyword matching needs human review.

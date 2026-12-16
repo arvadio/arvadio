@@ -23,7 +23,7 @@ def track(message: str) -> str:
     order_id = message.strip().upper()
     return orders.get(order_id, "Check the order ID on your receipt.")
 
-arvadio.serve(track, title="Dispatch", suggestions=["A104", "B225"])
+arvadio.serve(track, title="Order lookup", suggestions=["A104", "B225"])
 ```
 
 ## 3. Start the chat

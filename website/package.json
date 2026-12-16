@@ -1,6 +1,6 @@
 {
   "name": "arvadio-website",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "",
   "scripts": {
     "build": "astro build && node export-guides.mjs",

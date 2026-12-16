@@ -108,6 +108,68 @@ def sample(prompt):
                     ],
                 },
             }
+    if "revenue" in prompt.lower():
+        months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        values = [
+            18400,
+            21200,
+            19900,
+            24800,
+            27400,
+            26100,
+            29600,
+            33900,
+            31500,
+            36600,
+            38300,
+            42800,
+        ]
+        data = [{"Month": m, "Revenue": v} for m, v in zip(months, values, strict=True)]
+        return {
+            "type": "column",
+            "children": [
+                {
+                    "type": "row",
+                    "id": "metrics",
+                    "children": [
+                        {
+                            "type": "kpi",
+                            "id": "last",
+                            "props": {"label": "December revenue", "value": "$42,800"},
+                        },
+                        {
+                            "type": "kpi",
+                            "id": "delta",
+                            "props": {"label": "Month over month", "value": "+11.7%"},
+                        },
+                        {
+                            "type": "kpi",
+                            "id": "annual",
+                            "props": {
+                                "label": "Annual revenue",
+                                "value": f"${sum(values):,}",
+                            },
+                        },
+                    ],
+                },
+                {
+                    "type": "chart",
+                    "id": "trend",
+                    "props": {
+                        "label": "Monthly revenue · USD",
+                        "kind": "area",
+                        "xKey": "Month",
+                        "yKey": "Revenue",
+                        "data": data,
+                    },
+                },
+                {
+                    "type": "table",
+                    "id": "ledger",
+                    "props": {"label": "Monthly results", "data": data},
+                },
+            ],
+        }
     if "dashboard" in prompt:
         data = [
             {"month": "Jan", "sales": 42},
@@ -189,7 +251,9 @@ class DemoModel(BaseChatModel):
         elif kwargs.get("tools"):
             spec = {"id": "demo", "schema_version": "1.0", **sample(prompt)}
             answer = AIMessage(
-                content="Explore these sample values.",
+                content="**December was the strongest month.** Revenue grew by $4,500 from November, closing the year at $42,800."
+                if "revenue" in prompt.lower()
+                else "Explore these sample values.",
                 tool_calls=[
                     {"name": "render_ui", "args": {"spec": spec}, "id": "demo1"}
                 ],

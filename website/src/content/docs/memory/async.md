@@ -110,3 +110,9 @@ Send two messages in one chat. Expect Saved turn 2. Stop with Ctrl+C to close th
 Keep the connection open for the full server lifetime. A short-lived asyncio.run call may close the loop before Arvadio reads the next checkpoint. Size the driver connection pool for the maximum concurrent runs.
 
 [Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)
+
+## Three examples to try
+
+1. Send a first message and check the initial turn count.
+2. Send another in the same thread. Expect Saved turn 2.
+3. Create a new chat and verify that its counter starts independently before shutting down with Ctrl+C.

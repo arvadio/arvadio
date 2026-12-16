@@ -73,3 +73,9 @@ Select the starter. The answer distinguishes three available units, zero units a
 This independent batch reads up to 20 items. Bound concurrency and request sizes for a live inventory service. Reset per-turn results if adding a checkpointer, or old records will accumulate.
 
 [Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)
+
+## Three examples to try
+
+1. Enter A10 to run one stock lookup.
+2. Enter A10, B20. Compare three units for A10 with zero for B20.
+3. Reverse the inputs. Compare quantities by product ID so completion order cannot change the meaning.

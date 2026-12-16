@@ -92,3 +92,9 @@ arvadio.serve(
 4. Send a test message, restart with the same paths and reopen the new link in the same browser profile at the same address. The profile's chat should return. A fresh browser starts with its own empty list.
 
 The checkpoint saver holds graph state. The new SQLite index associates chats with browser cookies. Clearing cookies loses that association. Existing personal chats stay private and are not automatically assigned to LAN users. For sensitive data, use separate databases, HTTPS and [authenticated deployment](/production/). Browser separation alone does not establish a person's identity. To move old threads to named accounts, verify ownership and implement an explicit migration in your application.
+
+## Three examples to try
+
+1. Start in the original project folder and find a thread you recognize.
+2. Add a message, restart with the same connection and verify that the new turn appears once.
+3. If the sidebar is empty, compare the absolute database path with the original process before creating more chats.

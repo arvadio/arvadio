@@ -68,3 +68,9 @@ Enter `30` and `31` to check both sides of the policy boundary.
 The same context is shared across turns and users. Keep it immutable. Resolve user identity and permissions separately. Verify actual order dates before approving a return.
 
 [Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)
+
+## Three examples to try
+
+1. Send 31 under a 30-day policy. Expect review.
+2. Send 30 to test whether the cutoff includes the final day.
+3. Change the policy to 14 days, restart and send 20. The decision should change without editing the node.

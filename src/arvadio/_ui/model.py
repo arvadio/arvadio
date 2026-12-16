@@ -183,10 +183,13 @@ def definitions(allowed):
     return tools
 
 
-def get_tools(mode: Literal["off", "components", "full"] = "components") -> list[dict]:
+def get_tools(mode: Literal["off", "components", "full"] | None = None) -> list[dict]:
     """Return fresh LangChain function definitions for a model you own."""
+    active = runtime.get()
+    if mode is None:
+        mode = active[0].mode if active else "components"
     registry = Registry(mode, {}, {}, None, None)
-    if active := runtime.get():
+    if active:
         return (
             definitions(active[0].allowed(active[1] and mode == "full"))
             if mode != "off"
@@ -334,10 +337,12 @@ def invoke_ui(
     model,
     messages,
     *,
-    mode: Literal["off", "components", "full"] = "components",
+    mode: Literal["off", "components", "full"] | None = None,
     config=None,
 ) -> AIMessage:
     """Call one unbound chat model in a graph node. Retry rejected UI only as text."""
+    if mode is None:
+        mode = active[0].mode if (active := runtime.get()) else "components"
     if mode not in ("off", "components", "full"):
         raise ValueError("Choose off, components or full.")
     active = runtime.get()
@@ -541,3 +546,13 @@ def stream(prepared, config, registry, execution, index, results, stop, fallback
                 return
             if chunk.text:
                 yield str(chunk.text)
+
+
+def ui(model):
+    """Wrap a LangChain model once. Use normal invoke/ainvoke and inherit serve's mode."""
+    from langchain_core.runnables import RunnableLambda
+
+    def respond(messages, config):
+        return invoke_ui(model, messages, config=config)
+
+    return RunnableLambda(respond)

@@ -65,3 +65,9 @@ Ask for `SLA` in two different chats. Both resolve the same term without sharing
 The example namespace is a public team glossary. Scope private namespaces to a trusted server-side identity. Replace InMemoryStore with a durable store for data that must survive a restart.
 
 [Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)
+
+## Three examples to try
+
+1. Enter SLA to look up Service level agreement.
+2. Start a new chat and ask for SLA again. The shared glossary still answers.
+3. Add a second term to the seed data and restart. Verify that both threads can use public terms without sharing private turns.

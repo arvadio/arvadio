@@ -1,6 +1,6 @@
 ---
 import { version } from '../../package.json'
-import Dispatch from './Dispatch.astro'
+import Revenue from './Revenue.astro'
 const { hero } = Astro.locals.starlightRoute.entry.data
 ---
 <section class="intro">
@@ -14,8 +14,8 @@ const { hero } = Astro.locals.starlightRoute.entry.data
     </div>
   </div>
   <div class="try">
-    <Dispatch/>
-    <div class="legend">Select a sample order to try the lookup.</div>
+    <Revenue/>
+    <div class="legend">Select a month to inspect its revenue.</div>
   </div>
 </section>
 <style>

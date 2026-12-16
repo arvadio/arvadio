@@ -4,7 +4,7 @@ description: Let a chat model choose an editable loan estimate, form, chart or t
 ---
 import LoanDemo from '../../components/LoanDemo.astro'
 
-**Available in Arvadio 0.10.0.** Upgrade with `python -m pip install -U arvadio` or `uv add --upgrade arvadio`. See [the release API](/releases/0.10.0/signatures.md).
+**Use Arvadio 0.10.1 for the single-setting graph examples.** Upgrade with `python -m pip install -U arvadio` or `uv add --upgrade arvadio`. See [the release API](/releases/0.10.0/signatures.md).
 
 ## Try a calculation
 
@@ -61,7 +61,7 @@ The client sends its supported version. A local English keyword filter selects r
 
 ## Keep your existing graph
 
-For a single pass, [bind the tools inside your graph](/first-graph/#interactive-tools). Pass the complete AIMessage from the final node. Use `arvadio.invoke_ui(llm, state["messages"], mode="components")` for managed fallback, or `llm.bind_tools(arvadio.get_tools(mode="full"))` for manual routing. Display tools are never business actions.
+For a single pass, wrap your chat model once with `model = arvadio.ui(llm)`. In the node return `{"messages": [model.invoke(state["messages"])]}`. Keep the complete message so the chart survives. Choose the mode only in `arvadio.serve(app, generative_ui="components")`. [See the complete node and alternative manual routing](/first-graph/#interactive-tools) or [download the working offline graph](/meridian/).
 
 ### Optional second model
 
@@ -108,3 +108,9 @@ Run `arvadio run examples/interactive.py --no-share` from the source tree. Ask f
 - Candlestick uses `xKey` for time, `yKey` for close and three additional numbers named `open`, `low` and `high`. The server rejects records with prices outside their low–high range.
 
 The renderer reads data in supplied order. Sort by timestamp before sending a price series.
+
+## Three examples to try
+
+1. Ask for a loan calculator and change the term. Compare the monthly payment.
+2. Ask for a chart of Jan 10, Feb 20, Mar 15. Check all three plotted values.
+3. Ask for a short definition of revenue. A plain text answer is appropriate when no control helps.

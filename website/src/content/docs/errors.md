@@ -100,3 +100,9 @@ For an exception raised inside a manually bound graph, Arvadio cannot retry arbi
 ## Report a reproducible problem
 
 Include the error code, run ID, Arvadio and Python versions, and a small example with invented data. Remove prompts, keys, connection strings and private documents before sharing logs. See [troubleshooting](/troubleshooting/) for missing history and interrupted replies.
+
+## Three examples to try
+
+1. A launch fails before a URL appears. Check the configuration and filename first.
+2. A chat fails after submission. Match its run ID to Activity before changing the model.
+3. A chart becomes text. Check UI01 and the provider’s tool support before retrying the same request.

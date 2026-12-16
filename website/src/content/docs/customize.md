@@ -92,3 +92,9 @@ export function Revenue() {
 ```
 
 The hook uses browser APIs and requires a client-side React environment. Treat the supplied values as data. Use your own trusted backend as the source of truth for financial records.
+
+## Three examples to try
+
+1. Choose Outline a report and inspect the heading above the prompt.
+2. Replace the first suggestion with a real research question. Restart and check what reaches Python.
+3. Open the longest suggestion on a narrow screen and confirm it remains readable with your theme.

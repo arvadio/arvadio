@@ -60,3 +60,9 @@ Send `simulate` to exercise the fallback. Send a short case description to test 
 Replace the two functions with compatible model runnables. Limit retries to transient errors. Do not retry writes blindly. A fallback after partial tokens have already been emitted can create a misleading combined answer. Prefer final-result formatting when switching providers.
 
 [Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)
+
+## Three examples to try
+
+1. Send a short issue description to exercise the primary path.
+2. Enter simulate to force the backup path and compare its answer.
+3. Send the original issue again. A single failed turn should not permanently switch the primary service.

@@ -68,3 +68,9 @@ Enter `Carrier pickup moved to 16:00` and then `Check dock 3`. The second respon
 MessagesState appends updates by ID. Return only the latest assistant message. Without a saver, the graph cannot read prior notes. InMemorySaver loses state when Python exits. Bound the number of notes or compact long histories to control checkpoint size.
 
 [Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)
+
+## Three examples to try
+
+1. Enter shipping. Look for a Shift handover heading and one bullet.
+2. Try “Call supplier by noon”. Check that the deadline survives formatting.
+3. Start a new thread with a second task. Check whether the node uses only the latest input before adding a running summary.

@@ -1,31 +1,31 @@
 # Arvadio
 
-> Arvadio — Build beyond the prototype. A Python framework for conversational AI with LangChain and LangGraph. Official documentation for the arvadio Python package. Published release: 0.10.0.
+> Arvadio — Build beyond the prototype. A Python framework for conversational AI with LangChain and LangGraph. Official documentation for the arvadio Python package. Published release: 0.10.1.
 
 ## Install and verify
 
 - [Official PyPI package](https://pypi.org/project/arvadio/)
 - [Live release metadata](https://pypi.org/pypi/arvadio/json)
-- [Release 0.10.0](https://pypi.org/project/arvadio/0.10.0/)
+- [Release 0.10.1](https://pypi.org/project/arvadio/0.10.1/)
 - [Installation](https://arvadio.github.io/markdown/installation.md)
 - [Runnable offline quickstart](https://arvadio.github.io/markdown/quickstart.md)
 
 Use Python 3.11–3.14. Install with pip install arvadio or uv add arvadio.
 Check the installed version with arvadio --version. The import is arvadio.
 The PyPI wheel includes the React UI and FastAPI server. Node.js is unnecessary.
-Arvadio 0.10.0 includes PostgreSQL worker coordination, generative UI and agent adapters.
+Arvadio 0.10.1 includes PostgreSQL worker coordination, generative UI and agent adapters.
 
-- [PyPI 0.10.0 Python signatures and defaults](https://arvadio.github.io/releases/0.10.0/signatures.md)
-- [PyPI 0.10.0 OpenAPI contract](https://arvadio.github.io/releases/0.10.0/openapi.json)
-- [Development branch signatures including generative_ui, ui_model, get_tools and invoke_ui](https://arvadio.github.io/signatures.md)
+- [PyPI 0.10.1 Python signatures and defaults](https://arvadio.github.io/releases/0.10.1/signatures.md)
+- [PyPI 0.10.1 OpenAPI contract](https://arvadio.github.io/releases/0.10.1/openapi.json)
+- [Development branch signatures including generative_ui, ui_model, get_tools and ui](https://arvadio.github.io/signatures.md)
 - [LangGraph UI binding and fallback](https://arvadio.github.io/markdown/first-graph.md)
 - [Configuration and runtime errors](https://arvadio.github.io/markdown/errors.md)
 
 For interactive UI install the PyPI release:
-python -m pip install -U "arvadio==0.10.0"
-Use arvadio.invoke_ui(llm, state["messages"], mode="components") inside the graph.
+python -m pip install -U "arvadio==0.10.1"
+Wrap your chat model once with model = arvadio.ui(llm). Inside the graph call model.invoke(state["messages"]).
 Pass the entire AIMessage through state and serve the graph with generative_ui="components".
-The separate ui_model is optional. For manual binding use llm.bind_tools(arvadio.get_tools(mode="full")) and match the server mode.
+The separate ui_model is optional. For manual binding inside a served node use llm.bind_tools(arvadio.get_tools()).
 
 ## Start a local app without an API key
 
@@ -38,7 +38,7 @@ def track(message: str) -> str:
     orders = {"A104": "Packed", "B225": "In transit"}
     return orders.get(message.strip().upper(), "Check the order ID.")
 
-arvadio.serve(track, title="Dispatch", share=False)
+arvadio.serve(track, title="Order lookup", share=False)
 ```
 
 ## Connect a LangGraph workflow
@@ -62,7 +62,7 @@ For FastAPI integration, use arvadio.create_app(app). Keep model keys on the ser
 
 ---
 
-# Arvadio 0.10.0 · Python signatures
+# Arvadio 0.10.1 · Python signatures
 
 ## arvadio.create_app
 
@@ -152,7 +152,17 @@ Return fresh LangChain function definitions for a model you own.
 
 ```python
 get_tools(
-    mode: Literal['off', 'components', 'full'] = 'components',
+    mode: Optional[Literal['off', 'components', 'full']] = None,
+)
+```
+
+## arvadio.ui
+
+Wrap a LangChain model once. Use normal invoke/ainvoke and inherit serve's mode.
+
+```python
+ui(
+    model,
 )
 ```
 
@@ -165,7 +175,7 @@ invoke_ui(
     model,
     messages,
     *,
-    mode: Literal['off', 'components', 'full'] = 'components',
+    mode: Optional[Literal['off', 'components', 'full']] = None,
     config=None,
 )
 ```
@@ -347,6 +357,12 @@ arvadio.serve(
 
 The checkpoint saver holds graph state. The new SQLite index associates chats with browser cookies. Clearing cookies loses that association. Existing personal chats stay private and are not automatically assigned to LAN users. For sensitive data, use separate databases, HTTPS and [authenticated deployment](https://arvadio.github.io/production/). Browser separation alone does not establish a person's identity. To move old threads to named accounts, verify ownership and implement an explicit migration in your application.
 
+## Three examples to try
+
+1. Start in the original project folder and find a thread you recognize.
+2. Add a message, restart with the same connection and verify that the new turn appears once.
+3. If the sidebar is empty, compare the absolute database path with the original process before creating more chats.
+
 ---
 
 # Command line
@@ -382,6 +398,7 @@ arvadio.serve(lambda prompt: "Server is ready.", title="Local app")
 | --network | Bind to all IPv4 interfaces for a trusted network |
 | --host 127.0.0.1 | Bind to a specific address |
 | arvadio docs | Open https://arvadio.github.io/ and print guide links in 0.10.0 |
+| arvadio docs --export arvadio.md | Save an offline copy for a coding assistant or a laptop without internet (0.10.1+) |
 | arvadio docs cli | Open [server flags](https://arvadio.github.io/cli/#commands-and-flags) in 0.10.0 |
 | arvadio docs errors | Open [error explanations](https://arvadio.github.io/errors/) in 0.10.0 |
 | arvadio docs first-graph | Open the [LangGraph guide](https://arvadio.github.io/first-graph/#interactive-tools) in 0.10.0 |
@@ -416,7 +433,7 @@ Personal database history and debug mode stay local. In 0.9, invitation links ex
 
 ### Cloudflare
 
-On GitHub main, Arvadio waits for Cloudflare to register the tunnel, then checks that its public HTTPS address reaches your running app. It waits up to a minute for DNS and retries setup once with a fresh tunnel. Local and LAN access remain available while it checks. Press Ctrl+C to stop. Wait for “Arvadio stopped.” before restarting on the same port.
+In 0.10.1, registration and verification are separate. Arvadio waits for a registered tunnel and checks whether the public HTTPS address reaches this instance. If local DNS repeatedly fails, it keeps the tunnel open and prints an **unverified** link. Try it from a phone on mobile data. The hostname can take time to appear. A registered link alone does not guarantee reachability. If registration itself fails there is no usable link. Press Ctrl+C once and wait for “Arvadio stopped.” before restarting.
 
 If the browser reports `DNS_PROBE_POSSIBLE`, check that the server is still running and copy its latest complete link. A DNS lookup can work on the server and fail on a different network. If your network blocks temporary tunnel domains, use the Network link on a trusted LAN or a hosted HTTPS deployment. Keep the invitation suffix private. Restart to invalidate a link that was accidentally shared.
 
@@ -429,6 +446,12 @@ Arvadio looks for `cloudflared` on PATH. On supported Linux, macOS and Windows m
 ## Configuration precedence
 
 The launcher reads the `[server]` section in `arvadio.toml` beside the script. It accepts integer `port` and boolean `open_browser`, `network` and `share`. CLI options override file defaults. The CLI sets `ARVADIO_HOST`, `ARVADIO_PORT`, `ARVADIO_BROWSER`, `ARVADIO_SHARE` and `ARVADIO_DEBUG` for the launched script. Direct Python launches can supply those variables without the CLI. Use 1 for enabled and 0 for disabled switches. Explicit host, port, browser and sharing arguments in `serve` take priority. Debug and personal history restrict network access. Configure `network = false` and `share = false` together for private development. Use `create_app` for the strict HTTPS profile.
+
+## Three examples to try
+
+1. Run arvadio run app.py --no-browser and open the Local URL manually.
+2. Run arvadio run app.py --network for a phone on the same trusted Wi-Fi. Use the complete Network link.
+3. Run arvadio run app.py --share on sample data and test the Cloudflare link over mobile data. Stop the server to end the demo.
 
 ---
 
@@ -539,6 +562,12 @@ For an exception raised inside a manually bound graph, Arvadio cannot retry arbi
 
 Include the error code, run ID, Arvadio and Python versions, and a small example with invented data. Remove prompts, keys, connection strings and private documents before sharing logs. See [troubleshooting](https://arvadio.github.io/troubleshooting/) for missing history and interrupted replies.
 
+## Three examples to try
+
+1. A launch fails before a URL appears. Check the configuration and filename first.
+2. A chat fails after submission. Match its run ID to Activity before changing the model.
+3. A chart becomes text. Check UI01 and the provider’s tool support before retrying the same request.
+
 ---
 
 # Your first LangGraph app
@@ -597,23 +626,23 @@ Replace `Hello` with `Welcome` in the node, restart and try again. The interface
 
 ## Interactive tools
 
-**Requires Arvadio 0.10.0 or newer.** Choose one upgrade command.
+**Requires Arvadio 0.10.1 or newer.** Choose one upgrade command.
 
 ```bash
-python -m pip install -U "arvadio==0.10.0"
+python -m pip install -U "arvadio==0.10.1"
 ```
 
 ```bash
-uv add "arvadio==0.10.0"
+uv add "arvadio==0.10.1"
 ```
 
-Verify the environment that runs your app with `python -c "import arvadio; print(arvadio.__version__, arvadio.get_tools)"`. In a uv project, prefix this command with `uv run`. See the [source signatures](https://arvadio.github.io/signatures.md).
+Verify the environment that runs your app with `python -c "import arvadio; print(arvadio.__version__, arvadio.ui)"`. In a uv project, prefix this command with `uv run`. See the [source signatures](https://arvadio.github.io/signatures.md).
 
 For a working offline example, run `arvadio run examples/graph_ui.py --no-share` in the [repository checkout](https://github.com/arvadio/arvadio). Choose **Loan calculator**, edit the term and reload. Send “Sales dashboard” in the same conversation to render a chart and filterable table.
 
 ### One model call inside the graph
 
-Suppose your project exports a tool-capable LangChain chat model named `llm` from `models.py`. Use the same mode in the node and the server. No separate `ui_model` is needed.
+Suppose your project exports a tool-capable LangChain chat model named `llm` from `models.py`. Wrap the model once and choose the mode only in serve. No separate `ui_model` is needed.
 
 ```python
 import arvadio
@@ -621,10 +650,10 @@ from langgraph.graph import START, END, MessagesState, StateGraph
 from langgraph.checkpoint.memory import InMemorySaver
 from models import llm
 
-MODE = "components"
+model = arvadio.ui(llm)
 
 def chat(state: MessagesState):
-    answer = arvadio.invoke_ui(llm, state["messages"], mode=MODE)
+    answer = model.invoke(state["messages"])
     return {"messages": [answer]}
 
 builder = StateGraph(MessagesState)
@@ -632,12 +661,12 @@ builder.add_node("chat", chat)
 builder.add_edge(START, "chat")
 builder.add_edge("chat", END)
 app = builder.compile(checkpointer=InMemorySaver())
-arvadio.serve(app, generative_ui=MODE)
+arvadio.serve(app, generative_ui="components")
 ```
 
-Ask “Show a loan calculator for $12,000 at 5% over two years.” Change `MODE` to `"full"` for a motion example such as “Animate a point following a curved path.” Full mode includes components and a restricted numeric motion tool on supported clients. Keep the default `"off"` for text-only apps. The in-memory saver loses state after shutdown.
+Ask “Show a loan calculator for $12,000 at 5% over two years.” Change `generative_ui` to `"full"` for a motion example such as “Animate a point following a curved path.” Full mode includes components and a restricted numeric motion tool on supported clients. Keep the default `"off"` for text-only apps. The in-memory saver loses state after shutdown.
 
-`invoke_ui` binds the permitted definitions and preserves a validated result in the returned AIMessage metadata. Return the entire message in state. Converting it to `answer.content` loses the widget. On the next turn the provider sees a normal assistant message with no outstanding display tool request. The server checks the component types again before emitting UI events. One valid answer takes one model call.
+`arvadio.ui` binds the permitted definitions and preserves a validated result in the returned AIMessage metadata. Return the entire message in state. Converting it to `answer.content` loses the widget. On the next turn the provider sees a normal assistant message with no outstanding display tool request. The server checks the component types again before emitting UI events. One valid answer takes one model call.
 
 A rejected schema or malformed arguments can trigger one additional text-only call if no usable text exists. The helper retries only the model. A completed graph or business action is never repeated for rendering. Open Activity for `UI01`. For debugging, run locally with `arvadio run app.py --debug --no-share`. See [UI fallback](https://arvadio.github.io/errors/#ui01).
 
@@ -664,7 +693,7 @@ from langchain_core.messages import SystemMessage, ToolMessage
 components_llm = llm.bind_tools(arvadio_tools)
 full_llm = llm.bind_tools(get_tools(mode="full"))
 # Existing project tools can share the same model call.
-combined = llm.bind_tools([*my_tools, *get_tools(mode=MODE)])
+combined = llm.bind_tools([*my_tools, *get_tools()])
 ```
 
 The exported list is the default components catalog. `get_tools` returns fresh definitions. When called inside a served node, it respects the active mode, client support and permissions. For per-request permissions, bind inside the node. A model bound at module import always sees its static definitions even if a particular client cannot render them.
@@ -692,7 +721,77 @@ def display(state: MessagesState):
 
 Route this display node to END. Substitute `full_llm` for `components_llm` when serving with `generative_ui="full"`. Arvadio reads the last assistant message before the receipts. Each receipt pairs with its original call ID, so a saved chat can continue on providers that require tool results. Do not send these display calls to LangGraph's business ToolNode. If using `combined`, route business calls to their registered handlers and finish those steps before the display node. A receipt is never authorization to execute an action.
 
-With manual binding, a provider can reject the request before your node returns anything. Use `invoke_ui` in the final node for automatic recovery. For a LangChain pipeline, return the AIMessage directly from the last step, for example `chain = prompt | components_llm`. A string output parser discards tool calls.
+With manual binding, a provider can reject the request before your node returns anything. Use `arvadio.ui` in the final node for automatic recovery. For a LangChain pipeline, return the AIMessage directly from the last step, for example `chain = prompt | components_llm`. A string output parser discards tool calls.
+
+## Three examples to try
+
+1. Enter Asha to trace a greeting through the first graph.
+2. In Meridian choose Show revenue trends. Keep the entire assistant message to display the chart.
+3. With a tool-capable model and full mode ask for an animated point on a curve. If you see text, check client support and Activity.
+
+---
+
+# Build a finance dashboard with LangGraph
+
+Source: https://arvadio.github.io/meridian/
+
+Run an offline Python chat dashboard with an interactive revenue chart, a searchable table and two calculators. Then connect your own LangChain model.
+
+Start with a question a finance team might ask at year end. Which month had the highest sales, and how much did revenue grow? Meridian uses twelve fixed records. You can check every result without buying model credits.
+
+## Start with three rows
+
+Install `pip install arvadio` or `uv add arvadio`. Save this file in your project.
+
+**app.py**
+
+```python
+import arvadio
+
+sales = {"Oct": 36600, "Nov": 38300, "Dec": 42800}
+
+def lookup(message: str) -> str:
+    month = message.strip().title()
+    if month not in sales:
+        return "Choose Oct, Nov or Dec."
+    return f"{month} revenue was ${sales[month]:,}."
+
+arvadio.serve(lookup, title="Meridian", suggestions=list(sales))
+```
+
+Run `arvadio run app.py` or `uv run arvadio run app.py`. Enter `dec` to see $42,800. Enter `Mar` to exercise the missing-data path. Returning zero for a missing record would understate revenue. This function answers with text only.
+
+## Move from lookup to exploration
+
+[Download Meridian](https://arvadio.github.io/meridian.zip), extract both Python files into the same folder and stop the previous server with Ctrl+C. From that folder run `arvadio run graph_ui.py` or `uv run arvadio run graph_ui.py`. Use Arvadio 0.10.1 or later.
+
+![Meridian showing monthly revenue and filtering the table to December](https://arvadio.github.io/meridian.gif)
+
+| Choose | Try this | Check the result |
+| --- | --- | --- |
+| Show revenue trends | Filter the table to Dec | The single row shows 42,800. Compare November at 38,300. The increase is 4,500 divided by 38,300, or 11.7%. |
+| Loan calculator | Double the term while keeping principal and rate fixed | At a positive interest rate, monthly payments fall and total interest rises. |
+| Investment calculator | Enter 1,000 and move the annual rate from 0% to 5% | Ten annual compounding periods turn 1,000 into about 1,629 before taxes and fees. |
+
+## Follow one message through the code
+
+1. In `graph_ui.py`, the suggestion sends its label to the chat node. LangGraph stores the conversation in memory until you stop the process.
+2. In `interactive.py`, the demo model chooses a fixed example. Search for `values =` to find the monthly records. If you edit them, update the fixed summary and totals too.
+3. The node returns the entire assistant message. The browser receives the validated controls. Filtering a row changes your view locally without another model request.
+
+## Use your own model
+
+If your project already exports a tool-capable chat model as `llm`, replace the demo model import and initialization in `graph_ui.py` with these lines.
+
+```python
+from models import llm
+
+model = arvadio.ui(llm)
+```
+
+The model now needs a source for the numbers. For a practice run, send “Chart monthly revenue for Oct 36600, Nov 38300, Dec 42800.” For company data, have an authorized [lookup tool](https://arvadio.github.io/langchain/tools/) select the rows before the display node. Compute financial totals in Python and compare the output with those totals. A model can miscopy a figure.
+
+If you see text instead of a chart, open Activity and check [UI01](https://arvadio.github.io/errors/#ui01). For the underlying message format see [interactive tools](https://arvadio.github.io/first-graph/#interactive-tools).
 
 ---
 
@@ -725,7 +824,7 @@ def track(message: str) -> str:
     order_id = message.strip().upper()
     return orders.get(order_id, "Check the order ID on your receipt.")
 
-arvadio.serve(track, title="Dispatch", suggestions=["A104", "B225"])
+arvadio.serve(track, title="Order lookup", suggestions=["A104", "B225"])
 ```
 
 ## 3. Start the chat

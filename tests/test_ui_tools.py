@@ -72,9 +72,9 @@ def test_graph_native(mode, prompt, kind, helper):
     def chat(state):
         messages = state["messages"]
         reply = (
-            arvadio.invoke_ui(llm, messages, mode=mode)
+            arvadio.ui(llm).invoke(messages)
             if helper
-            else llm.bind_tools(arvadio.get_tools(mode)).invoke(messages)
+            else llm.bind_tools(arvadio.get_tools()).invoke(messages)
         )
         return {"messages": [reply]}
 

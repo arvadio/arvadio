@@ -6,12 +6,11 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 
 import arvadio
 
-model = DemoModel()
-MODE = "components"
+model = arvadio.ui(DemoModel())
 
 
 def chat(state: MessagesState):
-    reply = arvadio.invoke_ui(model, state["messages"], mode=MODE)
+    reply = model.invoke(state["messages"])
     return {"messages": [reply]}
 
 
@@ -24,8 +23,9 @@ app = graph.compile(checkpointer=InMemorySaver())
 if __name__ == "__main__":
     arvadio.serve(
         app,
-        title="Interactive graph",
-        suggestions=["Loan calculator", "Sales dashboard", "Investment calculator"],
-        generative_ui=MODE,
+        title="Meridian",
+        description="Explore a sample business, month by month.",
+        suggestions=["Show revenue trends", "Loan calculator", "Investment calculator"],
+        generative_ui="components",
         share=False,
     )

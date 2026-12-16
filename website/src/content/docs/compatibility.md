@@ -98,3 +98,9 @@ arvadio.serve(build_agent, adapter="pydantic_ai_stream")
 ```
 
 Use the streaming adapter for plain text only. Pydantic AI delta streaming skips result validators. Choose the final-output adapter when validation must complete before display. Use custom callables for typed results. Native checkpoints, approvals and tool traces remain framework-specific. The SDK tests use local model implementations. CrewAI and AutoGen use contract fixtures.
+
+## Three examples to try
+
+1. Try the plain Python function with “shipping”. Expect one word and eight characters.
+2. Pass two words to check how whitespace affects the counts.
+3. Replace the counter with your own adapter. Verify the final text with a fixed response before enabling provider streaming.

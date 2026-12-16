@@ -1,4 +1,4 @@
-# Arvadio 0.10.0 · Python signatures
+# Arvadio 0.10.1 · Python signatures
 
 ## arvadio.create_app
 
@@ -88,7 +88,17 @@ Return fresh LangChain function definitions for a model you own.
 
 ```python
 get_tools(
-    mode: Literal['off', 'components', 'full'] = 'components',
+    mode: Optional[Literal['off', 'components', 'full']] = None,
+)
+```
+
+## arvadio.ui
+
+Wrap a LangChain model once. Use normal invoke/ainvoke and inherit serve's mode.
+
+```python
+ui(
+    model,
 )
 ```
 
@@ -101,7 +111,7 @@ invoke_ui(
     model,
     messages,
     *,
-    mode: Literal['off', 'components', 'full'] = 'components',
+    mode: Optional[Literal['off', 'components', 'full']] = None,
     config=None,
 )
 ```

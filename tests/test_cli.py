@@ -190,7 +190,8 @@ def test_missing_model_setting(tmp_path):
     assert result.returncode == 2 and "Set CHAT_MODEL" in result.stderr
 
 
-def test_tunnel_waits_for_registration(monkeypatch, capsys):
+@pytest.mark.parametrize("persistent_dns", [True, False])
+def test_tunnel_waits_for_registration(monkeypatch, capsys, persistent_dns):
     from arvadio import sharing
 
     links = sharing.Links()
@@ -220,13 +221,19 @@ def test_tunnel_waits_for_registration(monkeypatch, capsys):
     def check(candidate):
         assert links.tunnel is None
         checks.append(candidate)
-        return "DNS pending" if len(checks) == 1 else None
+        return (
+            sharing.PendingDNS("DNS pending")
+            if persistent_dns or len(checks) == 1
+            else None
+        )
 
     monkeypatch.setattr(links, "check_public", check)
     monkeypatch.setattr(links.stopped, "wait", lambda seconds: None)
     links.connect("http://127.0.0.1:8501")
     assert len(checks) == 2
-    assert links.link("https://sample-123.trycloudflare.com") in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert links.link("https://sample-123.trycloudflare.com") in output
+    assert ("unverified" in output) == persistent_dns
     assert links.tunnel is None
 
 

@@ -21,19 +21,19 @@ const intro = `# Arvadio
 Use Python 3.11–3.14. Install with pip install arvadio or uv add arvadio.
 Check the installed version with arvadio --version. The import is arvadio.
 The PyPI wheel includes the React UI and FastAPI server. Node.js is unnecessary.
-Arvadio 0.10.0 includes PostgreSQL worker coordination, generative UI and agent adapters.
+Arvadio ${version} includes PostgreSQL worker coordination, generative UI and agent adapters.
 
 - [PyPI ${version} Python signatures and defaults](${root}releases/${version}/signatures.md)
 - [PyPI ${version} OpenAPI contract](${root}releases/${version}/openapi.json)
-- [Development branch signatures including generative_ui, ui_model, get_tools and invoke_ui](${root}signatures.md)
+- [Development branch signatures including generative_ui, ui_model, get_tools and ui](${root}signatures.md)
 - [LangGraph UI binding and fallback](${root}markdown/first-graph.md)
 - [Configuration and runtime errors](${root}markdown/errors.md)
 
 For interactive UI install the PyPI release:
-python -m pip install -U "arvadio==0.10.0"
-Use arvadio.invoke_ui(llm, state["messages"], mode="components") inside the graph.
+python -m pip install -U "arvadio==${version}"
+Wrap your chat model once with model = arvadio.ui(llm). Inside the graph call model.invoke(state["messages"]).
 Pass the entire AIMessage through state and serve the graph with generative_ui="components".
-The separate ui_model is optional. For manual binding use llm.bind_tools(arvadio.get_tools(mode="full")) and match the server mode.
+The separate ui_model is optional. For manual binding inside a served node use llm.bind_tools(arvadio.get_tools()).
 
 ## Start a local app without an API key
 
@@ -46,7 +46,7 @@ def track(message: str) -> str:
     orders = {"A104": "Packed", "B225": "In transit"}
     return orders.get(message.strip().upper(), "Check the order ID.")
 
-arvadio.serve(track, title="Dispatch", share=False)
+arvadio.serve(track, title="Order lookup", share=False)
 \`\`\`
 
 ## Connect a LangGraph workflow
@@ -102,7 +102,7 @@ for (const file of readdirSync(docs, { recursive: true }).sort()) {
   mkdirSync(dirname('dist/' + path), {recursive:true})
   writeFileSync('dist/' + path, guide)
   full.push(guide)
-  if (['quickstart','first-graph','chat-history','cli','errors'].includes(slug)) assistant.push(guide)
+  if (['quickstart','meridian','first-graph','chat-history','cli','errors'].includes(slug)) assistant.push(guide)
 }
 const index = [...groups].map(([name, links]) => '## ' + name + '\n\n' + links.join('\n'))
 const offline = assistant.join('\n---\n\n')

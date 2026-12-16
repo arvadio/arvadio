@@ -65,3 +65,9 @@ arvadio.serve(check, title="Connection check")
 Run `arvadio run app.py --no-share` or `uv run arvadio run app.py --no-share`. Send a message. The returned version should match the CLI. If it differs, use `python -m arvadio.cli --version` in the same environment.
 
 [Build your first project](/quickstart/) · [Installation errors](/errors/#startup)
+
+## Three examples to try
+
+1. Run python -c "import arvadio" inside the active environment. Success prints nothing.
+2. In a uv project compare uv run arvadio --version with the version in the lockfile.
+3. After upgrading, restart your running process. Python keeps an already imported module in memory.

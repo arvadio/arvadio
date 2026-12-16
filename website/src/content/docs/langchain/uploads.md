@@ -101,3 +101,9 @@ Run `uv run arvadio run app.py --no-share`. Press **+** or drag a PDF into the c
 A message accepts up to five PDF, TXT, MD, CSV or JSON files totaling 10 MiB. Without `file_mapper`, text attachments keep their original inline behavior. File bytes are scoped to the turn. Reattach the file for the next question in this example. For follow-ups, store an authorized document ID in graph state and keep the index in your own tenant-scoped store. Avoid putting raw files in checkpoints.
 
 Scanned pages need OCR. For untrusted PDFs, isolate parsing and set CPU, page, extracted-text and embedding budgets before indexing. The upload limit alone cannot bound decompression or model costs. Keep this example private. See [deployment](/deployment/) and [fixed knowledge bases](/langchain/rag/).
+
+## Three examples to try
+
+1. Drop a text file containing “Shipping takes two days.” Ask for delivery time and check the filename.
+2. Upload a two-page policy PDF. Ask about a clause unique to page two and verify the citation.
+3. Try an image-only scan. If extraction returns no evidence, run OCR before indexing the file.

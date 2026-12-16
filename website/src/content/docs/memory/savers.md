@@ -61,3 +61,9 @@ Enter an update, stop the server and restart it from the same working directory.
 Use this personal mode only for a private database on your own computer. Every local browser can access all discoverable conversations. The SQLite checkpointer stores graph state. Arvadio’s index holds titles, pins and execution metadata. Cross-thread memory belongs in a separate LangGraph store.
 
 [Browse project examples](/examples/) · [Find an error](/errors/) · [Python reference](/reference/)
+
+## Three examples to try
+
+1. Send a distinctive phrase and copy the thread ID locally.
+2. Restart with the same database and open that thread. Verify that the phrase is still present.
+3. Start a separate thread and confirm its state begins empty despite sharing the database.
