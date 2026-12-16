@@ -69,9 +69,9 @@ The examples use deterministic models and local stores. They do not certify ever
 
 [Test your integration](/testing/) · [API reference](/reference/)
 
-## Other Python agents · source preview
+## Other Python agents
 
-The [source build](/interactive/) accepts a callable adapter that takes your agent and returns an Arvadio-compatible runnable, graph or function. For example, `arvadio.serve(client, adapter=lambda client: lambda text: client.ask(text).answer)` passes only the public answer to chat.
+[Arvadio 0.10.0](/interactive/) accepts a callable adapter that takes your agent and returns an Arvadio-compatible runnable, graph or function. For example, `arvadio.serve(client, adapter=lambda client: lambda text: client.ask(text).answer)` passes only the public answer to chat.
 
 For a stateful third-party agent, pass a zero-argument factory so two conversations don't share a mutable instance. Install your framework separately and configure the agent in your own project.
 
@@ -84,7 +84,7 @@ For a stateful third-party agent, pass a zero-argument factory so two conversati
 | `arvadio.serve(build_query_engine, adapter="llama_index")` | `await engine.aquery(text)` | `result.response` |
 | `arvadio.serve(build_agent, adapter="openai_agents")` | `await Runner.run(agent, input=text)` | `result.final_output` |
 
-For example, run a streaming Pydantic AI assistant offline with `pip install pydantic-ai-slim` and the Arvadio source build.
+For example, run a streaming Pydantic AI assistant offline with `pip install pydantic-ai-slim` and Arvadio 0.10.0.
 
 ```python
 import arvadio

@@ -31,9 +31,9 @@ Write headings, lists, fenced code and tables in Markdown. The client renders Gi
 
 Use Ctrl+K or ⌘K to search conversation titles. Open the menu beside a title to pin, rename or delete it. Scroll up to review earlier messages while streaming. The down arrow takes you back to the latest message.
 
-## Source preview · Themes and embedded chat
+## Themes and embedded chat
 
-The following options require the [source build](/interactive/). The 0.9.0 release already supports titles, logos and accent colors.
+The following options require [Arvadio 0.10.0](/interactive/). The 0.9.0 release already supports titles, logos and accent colors.
 
 ```python
 from fastapi import FastAPI

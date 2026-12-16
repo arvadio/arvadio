@@ -26,10 +26,10 @@ arvadio.serve(lambda prompt: "Server is ready.", title="Local app")
 | --share | Request LAN and Cloudflare links |
 | --network | Bind to all IPv4 interfaces for a trusted network |
 | --host 127.0.0.1 | Bind to a specific address |
-| arvadio docs | Open https://arvadio.github.io/ and print guide links on the source build |
-| arvadio docs cli | Open [server flags](/cli/#commands-and-flags) on the source build |
-| arvadio docs errors | Open [error explanations](/errors/) on the source build |
-| arvadio docs first-graph | Open the [LangGraph guide](/first-graph/#interactive-tools) on the source build |
+| arvadio docs | Open https://arvadio.github.io/ and print guide links in 0.10.0 |
+| arvadio docs cli | Open [server flags](/cli/#commands-and-flags) in 0.10.0 |
+| arvadio docs errors | Open [error explanations](/errors/) in 0.10.0 |
+| arvadio docs first-graph | Open the [LangGraph guide](/first-graph/#interactive-tools) in 0.10.0 |
 | arvadio --version | Print the installed version |
 
 Save defaults in arvadio.toml beside the script. CLI flags override file settings. Explicit values passed to serve take priority. For an app using `db=conn`, follow [private LAN migration](/chat-history/#private-lan) before enabling network access.
@@ -40,7 +40,7 @@ Save defaults in arvadio.toml beside the script. CLI flags override file setting
 
 ## Share a running app
 
-**Version 0.9.0 defaults to localhost.** Version 0.8.0 opens links automatically unless you use `--no-share`. In both versions use `uv run arvadio run app.py --share` to request all three routes. Keep the terminal running while others use the app.
+**Version 0.10.0 defaults to localhost.** Version 0.8.0 opens links automatically unless you use `--no-share`. In both versions use `uv run arvadio run app.py --share` to request all three routes. Keep the terminal running while others use the app.
 
 | Terminal row | Who can open it |
 | --- | --- |

@@ -8,7 +8,7 @@ Use Python 3.11–3.14. The wheel includes the React client. Node.js is required
 
 The official distribution is [arvadio on PyPI](https://pypi.org/project/arvadio/). The package name, Python import and command are all `arvadio`. Check the [PyPI release metadata](https://pypi.org/pypi/arvadio/json) for the latest published version and supported Python versions.
 
-**0.9.0 starts privately.** If upgrading from 0.8.0, use `--no-share` until the new version is installed. See [the migration guide](/versions/) before opening existing data.
+**0.10.0 starts privately.** If upgrading from 0.8.0, use `--no-share` until the new version is installed. See [the migration guide](/versions/) before opening existing data.
 
 ### pip and venv
 
@@ -33,7 +33,7 @@ Skip `uv init` in an existing project. The unpinned commands `pip install arvadi
 
 ## Need interactive UI tools?
 
-If `generative_ui` raises an unexpected keyword error, check the installed package with `python -c "import arvadio; print(arvadio.__version__, arvadio.__file__)"`. PyPI 0.9.0 predates these features. See the [source installation and graph example](/first-graph/#interactive-tools) for `get_tools`, `invoke_ui`, `ui_model` and the new CLI topics.
+If `generative_ui` raises an unexpected keyword error, check the installed package with `python -c "import arvadio; print(arvadio.__version__, arvadio.__file__)"`. PyPI 0.9.0 predates these features. See the [installation and graph example](/first-graph/#interactive-tools) for `get_tools`, `invoke_ui`, `ui_model` and the new CLI topics.
 
 ## Choose optional dependencies
 

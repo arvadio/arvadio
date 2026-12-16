@@ -21,8 +21,7 @@ const intro = `# Arvadio
 Use Python 3.11–3.14. Install with pip install arvadio or uv add arvadio.
 Check the installed version with arvadio --version. The import is arvadio.
 The PyPI wheel includes the React UI and FastAPI server. Node.js is unnecessary.
-The repository main branch includes unreleased features. PostgreSQL worker coordination,
-generative UI and the new agent adapters require a source build and are absent from 0.9.0.
+Arvadio 0.10.0 includes PostgreSQL worker coordination, generative UI and agent adapters.
 
 - [PyPI ${version} Python signatures and defaults](${root}releases/${version}/signatures.md)
 - [PyPI ${version} OpenAPI contract](${root}releases/${version}/openapi.json)
@@ -30,8 +29,8 @@ generative UI and the new agent adapters require a source build and are absent f
 - [LangGraph UI binding and fallback](${root}markdown/first-graph.md)
 - [Configuration and runtime errors](${root}markdown/errors.md)
 
-For interactive UI install from GitHub main in a separate environment:
-python -m pip install -U "arvadio @ git+https://github.com/arvadio/arvadio.git@main"
+For interactive UI install the PyPI release:
+python -m pip install -U "arvadio==0.10.0"
 Use arvadio.invoke_ui(llm, state["messages"], mode="components") inside the graph.
 Pass the entire AIMessage through state and serve the graph with generative_ui="components".
 The separate ui_model is optional. For manual binding use llm.bind_tools(arvadio.get_tools(mode="full")) and match the server mode.

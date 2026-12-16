@@ -2,7 +2,7 @@
 title: PostgreSQL workers and failover
 description: Run stateless API replicas and PostgreSQL workers, choose a retry policy and test recovery under load.
 ---
-Use SQLite for a single host. For multiple application hosts, the source build adds PostgreSQL coordination. A LangGraph saver stores graph state separately. The examples below distinguish the two deployment modes.
+Use SQLite for a single host. For multiple application hosts, Arvadio 0.10.0 adds PostgreSQL coordination. A LangGraph saver stores graph state separately. The examples below distinguish the two deployment modes.
 
 ## Observe disconnect and stop
 
@@ -28,10 +28,10 @@ With SQLite the service admits work directly up to its limits. There is no durab
 
 ## Split the API from execution
 
-Install from the [source repository](https://github.com/arvadio/arvadio). The published 0.9.0 package lacks these options.
+Install the PostgreSQL and identity extras for 0.10.0.
 
 ```bash
-pip install '.[postgres,oidc]'
+pip install 'arvadio[postgres,oidc]==0.10.0'
 ```
 
 For an existing application, wire the same workflow and identity directory into both roles. The API verifies incoming credentials. A worker looks up membership again from the tenant and subject, without storing a bearer token. Return `None` for a revoked user. The [runbook example](https://github.com/arvadio/arvadio/blob/main/examples/cluster/service.py) implements these functions.

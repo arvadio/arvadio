@@ -48,14 +48,14 @@ Replace `Hello` with `Welcome` in the node, restart and try again. The interface
 
 ## Interactive tools
 
-**Requires the GitHub source build.** The [0.9.0 wheel](https://pypi.org/project/arvadio/0.9.0/) supports the greeting above. Install the newer tools in a separate environment using one of these commands.
+**Requires Arvadio 0.10.0 or newer.** Choose one upgrade command.
 
 ```bash
-python -m pip install -U "arvadio @ git+https://github.com/arvadio/arvadio.git@main"
+python -m pip install -U "arvadio==0.10.0"
 ```
 
 ```bash
-uv add "arvadio @ git+https://github.com/arvadio/arvadio.git@main"
+uv add "arvadio==0.10.0"
 ```
 
 Verify the environment that runs your app with `python -c "import arvadio; print(arvadio.__version__, arvadio.get_tools)"`. In a uv project, prefix this command with `uv run`. See the [source signatures](/signatures.md).

@@ -85,7 +85,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 
 ## CFG01
 
-**Startup configuration failed.** Read the filename and configuration hint. If `db=conn` conflicts with `--host 0.0.0.0`, follow [private LAN migration](/chat-history/#private-lan). An unexpected `generative_ui` keyword usually means you installed 0.9.0. Check `arvadio --version` and [install the source build](/first-graph/#interactive-tools).
+**Startup configuration failed.** Read the filename and configuration hint. If `db=conn` conflicts with `--host 0.0.0.0`, follow [private LAN migration](/chat-history/#private-lan). An unexpected `generative_ui` keyword usually means you installed 0.9.0. Check `arvadio --version` and [upgrade to 0.10.0](/first-graph/#interactive-tools).
 
 ## UI01
 

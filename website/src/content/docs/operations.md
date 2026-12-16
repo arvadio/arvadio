@@ -4,7 +4,7 @@ description: Run health checks, recover interrupted work, validate backups and i
 ---
 ## Establish a baseline
 
-This private test service lets you confirm that a writable metadata file survives a restart. Use Python 3.12 with the [0.9.0 package](/versions/).
+This private test service lets you confirm that a writable metadata file survives a restart. Use Python 3.12 with the [0.10.0 package](/versions/).
 
 ```python title="app.py"
 import arvadio
@@ -51,7 +51,7 @@ Each admitted run returned its own expected result. The capacity was explicitly 
 
 ## Send run metrics and traces to OpenTelemetry
 
-Install the telemetry extra and the SDK in the service environment. Use `pip install 'arvadio[telemetry]' opentelemetry-sdk` or `uv add 'arvadio[telemetry]' opentelemetry-sdk` with version 0.9.0. For a source build, replace the first dependency with `'.[telemetry]'`.
+Install the telemetry extra and the SDK in the service environment. Use `pip install 'arvadio[telemetry]' opentelemetry-sdk` or `uv add 'arvadio[telemetry]' opentelemetry-sdk` with version 0.10.0. For a source build, replace the first dependency with `'.[telemetry]'`.
 
 With the host's tracer and meter providers configured, attach the observer to the [production policy](/production/) before creating the app.
 
@@ -66,7 +66,7 @@ Configure exporters at process startup and flush them during shutdown. Without p
 
 Chart `arvadio.run.duration` in seconds and `arvadio.run.outcomes` by `arvadio.status`. Inspect failed and timed-out outcomes separately. Compare `arvadio.run.reported` with `arvadio.run.models` before relying on token totals. Missing provider reports can cause undercounting. Reconcile with provider invoices for billing. Each span represents an execution segment, including a pause or resume. The observer excludes prompts, identities, run IDs and thread IDs.
 
-## Inspect a run · source preview
+## Inspect a run
 
 On your own machine, launch `arvadio run app.py --debug --no-share`. Open **Developer trace** under a reply to see observed event IDs, parent relationships, start and end timestamps, status and available token counters. For the authenticated API, require a specific developer role for both `GET /api/trace` and `trace:read`. Fetch `/api/trace?id=…` for a conversation you own. The trace excludes raw prompts, tool arguments and model reasoning. Token totals depend on provider reports.
 
