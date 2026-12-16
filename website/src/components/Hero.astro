@@ -1,10 +1,11 @@
 ---
+import { version } from '../../package.json'
 import Dispatch from './Dispatch.astro'
 const { hero } = Astro.locals.starlightRoute.entry.data
 ---
 <section class="intro">
   <div>
-    <div class="eyebrow"><span></span> Arvadio SDK <b>Python 3.11–3.14</b></div>
+    <div class="eyebrow"><span></span> Arvadio SDK <strong title="Latest PyPI release">v{version}</strong> <b>Python 3.11–3.14</b></div>
     <h1 id="_top" data-page-title>Build beyond the <em>prototype.</em></h1>
     <p>{hero?.tagline}</p>
     <div class="links">
@@ -19,8 +20,9 @@ const { hero } = Astro.locals.starlightRoute.entry.data
 </section>
 <style>
 .intro{display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:6%;padding:clamp(2.5rem,6vw,5.5rem) 0;border-bottom:1px solid var(--sl-color-hairline)}
-.eyebrow{display:flex;gap:.65rem;align-items:center;font-size:.83rem;font-weight:560}
+.eyebrow{display:flex;flex-wrap:wrap;gap:.48rem;align-items:center;font-size:.83rem;font-weight:560}
 .eyebrow span{background:var(--sl-color-accent);width:.6rem;height:.6rem;border-radius:50%;box-shadow:0 0 0 4px var(--sl-color-accent-low)}
+.eyebrow strong{color:var(--sl-color-text-accent)}
 .eyebrow b{font-size:.77rem;color:var(--sl-color-accent-high);background:var(--sl-color-accent-low);padding:.1rem .52rem;border-radius:2rem}
 h1{font-size:clamp(2.65rem,4.6vw,4.25rem);line-height:1.03;letter-spacing:-.061em;margin:1.2rem 0 1.35rem;max-width:15ch;text-wrap:balance}
 em{font-style:normal;color:var(--sl-color-accent-high)}

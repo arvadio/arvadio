@@ -85,11 +85,13 @@ function User() {
     </M.Root>
   );
 }
+import { Interactive, ResponseContext } from "./Interactive";
 function Reply() {
   const [copied, set] = useState(false);
   return (
     <M.Root className="reply">
       <M.Parts components={{ Text: Markdown }} />
+      <Interactive />
       <Actions.Root hideWhenRunning>
         <Actions.Copy
           aria-label="Copy response"
@@ -225,6 +227,25 @@ function Review({
       {error}
       <Button>Submit response</Button>
     </form>
+  );
+}
+function Inspector({ id }: { id: string }) {
+  const [info, set] = useState("");
+  return (
+    <details
+      onToggle={async (e) => {
+        if (e.currentTarget.open)
+          try {
+            const data = await api("trace?id=" + encodeURIComponent(id));
+            set(JSON.stringify(data, null, 2));
+          } catch {
+            set("Trace unavailable.");
+          }
+      }}
+    >
+      <summary>Developer trace</summary>
+      <pre style={{ overflow: "auto", maxHeight: 320 }}>{info}</pre>
+    </details>
   );
 }
 function Room({
@@ -393,165 +414,172 @@ function Room({
     ["agent", "tool", "progress"].includes(e.type),
   );
   return (
-    <AssistantRuntimeProvider runtime={runtime}>
-      <T.Root className="room">
-        <span role="status" className="sr-only" aria-live="polite">
-          {busy
-            ? "Generating reply"
-            : row?.status === "completed"
-              ? "Reply ready"
-              : ""}
-        </span>
-        {!id ? (
-          <section className="welcome">
-            <div className="intro-mark">
-              <img src={config.logo} alt="" width="54" height="54" />
-            </div>
-            <h1>{config.title}</h1>
-            <p>{config.description || "What can I help with?"}</p>
-            <Composer config={config} busy={false} />
-            <div className="ideas">
-              {config.suggestions.map((s, i) => {
-                const Icon = [Lightbulb, PenLine, CodeXml, Compass][i];
-                return (
-                  <Button
-                    key={i}
-                    variant="outline"
-                    onClick={() => run({ prompt: s })}
-                  >
-                    <Icon />
-                    {s}
-                    <CornerDownLeft className="enter-icon" />
-                  </Button>
-                );
-              })}
-            </div>
-          </section>
-        ) : (
-          <>
-            <T.Viewport className="scroll">
-              <div className="column">
-                {!row && <p className="muted">Loading conversation…</p>}
-                <T.Messages
-                  components={{ UserMessage: User, AssistantMessage: Reply }}
-                />
-                {busy && !row?.partial && (
-                  <span className="thinking" role="status">
-                    <i />
-                    {tools
-                      ?.slice()
-                      .reverse()
-                      .find((e) => e.status === "running")?.label ||
-                      "Thinking…"}
-                  </span>
-                )}
-                {!!tools?.length && (
-                  <details>
-                    <summary>Activity · {tools.length}</summary>
-                    {tools.map((e, i) => (
-                      <div key={i}>
-                        {e.label} · {e.status}
-                        {e.details?.map((d, j) => (
-                          <pre key={j}>{d}</pre>
-                        ))}
-                      </div>
-                    ))}
-                  </details>
-                )}
-                {row && !busy && (
-                  <>
-                    {["failed", "timed_out", "interrupted"].includes(
-                      row.status,
-                    ) && (
-                      <div role="alert" className="failure">
-                        <CircleAlert size={18} />
-                        <div>
-                          <strong>
-                            {row.partial
-                              ? "The reply stopped early"
-                              : "Couldn’t finish this reply"}
-                          </strong>
-                          <p>{row.hint}</p>
-                          <div className="trace">
-                            <a
-                              href={
-                                "https://arvadio.github.io/errors/#" +
-                                (row.error_code || "RUN01").toLowerCase()
-                              }
-                              target="_blank"
-                              rel="noreferrer"
-                            >
-                              {row.error_code || "RUN01"} · Help ↗
-                            </a>{" "}
-                            <span>Run {row.execution.slice(0, 10)}</span>
-                          </div>
-                          {row.error && (
-                            <details>
-                              <summary>Developer details</summary>
-                              <pre>{row.error}</pre>
-                            </details>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                    {row.status === "cancelled" && (
-                      <p className="muted">Response stopped</p>
-                    )}
-                    {row.status === "interrupted" && (
-                      <p>Server stopped before the reply finished.</p>
-                    )}
-                    {row.limited && (
-                      <p>
-                        The model reached its output limit.{" "}
-                        {row.canContinue && (
-                          <Button
-                            onClick={() =>
-                              run({
-                                prompt:
-                                  "Continue from exactly where you stopped, without repeating the previous answer.",
-                              })
-                            }
-                          >
-                            Continue response
-                          </Button>
-                        )}
-                      </p>
-                    )}
-                    {row.regenerate && row.status === "completed" && (
-                      <Button
-                        variant="ghost"
-                        onClick={() => run({ regenerate: true })}
-                      >
-                        <RotateCcw />
-                        Regenerate
-                      </Button>
-                    )}
-                    {row.waiting.length ? (
-                      <Review
-                        waiting={row.waiting}
-                        send={(answers) => run({ answers })}
-                      />
-                    ) : (
-                      row.pending && (
-                        <Button onClick={() => run({})}>
-                          Resume saved step
-                        </Button>
-                      )
-                    )}
-                  </>
-                )}
+    <ResponseContext.Provider
+      value={{ id, config, row, run, busy: busy || sending }}
+    >
+      <AssistantRuntimeProvider runtime={runtime}>
+        <T.Root className="room">
+          <span role="status" className="sr-only" aria-live="polite">
+            {busy
+              ? "Generating reply"
+              : row?.status === "completed"
+                ? "Reply ready"
+                : ""}
+          </span>
+          {!id ? (
+            <section className="welcome">
+              <div className="intro-mark">
+                <img src={config.logo} alt="" width="54" height="54" />
               </div>
-            </T.Viewport>
-            <footer className="column">
-              <T.ScrollToBottom className="jump" aria-label="Latest message">
-                <ArrowDown />
-              </T.ScrollToBottom>
-              {!row?.pending && <Composer config={config} busy={busy} />}
-            </footer>
-          </>
-        )}
-      </T.Root>
-    </AssistantRuntimeProvider>
+              <h1>{config.title}</h1>
+              <p>{config.description || "What can I help with?"}</p>
+              <Composer config={config} busy={false} />
+              <div className="ideas">
+                {config.suggestions.map((s, i) => {
+                  const Icon = [Lightbulb, PenLine, CodeXml, Compass][i];
+                  return (
+                    <Button
+                      key={i}
+                      variant="outline"
+                      onClick={() => run({ prompt: s })}
+                    >
+                      <Icon />
+                      {s}
+                      <CornerDownLeft className="enter-icon" />
+                    </Button>
+                  );
+                })}
+              </div>
+            </section>
+          ) : (
+            <>
+              <T.Viewport className="scroll">
+                <div className="column">
+                  {!row && <p className="muted">Loading conversation…</p>}
+                  <T.Messages
+                    components={{ UserMessage: User, AssistantMessage: Reply }}
+                  />
+                  {busy && !row?.partial && (
+                    <span className="thinking" role="status">
+                      <i />
+                      {tools
+                        ?.slice()
+                        .reverse()
+                        .find((e) => e.status === "running")?.label ||
+                        "Thinking…"}
+                    </span>
+                  )}
+                  {row?.traceEnabled && (
+                    <Inspector key={row.execution} id={id} />
+                  )}
+                  {!!tools?.length && (
+                    <details>
+                      <summary>Activity · {tools.length}</summary>
+                      {tools.map((e, i) => (
+                        <div key={i}>
+                          {e.label} · {e.status}
+                          {e.details?.map((d, j) => (
+                            <pre key={j}>{d}</pre>
+                          ))}
+                        </div>
+                      ))}
+                    </details>
+                  )}
+                  {row && !busy && (
+                    <>
+                      {["failed", "timed_out", "interrupted"].includes(
+                        row.status,
+                      ) && (
+                        <div role="alert" className="failure">
+                          <CircleAlert size={18} />
+                          <div>
+                            <strong>
+                              {row.partial
+                                ? "The reply stopped early"
+                                : "Couldn’t finish this reply"}
+                            </strong>
+                            <p>{row.hint}</p>
+                            <div className="trace">
+                              <a
+                                href={
+                                  "https://arvadio.github.io/errors/#" +
+                                  (row.error_code || "RUN01").toLowerCase()
+                                }
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                {row.error_code || "RUN01"} · Help ↗
+                              </a>{" "}
+                              <span>Run {row.execution.slice(0, 10)}</span>
+                            </div>
+                            {row.error && (
+                              <details>
+                                <summary>Developer details</summary>
+                                <pre>{row.error}</pre>
+                              </details>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                      {row.status === "cancelled" && (
+                        <p className="muted">Response stopped</p>
+                      )}
+                      {row.status === "interrupted" && (
+                        <p>Server stopped before the reply finished.</p>
+                      )}
+                      {row.limited && (
+                        <p>
+                          The model reached its output limit.{" "}
+                          {row.canContinue && (
+                            <Button
+                              onClick={() =>
+                                run({
+                                  prompt:
+                                    "Continue from exactly where you stopped, without repeating the previous answer.",
+                                })
+                              }
+                            >
+                              Continue response
+                            </Button>
+                          )}
+                        </p>
+                      )}
+                      {row.regenerate && row.status === "completed" && (
+                        <Button
+                          variant="ghost"
+                          onClick={() => run({ regenerate: true })}
+                        >
+                          <RotateCcw />
+                          Regenerate
+                        </Button>
+                      )}
+                      {row.waiting.length ? (
+                        <Review
+                          waiting={row.waiting}
+                          send={(answers) => run({ answers })}
+                        />
+                      ) : (
+                        row.pending && (
+                          <Button onClick={() => run({})}>
+                            Resume saved step
+                          </Button>
+                        )
+                      )}
+                    </>
+                  )}
+                </div>
+              </T.Viewport>
+              <footer className="column">
+                <T.ScrollToBottom className="jump" aria-label="Latest message">
+                  <ArrowDown />
+                </T.ScrollToBottom>
+                {!row?.pending && <Composer config={config} busy={busy} />}
+              </footer>
+            </>
+          )}
+        </T.Root>
+      </AssistantRuntimeProvider>
+    </ResponseContext.Provider>
   );
 }
 function App() {
@@ -594,6 +622,19 @@ function App() {
     api<Config>("config")
       .then((c) => {
         configure(c);
+        const root = document.documentElement;
+        root.dataset.theme =
+          c.theme === "system"
+            ? matchMedia("(prefers-color-scheme: light)").matches
+              ? "light"
+              : "dark"
+            : c.theme;
+        root.dataset.font = c.font;
+        if (c.css) {
+          const css = document.createElement("style");
+          css.textContent = c.css;
+          document.head.append(css);
+        }
         document.title = c.title;
         document.querySelector("link[rel=icon]")?.setAttribute("href", c.logo);
         document.documentElement.style.setProperty("--accent", c.accent);

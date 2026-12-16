@@ -68,3 +68,17 @@ The examples use deterministic models and local stores. They do not certify ever
 ## Next steps
 
 [Test your integration](/testing/) · [API reference](/reference/)
+
+## Other Python agents · source preview
+
+The [source build](/interactive/) accepts a callable adapter that takes your agent and returns an Arvadio-compatible runnable, graph or function. For example, `arvadio.serve(client, adapter=lambda client: lambda text: client.ask(text).answer)` passes only the public answer to chat.
+
+For a stateful third-party agent, pass a zero-argument factory so two conversations don't share a mutable instance. Install your framework separately and configure the agent in your own project.
+
+| Call | Contract per turn | Displayed value |
+| --- | --- | --- |
+| `arvadio.serve(build_crew, adapter="crewai")` | `await crew.kickoff_async(inputs={"prompt": text})` | `result.raw` |
+| `arvadio.serve(build_team, adapter="autogen")` | `await team.run(task=text)` | Last message content |
+| `arvadio.serve(build_agent, adapter="pydantic_ai")` | `await agent.run(text)` | `result.output` |
+
+These adapters expect a final string and are tested with contract fixtures. They do not transfer native checkpoints, tool traces, incremental tokens or approval workflows. Check the installed framework's API before deploying. Use a custom callable to handle typed results. For native streaming agents and checkpointed interruptions, use the LangChain and LangGraph integrations.

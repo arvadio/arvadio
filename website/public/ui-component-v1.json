@@ -1,0 +1,462 @@
+{
+  "$defs": {
+    "Node": {
+      "additionalProperties": false,
+      "properties": {
+        "children": {
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "maxItems": 16,
+          "title": "Children",
+          "type": "array"
+        },
+        "id": {
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "props": {
+          "$ref": "#/$defs/Props"
+        },
+        "type": {
+          "enum": [
+            "row",
+            "column",
+            "grid",
+            "card",
+            "tabs",
+            "form",
+            "number",
+            "slider",
+            "select",
+            "checkbox",
+            "date",
+            "input",
+            "document",
+            "heading",
+            "text",
+            "kpi",
+            "chart",
+            "table",
+            "loan_calculator",
+            "button",
+            "map",
+            "timeline",
+            "image",
+            "audio",
+            "video",
+            "pdf",
+            "code",
+            "diagram",
+            "math",
+            "product"
+          ],
+          "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "type"
+      ],
+      "title": "Node",
+      "type": "object"
+    },
+    "Props": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "anyOf": [
+            {
+              "const": "submit",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Action"
+        },
+        "annual_interest_percent": {
+          "default": 5,
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Annual Interest Percent",
+          "type": "number"
+        },
+        "asset": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset"
+        },
+        "bind": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bind"
+        },
+        "currency": {
+          "default": "USD",
+          "pattern": "^[A-Z]{3}$",
+          "title": "Currency",
+          "type": "string"
+        },
+        "data": {
+          "items": {
+            "patternProperties": {
+              "^[A-Za-z][A-Za-z0-9_-]{0,47}$": {
+                "anyOf": [
+                  {
+                    "maximum": 100000000000000.0,
+                    "minimum": -100000000000000.0,
+                    "type": "number"
+                  },
+                  {
+                    "maxLength": 4096,
+                    "type": "string"
+                  },
+                  {
+                    "type": "boolean"
+                  }
+                ]
+              }
+            },
+            "type": "object"
+          },
+          "maxItems": 300,
+          "title": "Data",
+          "type": "array"
+        },
+        "expression": {
+          "items": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+                "type": "string"
+              },
+              {
+                "maximum": 100000000000000.0,
+                "minimum": -100000000000000.0,
+                "type": "number"
+              }
+            ]
+          },
+          "maxItems": 32,
+          "title": "Expression",
+          "type": "array"
+        },
+        "kind": {
+          "default": "bar",
+          "enum": [
+            "bar",
+            "line",
+            "area",
+            "scatter",
+            "pie"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        },
+        "max": {
+          "anyOf": [
+            {
+              "maximum": 100000000000000.0,
+              "minimum": -100000000000000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max"
+        },
+        "min": {
+          "anyOf": [
+            {
+              "maximum": 100000000000000.0,
+              "minimum": -100000000000000.0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min"
+        },
+        "options": {
+          "items": {
+            "maxLength": 4096,
+            "type": "string"
+          },
+          "maxItems": 40,
+          "title": "Options",
+          "type": "array"
+        },
+        "principal": {
+          "default": 100000,
+          "exclusiveMinimum": 0,
+          "maximum": 1000000000000.0,
+          "title": "Principal",
+          "type": "number"
+        },
+        "required": {
+          "default": false,
+          "title": "Required",
+          "type": "boolean"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Scene"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "step": {
+          "default": 1,
+          "exclusiveMinimum": 0,
+          "maximum": 100000000000000.0,
+          "minimum": -100000000000000.0,
+          "title": "Step",
+          "type": "number"
+        },
+        "tenure_years": {
+          "default": 10,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Tenure Years",
+          "type": "integer"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Text"
+        },
+        "unit": {
+          "anyOf": [
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "maximum": 100000000000000.0,
+              "minimum": -100000000000000.0,
+              "type": "number"
+            },
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        },
+        "visible_if": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Visible If"
+        },
+        "xKey": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Xkey"
+        },
+        "yKey": {
+          "anyOf": [
+            {
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ykey"
+        }
+      },
+      "title": "Props",
+      "type": "object"
+    },
+    "Scene": {
+      "additionalProperties": false,
+      "description": "Finite, numeric motion source for a script-free document.",
+      "properties": {
+        "points": {
+          "items": {
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "type": "array"
+          },
+          "maxItems": 60,
+          "minItems": 2,
+          "title": "Points",
+          "type": "array"
+        },
+        "seconds": {
+          "exclusiveMinimum": 0.2,
+          "maximum": 15,
+          "title": "Seconds",
+          "type": "number"
+        }
+      },
+      "required": [
+        "points",
+        "seconds"
+      ],
+      "title": "Scene",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "children": {
+      "items": {
+        "$ref": "#/$defs/Node"
+      },
+      "maxItems": 16,
+      "title": "Children",
+      "type": "array"
+    },
+    "id": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "props": {
+      "$ref": "#/$defs/Props"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "type": {
+      "enum": [
+        "row",
+        "column",
+        "grid",
+        "card",
+        "tabs",
+        "form",
+        "number",
+        "slider",
+        "select",
+        "checkbox",
+        "date",
+        "input",
+        "document",
+        "heading",
+        "text",
+        "kpi",
+        "chart",
+        "table",
+        "loan_calculator",
+        "button",
+        "map",
+        "timeline",
+        "image",
+        "audio",
+        "video",
+        "pdf",
+        "code",
+        "diagram",
+        "math",
+        "product"
+      ],
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+      "title": "Type",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "type",
+    "schema_version"
+  ],
+  "title": "Spec",
+  "type": "object"
+}

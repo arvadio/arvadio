@@ -46,3 +46,16 @@ Missing authentication returns 401, policy denial 403, unavailable threads 404, 
 `GET api/usage?after=0` returns `arvadio-usage-1` records for the authenticated owner, filtered by start time in Unix seconds. This route needs explicit policy access in production. Records include execution, graph version, timestamps, status, callback counts for models and tools, reported input/output tokens and the count of generations with usage metadata. A missing record or zero reported generations cannot establish that a call was free. Chat deletion removes its usage data. Archive authorized aggregates outside the app if required by the client's retention policy.
 
 Production checks the run's model-call, token and tool limits before starting another instrumented call. The token limit depends on previous provider reports. It does not truncate an active generation. Bound provider output separately. Callbacks do not cover arbitrary Python functions or replace authorization in the application. Require `tool:<name>` permission for LangChain tools and validate arguments at the business service.
+
+## Interactive response extension · source preview
+
+[Try a model-selected component](/interactive/). The bundled browser sends `X-Arvadio-UI: 1.0` alongside `X-Arvadio: 1`. The restricted motion renderer additionally declares `X-Arvadio-Sandbox: motion-v1`. These headers advertise renderer support and confer no access rights.
+
+1. Create or select an owned conversation and send a regular turn. Read numbered SSE frames on `GET /api/events`. When a complete tree is accepted, the `ui` field carries `ui.create` followed by `ui.complete`. Invalid output can produce `ui.error`. Deduplicate on execution and sequence. Ignore unknown event versions.
+2. Fetch `GET /api/chat?id=…` at completion. Match each `surfaces` entry by its zero-based transcript index. Key edits by `message_id` and the root component ID. A reconnect can restore the current snapshot without replaying model calls.
+3. Save local input values with `PUT /api/ui?id=…`. Send the full [state envelope](/ui-state-v1.json). Use the revision returned by `ui.patch` for the next write. A 409 means another update won or the conversation is running. Reload the snapshot. Patches are HTTP acknowledgments, not live synchronization between tabs.
+4. To submit a form, send `POST /api/run` with the thread `id`, current `execution` and [action](/ui-action-v1.json). Reuse the same `Idempotency-Key` for a transport retry. Confirm the user's intent first. The event supplies untrusted user data to the workflow and cannot authorize business effects.
+
+The [v1 schema](/ui-component-v1.json) describes the common structure. Runtime validation also limits trees to 48 nodes, depth five beneath the root and 32 KiB of serialized JSON. IDs are unique. Form actions belong on the root. A KPI formula is a postfix list of numbers, numeric input IDs and named operators. For example, `["cost", "count", "multiply"]` computes a total. Derived fields cannot reference each other.
+
+This extension uses Arvadio's own protocol. It does not claim wire compatibility with AG-UI, A2UI, MCP Apps or OpenAI chat completions.

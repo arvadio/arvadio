@@ -2,7 +2,9 @@
 title: Python API
 description: Explore arvadio.serve, arvadio.create_app and UploadedFile with Python examples for chat, storage, callbacks and uploads.
 ---
-[Generated 0.9 signatures and defaults](/signatures.md) · [OpenAPI](/openapi.json) · [HTTP and SSE](/protocol/) · [Version changes](/versions/)
+[Source signatures and defaults](/signatures.md) · [OpenAPI](/openapi.json) · [HTTP and SSE](/protocol/) · [Version changes](/versions/)
+
+The generated signatures and OpenAPI document follow GitHub main. For PyPI 0.9.0 use the options below. [Interactive responses](/interactive/), theme, font, component and adapter settings, and `asgi=True` require the source build.
 
 ## Minimal call
 

@@ -50,6 +50,10 @@ The function receives the latest message. For questions like “When will **that
 
 ![Dispatch answering two shipment questions in the same conversation](https://raw.githubusercontent.com/arvadio/arvadio/main/website/src/assets/dispatch.png)
 
+## Try the interactive source preview
+
+From a [development checkout](https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md), run `arvadio run examples/interactive.py --no-share`. Ask for a loan calculator, move a slider or submit a sample form. The fixture needs no API key. For your own tool-capable model, use `arvadio.serve(model, generative_ui="components")`. This option is newer than PyPI 0.9.0. [Try the calculator and read the integration guide](https://arvadio.github.io/interactive/).
+
 ## Bring an existing workflow
 
 If `main.py` exports your compiled LangGraph app as `app`, add `ui.py` alongside it. Keep the graph, model configuration, tools and database connection in `main.py`. Put any terminal input loop behind `if __name__ == "__main__":` so importing the graph doesn't start it.

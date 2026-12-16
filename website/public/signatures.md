@@ -1,4 +1,4 @@
-# Arvadio 0.9.0 · Python signatures
+# Arvadio 0.10.0.dev0 · Python signatures
 
 ## arvadio.create_app
 
@@ -8,6 +8,14 @@ Build an ASGI app around a compiled graph or runnable.
 create_app(
     agent: Any,
     *,
+    generative_ui: Literal['off', 'components', 'full'] = 'off',
+    theme: Literal['dark', 'light', 'system'] = 'dark',
+    ui_model: Any = None,
+    components: dict[str, dict[str, str]] | None = None,
+    assets: dict[str, str] | None = None,
+    font: Literal['system', 'inter', 'serif', 'mono'] = 'inter',
+    custom_css: str | None = None,
+    adapter: Union[collections.abc.Callable[[Any], Any], Literal['crewai', 'autogen', 'pydantic_ai'], NoneType] = None,
     production: arvadio.policy.Production | None = None,
     brand: str = 'Arvadio',
     logo: str = './logo.png',
@@ -44,15 +52,31 @@ create_app(
 
 ## arvadio.serve
 
-Run the packaged chat application. See create_app for chat options.
+Serve a function, runnable or graph with the bundled chat client.
+
+generative_ui defaults to off. Use components with a tool-capable chat
+model or full for restricted motion previews on compatible clients.
+ui_model optionally adds a model call for opaque agents. See create_app
+for history, storage, workflow and branding options.
 
 ```python
 serve(
     agent: Any,
     *,
-    host=None,
-    port=None,
-    open_browser=None,
+    generative_ui: Literal['off', 'components', 'full'] = 'off',
+    theme: Literal['dark', 'light', 'system'] = 'dark',
+    ui_model: Any = None,
+    components: dict[str, dict[str, str]] | None = None,
+    assets: dict[str, str] | None = None,
+    font: Literal['system', 'inter', 'serif', 'mono'] = 'inter',
+    custom_css: str | None = None,
+    adapter: Union[collections.abc.Callable[[Any], Any], Literal['crewai', 'autogen', 'pydantic_ai'], NoneType] = None,
+    asgi: bool = False,
+    production: arvadio.policy.Production | None = None,
+    title: str = 'Arvadio',
+    host: str | None = None,
+    port: int | None = None,
+    open_browser: bool | None = None,
     share: bool | None = None,
     **options,
 )

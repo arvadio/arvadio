@@ -1,5 +1,9 @@
 import { fetchEventSource } from "@microsoft/fetch-event-source";
 export type Config = {
+  assets: Record<string, string>;
+  theme: string;
+  font: string;
+  css?: string;
   logo: string;
   brand: string;
   protocol: number;
@@ -22,6 +26,8 @@ export type Chat = {
   status: string;
 };
 export type Row = Chat & {
+  traceEnabled?: boolean;
+  surfaces?: import("./Interactive").Surface[];
   execution: string;
   history: ["user" | "assistant", string][];
   partial: string;
@@ -45,6 +51,11 @@ const share = sessionStorage.getItem("arvadioShare");
 export const headers: Record<string, string> = {
   ...(share ? { "X-Arvadio-Share": share } : {}),
   "X-Arvadio": "1",
+  "X-Arvadio-UI": "1.0",
+  ...("sandbox" in HTMLIFrameElement.prototype &&
+  "srcdoc" in HTMLIFrameElement.prototype
+    ? { "X-Arvadio-Sandbox": "motion-v1" }
+    : {}),
   "Content-Type": "application/json",
 };
 export async function api<T>(
@@ -110,6 +121,7 @@ export function subscribe(
       onmessage(event) {
         if (!event.data) return;
         const part = JSON.parse(event.data);
+        if (part.ui) return; // Apply the authorized snapshot at completion.
         if (part.events) {
           onActivity(part.events);
           if (!part.resync) return;

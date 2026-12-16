@@ -1,0 +1,30 @@
+<section class="estimate" aria-label="Try an interactive loan estimate">
+  <div class="inputs">
+    <label>Principal ($)<input name="amount" type="number" min="1" max="1000000000" value="12000" /></label>
+    <label>Annual rate (%)<input name="rate" type="number" min="0" max="100" step="any" value="0" /></label>
+    <label>Years<input name="years" type="number" min="1" max="100" value="2" /></label>
+  </div>
+  <div class="result"><span>Monthly payment</span><output aria-live="polite">$500.00</output></div>
+  <p>Sample fixed-rate loan · local calculation · no model request</p>
+</section>
+<script>
+import {loan} from '../../../web/src/calculations'
+for(const panel of document.querySelectorAll<HTMLElement>('.estimate')){
+ const boxes=Array.from(panel.querySelectorAll('input'))
+ const result=panel.querySelector('output')!
+ panel.addEventListener('input',()=>{
+ const [a,b,c]=boxes.map(i=>i.valueAsNumber)
+ const estimate=loan(a,b,c)
+ result.value=estimate&&boxes.every(i=>i.validity.valid)?estimate.monthly.toLocaleString('en-US',{style:'currency',currency:'USD'}):'Check the values'
+ })
+}
+</script>
+<style>
+.estimate{border:1px solid var(--sl-color-hairline);border-radius:1.2rem;padding:1.3rem;background:var(--sl-color-black)}
+.inputs,.result{display:flex;gap:1rem;align-items:baseline;flex-wrap:wrap}
+label{flex:1 1 8rem;min-width:0;font-size:.88rem}
+input{display:block;width:100%;border:1px solid var(--sl-color-gray-5);border-radius:.65rem;padding:.55rem;background:var(--sl-color-bg);color:var(--sl-color-white);font:inherit}
+.result{justify-content:space-between}
+output{font-size:1.85rem;font-weight:680;letter-spacing:-.04em;color:var(--sl-color-text-accent)}
+p{color:var(--sl-color-gray-3);font-size:.85rem}
+</style>

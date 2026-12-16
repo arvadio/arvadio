@@ -65,3 +65,26 @@ policy = replace(policy, observe=observer())
 Configure exporters at process startup and flush them during shutdown. Without providers the OpenTelemetry API uses no-op instruments. Enable INFO on `arvadio.runs` for JSON outcome logs. This hook replaces an existing observer, so compose callbacks if you also need an audit trail.
 
 Chart `arvadio.run.duration` in seconds and `arvadio.run.outcomes` by `arvadio.status`. Inspect failed and timed-out outcomes separately. Compare `arvadio.run.reported` with `arvadio.run.models` before relying on token totals. Missing provider reports can cause undercounting. Reconcile with provider invoices for billing. Each span represents an execution segment, including a pause or resume. The observer excludes prompts, identities, run IDs and thread IDs.
+
+## Inspect a run · source preview
+
+On your own machine, launch `arvadio run app.py --debug --no-share`. Open **Developer trace** under a reply to see observed event IDs, parent relationships, start and end timestamps, status and available token counters. For the authenticated API, require a specific developer role for both `GET /api/trace` and `trace:read`. Fetch `/api/trace?id=…` for a conversation you own. The trace excludes raw prompts, tool arguments and model reasoning. Token totals depend on provider reports.
+
+To expose counters to Prometheus, install `opentelemetry-sdk` and `opentelemetry-exporter-prometheus` with your service. Before creating the observer in your worker, configure the SDK once.
+
+```python
+from opentelemetry import metrics
+from opentelemetry.exporter.prometheus import PrometheusMetricReader
+from opentelemetry.sdk.metrics import MeterProvider
+from prometheus_client import start_http_server
+
+reader = PrometheusMetricReader()
+metrics.set_meter_provider(MeterProvider(metric_readers=[reader]))
+start_http_server(9464, addr="127.0.0.1")
+```
+
+Submit a test request, scrape `http://127.0.0.1:9464/metrics` locally and look for `arvadio_run`. Restrict collector access. Configure a single worker per metrics port.
+
+## Kubernetes deployment template
+
+The [one-pod manifest](https://github.com/arvadio/arvadio/blob/main/deploy/single-host.yaml) runs the mounted support example. Replace the image with your reviewed build. Supply the `support-oidc` Secret and configure a TLS gateway with the [production settings](/production/). Use a CSI volume supporting `ReadWriteOncePod` and local SQLite locking semantics. Verify permissions, probes and backups in staging. This template has not been validated on a live cluster. Keep one replica. Redis and PostgreSQL coordination across independent hosts are outside this deployment.

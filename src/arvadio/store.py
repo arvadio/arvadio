@@ -152,6 +152,27 @@ class Store:
                 (owner, tid, execution, cursor),
             ).fetchall()
 
+    def save_ui(self, owner, tid, event, registry):
+        from ._ui.events import verify
+
+        with self.lock, self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            row = self.get(owner, tid)
+            item = verify(row, event, registry)
+            item["state"] = event.payload
+            item["revision"] += 1
+            self.db.execute(
+                "UPDATE chats SET data=? WHERE owner=? AND id=?",
+                (json.dumps(row), owner, tid),
+            )
+            return {
+                "revision": item["revision"],
+                "type": "ui.patch",
+                "message_id": item["message_id"],
+                "component_id": event.component_id,
+                "schema_version": "1.0",
+            }
+
     def request_stop(self, owner, tid, execution):
         with self.lock, self.db:
             self.db.execute(
@@ -181,6 +202,19 @@ class Store:
             cols = [c[0] for c in rows.description]
             return [dict(zip(cols, row, strict=True)) for row in rows]
 
+    def trace_usage(self, owner, tid, execution):
+        with self.lock:
+            result = self.db.execute(
+                """SELECT r.status, r.started, r.finished, u.tools, u.models, u.reported,u.input_tokens,u.output_tokens FROM arv_runs r LEFT JOIN arv_usage u USING(execution) WHERE r.owner=? AND r.tid=? AND r.execution=?""",
+                (owner, tid, execution),
+            )
+            row = result.fetchone()
+            return (
+                dict(zip([d[0] for d in result.description], row, strict=True))
+                if row
+                else None
+            )
+
     def runs(self, owner, tid):
         with self.lock:
             rows = self.db.execute(
@@ -190,7 +224,9 @@ class Store:
             cols = [c[0] for c in rows.description]
             return [dict(zip(cols, row, strict=True)) for row in rows]
 
-    def update(self, owner, tid, *, admission=None, usage=None, **fields):
+    def update(
+        self, owner, tid, *, admission=None, usage=None, ui_event=None, **fields
+    ):
         with self.lock, self.db:
             self.db.execute("BEGIN IMMEDIATE")
             data = self.get(owner, tid)
@@ -264,6 +300,23 @@ class Store:
                     if fields["status"] == "waiting":
                         fields["waiting_since"] = now
                 payload = {}
+                if ui_event:
+                    for event in ui_event:
+                        seq = data["seq"] = data.get("seq", 0) + 1
+                        self.db.execute(
+                            "INSERT INTO arv_frames VALUES(?,?,?,?,?)",
+                            (
+                                owner,
+                                tid,
+                                execution,
+                                seq,
+                                json.dumps({"ui": {**event, "sequence": seq}}),
+                            ),
+                        )
+                    self.db.execute(
+                        "DELETE FROM arv_frames WHERE owner=? AND tid=? AND execution=? AND seq<=?",
+                        (owner, tid, execution, seq - 128),
+                    )
                 if "events" in fields:
                     payload["events"] = [
                         e

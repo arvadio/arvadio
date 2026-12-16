@@ -1,0 +1,96 @@
+---
+title: Interactive responses
+description: Let a chat model choose an editable loan estimate, form, chart or table. Try an offline calculator and learn how permissions and saved values work.
+---
+import LoanDemo from '../../components/LoanDemo.astro'
+
+**Source preview.** These options are available on [GitHub main](https://github.com/arvadio/arvadio), after the 0.9.0 release. The published 0.9.0 wheel doesn't accept `generative_ui`. Use a separate environment to try the preview.
+
+## Try a calculation
+
+Change the term to one year. A $12,000 loan at zero interest should cost $1,000 a month. This page runs the same calculation as the chat client. The preview uses sample values and sends nothing to a provider. It excludes fees, insurance and taxes.
+
+<LoanDemo/>
+
+## Run the offline demo
+
+Clone the repository and run the deterministic model fixture. Node is unnecessary. The example uses the bundled client.
+
+```bash
+git clone https://github.com/arvadio/arvadio.git
+cd arvadio
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+arvadio run examples/interactive.py --no-share
+```
+
+Using uv in the checkout? Run `uv run arvadio run examples/interactive.py --no-share`. On Windows PowerShell activate with `.venv\Scripts\Activate.ps1`.
+
+| Send | Try |
+| --- | --- |
+| Loan calculator | Set the term to two years. Reload to check the saved inputs. |
+| Investment calculator | Focus the slider and press the right arrow. |
+| Sales dashboard | Filter the table by Feb and download the matching JSON. |
+| Visit form | Enter a city and confirm the submission. The fixture echoes the city and makes no booking. |
+| Document | Edit the draft and download it as plain text. |
+| Motion simulation | Play a finite path, inspect the numeric source and stop the preview. |
+
+## Connect your model
+
+Install the [provider integration](/providers/) and `langchain` in the same environment. Set `CHAT_MODEL` to a tool-capable model supported by that integration. Your provider may charge for calls.
+
+```python title="app.py"
+import os
+import arvadio
+from langchain.chat_models import init_chat_model
+
+model = init_chat_model(os.environ["CHAT_MODEL"])
+arvadio.serve(model, title="Planning desk", theme="dark", generative_ui="components")
+```
+
+Run `arvadio run app.py --no-share`. Ask “Show a loan calculator for $12,000 over two years at 5%.” A model may choose text instead of a tool. Check sample values and compare with your own calculation before relying on an answer.
+
+| Mode | What the model can request |
+| --- | --- |
+| `off` (default) | Ordinary chat. No UI prompt, UI tools or auxiliary model calls. |
+| `components` | Allowlisted components for recognized requests. Local edits do not call a model. |
+| `full` | Components plus a restricted motion tool for relevant requests with a compatible sandbox and permission. |
+
+The client sends its supported version. A local English keyword filter selects relevant families for each request. Unrecognized requests follow the ordinary chat path. Existing system messages stay in place. If a provider lacks tool binding, use the normal text interface. Check the [compatibility notes](/compatibility/) before choosing a model.
+
+## Keep your existing graph
+
+An already compiled graph owns its model calls. To ask a separate model to visualize the result, pass `ui_model` explicitly. Your graph continues to answer even when the visualization fails.
+
+```python
+import os
+import arvadio
+from main import app
+from langchain.chat_models import init_chat_model
+
+arvadio.serve(app, generative_ui="components",
+              ui_model=init_chat_model(os.environ["CHAT_MODEL"]))
+```
+
+For eligible prompts this sends up to 2,000 characters of the user request and 4,000 characters of the final answer to the additional model. Check access policy, data residency, latency and cost first. See the [SQL example](https://github.com/arvadio/arvadio/blob/main/examples/analytics.py) for an example using a fixed query.
+
+## Extend and constrain components
+
+Pass `components={"revenue": {"renderer": "kpi", "description": "Quarterly revenue in USD"}}` to `serve` for a named variant of a trusted renderer. Configure a local media asset with `assets={"cover": "/reports/cover.png"}` and serve that file on the same origin. The model selects an ID. It cannot import scripts or fetch arbitrary URLs through this registry.
+
+The current renderer supports layouts, ECharts, KPI values, forms, editable text, sorting, filtering, simple coordinate plots and local media. PDF files open in a separate tab. The motion tool supports up to 60 numeric path points in a sandbox without scripts or same-origin permission. It accepts no arbitrary HTML, JavaScript or package imports. Unsupported clients get text or a declarative alternative.
+
+## Data and permissions
+
+The server stores up to 24 interactive results per chat in its SQLite metadata. Use `storage="chat.sqlite"` for survival across restarts. Slider edits are calculated locally. Input values, including draft form values, are saved to your server after a short delay. Sorting and filtering stay in the browser. Never request credentials through generated forms.
+
+In authenticated deployments authorize `ui:render` and each `ui:<type>` independently. Allow `PUT /api/ui` and `ui:state` for edits. A confirmed form uses `POST /api/run` and `ui:submit` with an idempotency key. The values become a new user message. Use [graph interrupts](/workflows/) for actual business approvals and check every action in the service that owns the data.
+
+[Component schema](/ui-component-v1.json) · [Saved state](/ui-state-v1.json) · [Submission](/ui-action-v1.json) · [Protocol](/protocol/)
+
+## What does it cost?
+
+In a [local fixture measurement](/ui-measurements.json), `hello` took six estimated input tokens across all modes. The loan request went from 7 to 221 with components. The motion request used 376 in full mode. These estimates count compact JSON messages and tools with `o200k_base`. Provider formatting, billing and model behavior vary.
+
+Run `python -m scripts.ui_benchmark` from a checkout with the dev extra and `tiktoken` installed. Five requests per case use FastAPI TestClient, one mock model invocation each and no paid inference. Timings include API calls through final state retrieval and exclude browser paint. A returned component count measures validation success. It cannot establish provider accuracy or production throughput.

@@ -1,0 +1,57 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "component_id": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+      "title": "Component Id",
+      "type": "string"
+    },
+    "message_id": {
+      "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+      "title": "Message Id",
+      "type": "string"
+    },
+    "payload": {
+      "maxProperties": 48,
+      "patternProperties": {
+        "^[A-Za-z][A-Za-z0-9_-]{0,47}$": {
+          "anyOf": [
+            {
+              "maximum": 100000000000000.0,
+              "minimum": -100000000000000.0,
+              "type": "number"
+            },
+            {
+              "maxLength": 4096,
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            }
+          ]
+        }
+      },
+      "title": "Payload",
+      "type": "object"
+    },
+    "revision": {
+      "minimum": 0,
+      "title": "Revision",
+      "type": "integer"
+    },
+    "schema_version": {
+      "const": "1.0",
+      "title": "Schema Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "message_id",
+    "component_id",
+    "payload",
+    "revision"
+  ],
+  "title": "Event",
+  "type": "object"
+}

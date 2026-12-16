@@ -1,3 +1,10 @@
+# 0.10.0.dev0 · Source preview
+
+- Enable model-selected controls with `generative_ui="components"`. Ordinary chat remains the default. `full` adds a restricted path animation on compatible browsers. No arbitrary JavaScript runtime is included.
+- Add versioned response events, revision-checked field persistence, confirmed form submissions and a separate opt-in rendering model for workflows that control their own model calls.
+- Try `examples/interactive.py` and `examples/analytics.py`. See [interactive responses](https://arvadio.github.io/interactive/) for the model contract and measurement conditions.
+- Add a same-origin widget, a React hook example, theme settings, an ASGI return option and final-text adapter contracts. The coordinator remains single-host.
+
 # Arvadio 0.9.0
 
 - First explicitly Apache-2.0 licensed line. Review NOTICE and third-party notices before redistribution. Earlier packages remain unchanged.

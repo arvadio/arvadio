@@ -30,6 +30,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --prefix web && npm run build --prefix web
+      - run: node web/test/calculations.mjs
       - run: npm ci --prefix website && npm run build --prefix website
       - run: python scripts/check_site.py
       - run: python scripts/notices.py && git diff --exit-code THIRD_PARTY_NOTICES.md
@@ -56,6 +57,11 @@ jobs:
           trap 'kill "$server" || true' EXIT
           curl -fsS --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:3011/ready
           python scripts/browser_smoke.py
+          arvadio run examples/interactive.py --no-share --no-browser --port 3030 &
+          interactive=$!
+          trap 'kill "$server" "$interactive" || true' EXIT
+          curl -fsS --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:3030/ready
+          python scripts/interactive_smoke.py
           python scripts/workload.py --count 20 --capacity 10
       - name: Build the non-root service
         run: docker build -t arvadio-pilot .

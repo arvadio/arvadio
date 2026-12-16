@@ -1,0 +1,59 @@
+"""Browser contract for the interactive fixture. Start it on port 3030."""
+
+import shutil
+import sys
+
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+    page = browser.new_page(viewport={"width": 390, "height": 800})
+    page.set_default_timeout(12000)
+    requests = []
+    errors = []
+    page.on(
+        "request",
+        lambda r: requests.append(r.url) if r.url.endswith("/api/run") else None,
+    )
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("dialog", lambda d: d.accept())
+    page.goto(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:3030/")
+    page.get_by_text("Loan calculator", exact=True).first.click()
+    page.get_by_text("$1,000.00", exact=True).wait_for()
+    with page.expect_response(lambda r: "/api/ui?" in r.url and r.status == 200):
+        page.get_by_label("Years").fill("2")
+    page.reload()
+    page.get_by_text("$500.00", exact=True).wait_for()
+    assert len(requests) == 1
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    def send(prompt):
+        box = page.get_by_role("textbox", name="Message")
+        box.fill(prompt)
+        box.press("Enter")
+
+    send("Investment calculator")
+    slider = page.get_by_role("slider", name="Annual rate (%)")
+    slider.press("ArrowRight")
+    page.get_by_text("1,790.8477 USD").wait_for()
+    assert len(requests) == 2
+    send("Sales dashboard")
+    page.get_by_label("Filter rows").fill("Feb")
+    page.get_by_text("Download 1 rows").wait_for()
+    assert len(requests) == 3
+    send("Visit form")
+    page.get_by_label("City").fill("Pune")
+    page.get_by_role("button", name="Send to assistant").click()
+    page.get_by_text("Received your request for Pune.").wait_for()
+    send("motion simulation")
+    page.get_by_role("button", name="Play motion").click()
+    frame = page.locator('iframe[title="Motion study"]')
+    assert frame.get_attribute("sandbox") == ""
+    page.get_by_role("button", name="Stop preview").click()
+    assert not frame.count()
+    assert len(requests) == 6
+    assert not errors, errors
+    print(
+        "Verified local calculations, reload, keyboard control, filtering, confirmed form and motion preview."
+    )
+    browser.close()

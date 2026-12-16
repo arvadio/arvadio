@@ -90,3 +90,9 @@ Edit `web/src/`, rebuild and restart the server before retesting. Include the re
 4. Push review fixes to the same branch. For changes affecting stored data, describe how existing chats survive the upgrade and what happens on rollback.
 
 Please follow the [code of conduct](CODE_OF_CONDUCT.md). If you're stuck, include a small example in the issue so another contributor can reproduce it.
+
+## Interactive response changes
+
+Run `python -m pytest tests/test_interactive.py` for capability filtering, state restoration and adapter contracts. With Node 24, run `node web/test/calculations.mjs` for the formula engine. For the browser path, launch `arvadio run examples/interactive.py --no-browser --no-share --port 3030` and run `python scripts/interactive_smoke.py` in a second terminal.
+
+[Browse newcomer issues](https://github.com/arvadio/arvadio/labels/good%20first%20issue) or [discuss a project](https://github.com/arvadio/arvadio/discussions). If you tried the quickstart, include the first step that blocked you, your framework versions and what you expected to happen. Share only examples you have permission to publish.

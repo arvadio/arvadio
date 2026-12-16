@@ -1,0 +1,69 @@
+# Replace the image with the reviewed company example built from this checkout.
+# The support-oidc Secret must supply OIDC_ISSUER, OIDC_AUDIENCE and OIDC_JWKS.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: arvadio-data
+spec:
+  accessModes: [ReadWriteOncePod]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arvadio
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: arvadio}
+  template:
+    metadata:
+      labels: {app: arvadio}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: assistant
+          image: registry.example.org/your-team/support:reviewed
+          ports: [{containerPort: 8501}]
+          envFrom:
+            - secretRef: {name: support-oidc}
+          env:
+            - {name: DATA_ROOT, value: /data}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {cpu: "2", memory: 2Gi}
+          readinessProbe:
+            httpGet: {path: /assistant/ready, port: 8501}
+          livenessProbe:
+            httpGet: {path: /assistant/health, port: 8501}
+            initialDelaySeconds: 20
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: scratch, mountPath: /tmp}
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: arvadio-data}
+        - name: scratch
+          emptyDir: {sizeLimit: 128Mi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: arvadio
+spec:
+  selector: {app: arvadio}
+  ports: [{port: 8501, targetPort: 8501}]

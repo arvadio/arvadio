@@ -199,6 +199,8 @@ class Manager:
         answers=None,
         regenerate=False,
         files=(),
+        ui_client=False,
+        isolated=False,
         request_key=None,
         digest=None,
     ):
@@ -357,6 +359,8 @@ class Manager:
                     replay,
                     worker_guard,
                     files,
+                    prompt if ui_client else None,
+                    isolated,
                 ),
                 daemon=True,
             )
@@ -375,7 +379,19 @@ class Manager:
                 raise
             return worker
 
-    def run(self, key, execution, data, row, stop, replay, guard, files):
+    def run(
+        self,
+        key,
+        execution,
+        data,
+        row,
+        stop,
+        replay,
+        guard,
+        files,
+        ui_prompt=None,
+        isolated=False,
+    ):
         _owner, tid = key
         finished = Event()
         expired = Event()
@@ -450,6 +466,8 @@ class Manager:
                 update(partial=content)
                 last_write = now
 
+        results = []
+        ui = None
         limited = False
         partial = ""
         history = row["history"]
@@ -458,6 +476,17 @@ class Manager:
         try:
             if self.production:
                 config["recursion_limit"] = self.production.recursion_limit
+            if ui_prompt:
+                from ._ui import model
+
+                isolated = isolated and any(
+                    k in ui_prompt.lower()
+                    for k in ("simulation", "motion", "mini-app", "animate")
+                )
+                if model.relevant(ui_prompt, self.registry) and self.registry.allowed(
+                    isolated
+                ):
+                    ui = model
             if files and self.graph:
                 data = self.file_mapper(data["messages"][0].content, files)
             elif self.input_mapper and isinstance(data, dict):
@@ -530,7 +559,24 @@ class Manager:
                     data = self.file_mapper(prompt, files)
                 elif self.input_mapper:
                     data = self.input_mapper(prompt)
-                chunks = runnable_stream(self.agent, data, config, self.output_mapper)
+                prepared = None
+                if ui and ui.direct(self.agent) and not self.output_mapper:
+                    prepared = ui.prepare(
+                        self.agent, data, self.registry, isolated, ui_prompt
+                    )
+                chunks = (
+                    ui.stream(
+                        prepared,
+                        config,
+                        self.registry,
+                        execution,
+                        len(history) + 1,
+                        results,
+                        stop,
+                    )
+                    if prepared
+                    else runnable_stream(self.agent, data, config, self.output_mapper)
+                )
                 for chunk in chunks:
                     limited = limited or reached_limit(chunk)
                     partial += visible(chunk)
@@ -544,6 +590,36 @@ class Manager:
                 if not stop.drain_requested:
                     history = messages
                 status = "completed"
+            if (
+                ui
+                and status == "completed"
+                and not stop.drain_requested
+                and not results
+                and not ui.direct(self.agent)
+                and self.registry.model is not None
+            ):
+                try:
+                    prepared = ui.prepare(
+                        self.registry.model,
+                        ui_prompt[:2000] + "\nAnswer: " + messages[-1][1][:4000],
+                        self.registry,
+                        isolated,
+                        ui_prompt,
+                    )
+                    if prepared:
+                        for _ in ui.stream(
+                            prepared,
+                            config,
+                            self.registry,
+                            execution,
+                            len(messages if self.saved else history) - 1,
+                            results,
+                            stop,
+                        ):
+                            pass
+                except Exception:  # noqa: BLE001 - optional rendering must preserve a successful workflow
+                    log.warning("Optional interactive rendering unavailable")
+                    results.append(None)
             if stop.drain_requested:
                 status = "cancelled"
             if status == "completed" and not row["titled"] and messages:
@@ -566,7 +642,36 @@ class Manager:
                 with self.store.lock:
                     if not self.store.get(*key)["edited"]:
                         update(title=title, titled=True)
+            additions = {}
+            if (
+                status == "completed"
+                and isinstance(self.store, Store)
+                and (results or row.get("surfaces"))
+            ):
+                position = len(messages if self.saved else history) - 1
+                items = [
+                    a
+                    for a in self.store.get(*key).get("surfaces", [])
+                    if a["index"] < position
+                ]
+                if results:
+                    item = results[0]
+                    event = {
+                        "schema_version": "1.0",
+                        "message_id": "m" + execution,
+                        "component_id": item["spec"]["id"] if item else "fallback",
+                    }
+                    if item:
+                        items.append(item)
+                        additions["ui_event"] = [
+                            {**event, "type": "ui.create", "spec": item["spec"]},
+                            {**event, "type": "ui.complete"},
+                        ]
+                    else:
+                        additions["ui_event"] = [{**event, "type": "ui.error"}]
+                additions["surfaces"] = items[-24:]
             update(
+                **additions,
                 status=status,
                 partial="" if status == "completed" else partial,
                 limited=limited,

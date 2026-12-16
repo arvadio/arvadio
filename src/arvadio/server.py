@@ -19,6 +19,10 @@ from pydantic import BaseModel, Field
 from starlette._utils import get_route_path
 from starlette.concurrency import run_in_threadpool
 
+from ._ui.capabilities import client_types
+from ._ui.events import verify
+from ._ui.schema import Action
+from ._ui.schema import Event as UIEvent
 from .engine import Manager, SubmissionError
 from .feedback import diagnosis, storage_error
 from .migration import HistoryConflict, sync_history
@@ -28,6 +32,7 @@ from .uploads import BodyLimit, Document, decode
 
 
 class Turn(BaseModel):
+    action: Action | None = None
     files: list[Document] = Field(default_factory=list, max_length=5)
     id: str
     execution: str
@@ -56,6 +61,10 @@ def application(
     accent,
     placeholder,
     suggestions,
+    registry,
+    theme,
+    font,
+    custom_css,
     options,
 ):
     saver = getattr(agent, "checkpointer", None)
@@ -72,6 +81,7 @@ def application(
         )
     )
     manager = Manager(agent, path, production=production, **options)
+    manager.registry = registry
     store = manager.store
 
     @asynccontextmanager
@@ -157,6 +167,10 @@ def application(
                 return JSONResponse({"detail": "Permission required."}, 403)
             _current.set(user)
             request.state.principal = user
+        installed = request.headers.get("x-arvadio-components")
+        client_types.set(
+            frozenset(installed[:4096].split(",")) if installed is not None else None
+        )
         token = request.cookies.get(cookie)
         new = not token
         if not token:
@@ -224,6 +238,11 @@ def application(
     @app.get("/api/config")
     def config():
         return {
+            "theme": theme,
+            "font": font,
+            "css": custom_css,
+            "assets": registry.assets if registry.mode != "off" else {},
+            "ui": registry.mode,
             "brand": brand,
             "logo": logo,
             "protocol": 1,
@@ -283,7 +302,14 @@ def application(
     def export(request: Request, id: str):
         owner = request.state.owner
         row, _, _ = manager.view(owner, id)
+        if request.headers.get("x-arvadio-ui") == "1.0":
+            registry.public(
+                row, request.headers.get("x-arvadio-sandbox") == "motion-v1"
+            )
+        else:
+            row.pop("surfaces", None)
         return {
+            **({"surfaces": row["surfaces"]} if row.get("surfaces") else {}),
             "format": "arvadio-1",
             "id": id,
             "title": row["title"],
@@ -317,6 +343,14 @@ def application(
     @app.get("/api/chat")
     def view(request: Request, id: str):
         row, waiting, pending = manager.view(request.state.owner, id)
+        if request.headers.get("x-arvadio-ui") == "1.0":
+            registry.public(
+                row, request.headers.get("x-arvadio-sandbox") == "motion-v1"
+            )
+        else:
+            row.pop("surfaces", None)
+        if manager.debug and not production:
+            row["traceEnabled"] = True
         if not manager.debug:
             row.pop("error", None)
         row["waiting"] = [{"id": i.id, "value": i.value} for i in waiting]
@@ -326,6 +360,48 @@ def application(
         )
         row["canContinue"] = manager.saved and row.get("limited", False)
         return row
+
+    @app.get("/api/trace")
+    def trace(request: Request, id: str):
+        if not isinstance(store, Store) or not (
+            manager.debug
+            and not production
+            or production
+            and registry.permit("trace:read")
+        ):
+            raise HTTPException(
+                403, "Developer traces require local debug mode or trace:read access."
+            )
+        owner = request.state.owner
+        row = store.get(owner, id)
+        return {
+            "execution": row["execution"],
+            "events": [
+                {
+                    k: v
+                    for k, v in e.items()
+                    if k
+                    in (
+                        "type",
+                        "label",
+                        "started_at",
+                        "ended_at",
+                        "status",
+                        "run_id",
+                        "parent_run_id",
+                        "sequence",
+                    )
+                }
+                for e in row["events"]
+            ],
+            "usage": store.trace_usage(owner, id, row["execution"]),
+        }
+
+    @app.put("/api/ui")
+    def save_state(request: Request, id: str, body: UIEvent):
+        if registry.mode == "off":
+            raise HTTPException(403, "Interactions disabled.")
+        return store.save_ui(request.state.owner, id, body, registry)
 
     @app.post("/api/run")
     def run(request: Request, body: Turn):
@@ -363,6 +439,28 @@ def application(
             and production.authorize(request.state.principal, "approve") is not True
         ):
             raise HTTPException(403, "Approval permission required.")
+        compatible = (
+            request.headers.get("x-arvadio-ui") == "1.0" and registry.mode != "off"
+        )
+        if body.action:
+            if (
+                not compatible
+                or not request_key
+                or body.prompt is not None
+                or body.files
+                or body.answers is not None
+                or body.regenerate
+            ):
+                raise HTTPException(
+                    422, "Send a single confirmed action with an idempotency key."
+                )
+            verify(store.get(owner, body.id), body.action, registry)
+            body.prompt = (
+                "Submitted form "
+                + body.action.component_id
+                + ": "
+                + json.dumps(body.action.payload, ensure_ascii=False)
+            )
         files = decode(body.files)
         if (
             production
@@ -380,6 +478,8 @@ def application(
                 owner,
                 body.id,
                 body.execution,
+                ui_client=compatible,
+                isolated=request.headers.get("x-arvadio-sandbox") == "motion-v1",
                 request_key=request_key,
                 digest=digest,
                 files=files,
@@ -442,6 +542,24 @@ def application(
                         yield f"id: {cursor}\ndata: {payload}\n\n"
                     elif frames:
                         for cursor, payload in frames:
+                            if payload.startswith('{"ui":'):
+                                if (
+                                    request.headers.get("x-arvadio-ui") != "1.0"
+                                    or registry.mode == "off"
+                                ):
+                                    continue
+                                frame = json.loads(payload)["ui"]
+                                if frame["type"] == "ui.create":
+                                    try:
+                                        registry.parse(
+                                            frame["spec"],
+                                            registry.allowed(
+                                                request.headers.get("x-arvadio-sandbox")
+                                                == "motion-v1"
+                                            ),
+                                        )
+                                    except (ValueError, TypeError, KeyError):
+                                        continue
                             yield f"id: {cursor}\ndata: {payload}\n\n"
                         continue
                     if row["status"] != "running":

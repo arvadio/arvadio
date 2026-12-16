@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import arvadio
+from arvadio._ui.schema import KINDS, Action, Event, Spec
 
 dest = Path("website/public")
 schema = arvadio.create_app(str).openapi()
@@ -38,3 +39,12 @@ for item in (
         lines.append(f"    {arg},")
     lines.extend([")", "```", ""])
 (dest / "signatures.md").write_text("\n".join(lines))
+
+for filename, kind in [("component", Spec), ("state", Event), ("action", Action)]:
+    contract = kind.model_json_schema()
+    if kind is Spec:
+        for node in (contract, contract["$defs"]["Node"]):
+            node["properties"]["type"]["enum"] = list(KINDS)
+    (dest / f"ui-{filename}-v1.json").write_text(
+        json.dumps(contract, indent=2, sort_keys=True) + "\n"
+    )

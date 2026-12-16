@@ -1,0 +1,122 @@
+[
+  {
+    "mode": "off",
+    "prompt": "hello",
+    "requests": 5,
+    "surfaces": 0,
+    "median_ms": 67.2,
+    "provider_cost_usd": 0,
+    "input": 6,
+    "output": 20
+  },
+  {
+    "mode": "off",
+    "prompt": "loan calculator",
+    "requests": 5,
+    "surfaces": 0,
+    "median_ms": 57.3,
+    "provider_cost_usd": 0,
+    "input": 7,
+    "output": 20
+  },
+  {
+    "mode": "off",
+    "prompt": "sales dashboard",
+    "requests": 5,
+    "surfaces": 0,
+    "median_ms": 39.8,
+    "provider_cost_usd": 0,
+    "input": 7,
+    "output": 20
+  },
+  {
+    "mode": "off",
+    "prompt": "motion simulation",
+    "requests": 5,
+    "surfaces": 0,
+    "median_ms": 33.7,
+    "provider_cost_usd": 0,
+    "input": 7,
+    "output": 20
+  },
+  {
+    "mode": "components",
+    "prompt": "hello",
+    "requests": 5,
+    "surfaces": 0,
+    "median_ms": 41.5,
+    "provider_cost_usd": 0,
+    "input": 6,
+    "output": 20
+  },
+  {
+    "mode": "components",
+    "prompt": "loan calculator",
+    "requests": 5,
+    "surfaces": 5,
+    "median_ms": 46.0,
+    "provider_cost_usd": 0,
+    "input": 221,
+    "output": 75
+  },
+  {
+    "mode": "components",
+    "prompt": "sales dashboard",
+    "requests": 5,
+    "surfaces": 5,
+    "median_ms": 37.0,
+    "provider_cost_usd": 0,
+    "input": 253,
+    "output": 150
+  },
+  {
+    "mode": "components",
+    "prompt": "motion simulation",
+    "requests": 5,
+    "surfaces": 5,
+    "median_ms": 49.0,
+    "provider_cost_usd": 0,
+    "input": 264,
+    "output": 53
+  },
+  {
+    "mode": "full",
+    "prompt": "hello",
+    "requests": 5,
+    "surfaces": 0,
+    "median_ms": 37.7,
+    "provider_cost_usd": 0,
+    "input": 6,
+    "output": 20
+  },
+  {
+    "mode": "full",
+    "prompt": "loan calculator",
+    "requests": 5,
+    "surfaces": 5,
+    "median_ms": 45.2,
+    "provider_cost_usd": 0,
+    "input": 221,
+    "output": 75
+  },
+  {
+    "mode": "full",
+    "prompt": "sales dashboard",
+    "requests": 5,
+    "surfaces": 5,
+    "median_ms": 46.4,
+    "provider_cost_usd": 0,
+    "input": 253,
+    "output": 150
+  },
+  {
+    "mode": "full",
+    "prompt": "motion simulation",
+    "requests": 5,
+    "surfaces": 5,
+    "median_ms": 34.7,
+    "provider_cost_usd": 0,
+    "input": 376,
+    "output": 60
+  }
+]

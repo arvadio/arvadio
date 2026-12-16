@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from io import BytesIO
 from os import PathLike
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from .policy import Principal, Production, current_principal, oidc_identity
 
@@ -22,7 +22,7 @@ class UploadedFile:
         return BytesIO(self.data)
 
 
-__version__ = "0.9.0"
+__version__ = "0.10.0.dev0"
 __all__ = [
     "Principal",
     "Production",
@@ -38,6 +38,16 @@ __all__ = [
 def create_app(
     agent: Any,
     *,
+    generative_ui: Literal["off", "components", "full"] = "off",
+    theme: Literal["dark", "light", "system"] = "dark",
+    ui_model: Any = None,
+    components: dict[str, dict[str, str]] | None = None,
+    assets: dict[str, str] | None = None,
+    font: Literal["system", "inter", "serif", "mono"] = "inter",
+    custom_css: str | None = None,
+    adapter: Callable[[Any], Any]
+    | Literal["crewai", "autogen", "pydantic_ai"]
+    | None = None,
     production: Production | None = None,
     brand: str = "Arvadio",
     logo: str = "./logo.png",
@@ -75,6 +85,41 @@ def create_app(
 
     from langchain_core.runnables import Runnable, RunnableLambda
 
+    from ._ui.capabilities import Registry
+
+    if theme not in ("dark", "light", "system") or font not in (
+        "system",
+        "inter",
+        "serif",
+        "mono",
+    ):
+        raise ValueError(
+            "Use theme dark, light or system and font inter, system, serif or mono."
+        )
+    if custom_css is not None and (
+        not isinstance(custom_css, str) or len(custom_css) > 32768
+    ):
+        raise ValueError("Use up to 32 KiB of trusted CSS.")
+    if isinstance(adapter, str):
+        from ._external import adapt
+
+        agent = adapt(agent, adapter)
+    elif adapter is not None:
+        if not callable(adapter):
+            raise TypeError("adapter must return a runnable, graph or callable.")
+        agent = adapter(agent)
+    if any(
+        v is not None and (not isinstance(v, dict) or len(v) > 32)
+        for v in (components, assets)
+    ):
+        raise ValueError("Provide a dictionary of at most 32 components or assets.")
+    registry = Registry(
+        generative_ui, components or {}, assets or {}, production, ui_model
+    )
+    if generative_ui != "off" and storage and str(storage).endswith(".json"):
+        raise ValueError(
+            "Interactive responses require SQLite metadata. Choose a .sqlite path."
+        )
     if history not in ("auto", "browser", "local"):
         raise ValueError(
             "Choose history='local' for your own private database or 'browser' for separate profiles."
@@ -213,6 +258,17 @@ def create_app(
             raise ValueError("Production graphs require a durable checkpointer.")
         if file_mapper and production.scan is None:
             raise ValueError("Production document handling requires a scan hook.")
+    if generative_ui != "off":
+        import warnings
+
+        from ._ui.model import direct
+
+        if not direct(agent) and ui_model is None:
+            warnings.warn(
+                "This agent controls its own model calls. Keeping text responses. Pass a tool-capable ui_model for a separate rendering call on interactive requests.",
+                UserWarning,
+                stacklevel=2,
+            )
     from .server import application
 
     return application(
@@ -230,6 +286,10 @@ def create_app(
         accent,
         placeholder,
         suggestions,
+        registry,
+        theme,
+        font,
+        custom_css,
         {
             "stream": stream,
             "stream_nodes": stream_nodes,
@@ -256,17 +316,55 @@ def create_app(
 def serve(
     agent: Any,
     *,
-    host=None,
-    port=None,
-    open_browser=None,
+    generative_ui: Literal["off", "components", "full"] = "off",
+    theme: Literal["dark", "light", "system"] = "dark",
+    ui_model: Any = None,
+    components: dict[str, dict[str, str]] | None = None,
+    assets: dict[str, str] | None = None,
+    font: Literal["system", "inter", "serif", "mono"] = "inter",
+    custom_css: str | None = None,
+    adapter: Callable[[Any], Any]
+    | Literal["crewai", "autogen", "pydantic_ai"]
+    | None = None,
+    asgi: bool = False,
+    production: Production | None = None,
+    title: str = "Arvadio",
+    host: str | None = None,
+    port: int | None = None,
+    open_browser: bool | None = None,
     share: bool | None = None,
     **options,
-) -> None:
-    """Run the packaged chat application. See create_app for chat options."""
+) -> Any:
+    """Serve a function, runnable or graph with the bundled chat client.
+
+    generative_ui defaults to off. Use components with a tool-capable chat
+    model or full for restricted motion previews on compatible clients.
+    ui_model optionally adds a model call for opaque agents. See create_app
+    for history, storage, workflow and branding options."""
     from .cli import start
 
     if share is not None:
         if type(share) is not bool:
             raise TypeError("Set share to True or False.")
         options["share"] = share
+    if generative_ui not in ("off", "components", "full"):
+        raise ValueError('Set generative_ui to "off", "components" or "full".')
+    options.update(
+        title=title,
+        theme=theme,
+        generative_ui=generative_ui,
+        ui_model=ui_model,
+        components=components,
+        assets=assets,
+        font=font,
+        custom_css=custom_css,
+        adapter=adapter,
+    )
+    if production is not None:
+        options["production"] = production
+    if asgi:
+        if any(v is not None for v in (host, port, open_browser)) or share:
+            raise ValueError("Configure host, port and browser on the ASGI server.")
+        options.pop("share", None)
+        return create_app(agent, **options)
     start(agent, host, port, open_browser, options)

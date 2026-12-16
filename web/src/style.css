@@ -814,3 +814,138 @@ dialog .danger {
     font-size: 15px;
   }
 }
+:root[data-font="system"] {
+  font-family: system-ui;
+}
+:root[data-font="serif"] {
+  font-family: Georgia, serif;
+}
+:root[data-font="mono"] {
+  font-family: monospace;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --main: #fff;
+  --muted: #565764;
+  color: #191920;
+}
+[data-theme="light"] :is(aside, .bubble, .search, .composer, dialog, .surface) {
+  background: #f4f4f8;
+  color: #191920;
+}
+[data-theme="light"]
+  :is(.prose, .prose *, button, input, textarea, select, header, .tool, .new) {
+  color: #24242d;
+}
+[data-theme="light"] :is(.prose pre, .prose pre *) {
+  color: #f3f3fb;
+}
+[data-theme="light"] .send {
+  background: var(--accent);
+}
+.surface {
+  margin: 1rem 0;
+  border: 1px solid #90909c45;
+  border-radius: 18px;
+  padding: clamp(0.75rem, 3vw, 1.4rem);
+  background: #ffffff05;
+  display: grid;
+  gap: 0.9rem;
+  overflow-wrap: anywhere;
+  min-width: 0;
+  width: 100%;
+}
+.surface * {
+  min-width: 0;
+  max-width: 100%;
+}
+.surface h3 {
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+.surface :is(label, small) {
+  font-size: 0.86rem;
+  color: var(--muted);
+  display: block;
+}
+.surface :is(input:not([type="checkbox"]), textarea, select) {
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid #90909c55;
+  border-radius: 9px;
+  margin-top: 0.3rem;
+  background: var(--main);
+  color: inherit;
+  font-size: 1rem;
+  accent-color: var(--accent);
+}
+.surface textarea {
+  min-height: 12rem;
+}
+.surface output {
+  display: block;
+  font-size: 1.6rem;
+  font-weight: 620;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.surface :is(button, a, summary) {
+  font-size: 0.85rem;
+  font-weight: 520;
+  cursor: pointer;
+}
+.surface button {
+  padding: 0.5rem 0.8rem;
+  border-radius: 10px;
+  background: #90909c24;
+}
+.surface button[type="submit"] {
+  background: var(--accent);
+  color: #101014;
+}
+.surface a {
+  text-decoration: underline;
+}
+.surface .grid-scroll {
+  overflow: auto;
+  max-height: 300px;
+}
+.surface table {
+  width: 100%;
+  text-align: left;
+  font-size: 0.92rem;
+}
+.surface :is(th, td) {
+  border-bottom: 1px solid #90909c35;
+  padding: 0.4rem;
+}
+.surface :is(.ui-row, .ui-grid) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
+  gap: 0.8rem;
+}
+.surface :is(.ui-column, .ui-card, .ui-form) {
+  display: grid;
+  gap: 0.9rem;
+}
+.surface :empty[role="status"] {
+  display: none;
+}
+.surface.artifact {
+  position: fixed;
+  inset: 4.5rem 1rem 1rem auto;
+  width: min(42rem, 48vw);
+  max-height: calc(100dvh - 6rem);
+  z-index: 40;
+  background: var(--main);
+  box-shadow: 0 4px 35px #0003;
+  overflow: auto;
+}
+.surface.artifact textarea {
+  min-height: 56dvh;
+}
+@media (max-width: 800px) {
+  .surface.artifact {
+    width: calc(100vw - 2rem);
+  }
+}

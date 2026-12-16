@@ -6,3 +6,6 @@ contact_links:
   - name: Report a security concern privately
     url: https://github.com/arvadio/arvadio/blob/main/SECURITY.md
     about: Read the private reporting instructions before sharing sensitive details.
+  - name: Discuss an integration
+    url: https://github.com/arvadio/arvadio/discussions
+    about: Ask a question or share a project built with Arvadio.
