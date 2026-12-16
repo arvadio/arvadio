@@ -6,7 +6,7 @@ Use Python 3.11–3.14. The wheel includes the React client. Node.js is required
 
 ## Install the published version
 
-**0.8.0 opens temporary links by default.** Use `--no-share` for private development. The 0.9.0 features described in [the migration guide](/versions/) require a source checkout until release.
+**0.9.0 starts privately.** If upgrading from 0.8.0, use `--no-share` until the new version is installed. See [the migration guide](/versions/) before opening existing data.
 
 ### pip and venv
 

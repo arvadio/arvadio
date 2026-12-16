@@ -8,7 +8,7 @@ Define the audience, permitted actions, identity provider, data region, retentio
 
 ## Brand a pilot
 
-Use the [0.9 development checkout](/versions/). This example is private and works without external APIs.
+Use the [0.9.0 package](/versions/). This example is private and works without external APIs.
 
 ```python title="app.py"
 import arvadio

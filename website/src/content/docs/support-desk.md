@@ -6,7 +6,7 @@ description: Follow a test refund through LangGraph state, checkpoint recovery, 
 
 ## Save a decision across restarts
 
-Install `python -m pip install "arvadio[sqlite]==0.8.0"` or `uv add "arvadio[sqlite]==0.8.0"`. Save both files in an empty folder.
+Install `python -m pip install "arvadio[sqlite]==0.9.0"` or `uv add "arvadio[sqlite]==0.9.0"`. Save both files in an empty folder.
 
 ```python title="main.py"
 import sqlite3

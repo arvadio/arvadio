@@ -4,7 +4,7 @@ description: Run health checks, recover interrupted work, validate backups and i
 ---
 ## Establish a baseline
 
-This private test service lets you confirm that a writable metadata file survives a restart. Use Python 3.12 with the [0.9 source build](/versions/).
+This private test service lets you confirm that a writable metadata file survives a restart. Use Python 3.12 with the [0.9.0 package](/versions/).
 
 ```python title="app.py"
 import arvadio
