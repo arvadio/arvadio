@@ -59,16 +59,31 @@ with sync_playwright() as p:
                 assert "$265.92" in demo.locator(".turn:last-child output").inner_text()
                 reset.click()
                 assert term.input_value() == "24"
-        for name in ["Incident response", "Recruiting", "Trip planning"]:
-            page.get_by_role("tab", name=name, exact=True).click()
-            poster = page.locator("figure.recording:visible img")
-            play = page.locator("button[data-film]:visible")
-            for suffix in (".png", ".gif", ".png"):
-                if not poster.get_attribute("src").endswith(suffix):
-                    play.click()
-                assert poster.get_attribute("src").endswith(suffix)
-                poster.evaluate("img => img.decode()")
-                assert poster.evaluate("img => img.naturalWidth") == 1050
+        assert page.locator(".showcase").bounding_box()["height"] < 550
+        assert not page.locator("button[data-film]").count()
+        for name, image in [
+            ("New chat", "new-chat"),
+            ("Incident response", "pulse"),
+            ("Recruiting", "studio"),
+            ("Trip planning", "kyoto"),
+        ]:
+            tab = page.get_by_role("tab", name=name, exact=True)
+            if image == "new-chat":
+                assert tab.get_attribute("aria-selected") == "true"
+            tab.click()
+            figure = page.locator("figure.recording:visible")
+            poster = figure.locator("img")
+            assert poster.get_attribute("src") == f"/{image}.png"
+            assert (
+                figure.get_by_role(
+                    "link", name="Full screenshot", exact=True
+                ).get_attribute("href")
+                == f"/{image}.png"
+            )
+            poster.evaluate("img => img.decode()")
+            assert poster.evaluate("img => img.naturalWidth") == (
+                1280 if image == "new-chat" else 1050
+            )
             assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
         print(w, "passed")
         page.close()

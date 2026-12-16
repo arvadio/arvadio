@@ -25,6 +25,10 @@
   <a href="https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md">Contribute</a>
 </p>
 
+<p align="center">
+  <a href="https://arvadio.github.io/new-chat.png"><img width="960" src="https://arvadio.github.io/new-chat.png" alt="Pulse in Arvadio before the first message, showing the sidebar, composer and suggested question"></a>
+</p>
+
 ## From a slow search to a team update
 
 > “Search felt slow after 9. Can you chart p95 and tell me if it recovered?”

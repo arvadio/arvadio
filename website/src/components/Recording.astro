@@ -1,29 +1,14 @@
 ---
 const { name, alt } = Astro.props
+const fresh = name === 'new-chat'
 ---
 <figure class="recording">
-  <img src={`/${name}.png`} width="1050" height="760" alt={alt} loading="lazy" />
-  <figcaption>
-    <button type="button" data-film={`/${name}.gif`} aria-pressed="false">▶ Play conversation</button>
-    <a href={`/${name}.png`}>Full screenshot ↗</a>
-  </figcaption>
+  <img src={`/${name}.png`} width={fresh ? 1280 : 1050} height={fresh ? 800 : 760} alt={alt} loading="lazy" />
+  <figcaption><a href={`/${name}.png`}>Full screenshot</a></figcaption>
 </figure>
-<script>
- for(const button of document.querySelectorAll<HTMLButtonElement>('button[data-film]')){
-   const poster=button.closest('figure')!.querySelector('img')!
-   const still=poster.src
-   button.onclick=()=>{
-     const play=button.getAttribute('aria-pressed')==='false'
-     poster.src=play?button.dataset.film!:still
-     button.textContent=play?'■ Stop playback':'▶ Play conversation'
-     button.setAttribute('aria-pressed',String(play))
-   }
- }
-</script>
 <style>
 .recording{margin-inline:auto;max-width:52rem}
 .recording img{width:100%;height:auto;display:block}
-figcaption{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-top:.85rem;font-size:.88rem}
-button{cursor:pointer;background:var(--sl-color-accent-high);color:var(--sl-color-black);font:inherit;font-weight:650;padding:.52rem .94rem;border:none;border-radius:2rem}
-figcaption a{margin:0;color:var(--sl-color-text-accent)}
+figcaption{text-align:right;margin-top:.55rem;font-size:.88rem}
+figcaption a{color:var(--sl-color-text-accent)}
 </style>

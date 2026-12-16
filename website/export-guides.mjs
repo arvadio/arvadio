@@ -101,7 +101,8 @@ for (const file of readdirSync(docs, { recursive: true }).sort()) {
     if (slug === 'index' && (line.includes('class="load-result"') || line === '</div>')) return ''
     if (slug === 'index' && /^  <(strong|span)>/.test(line)) return line.replace(/<[^>]+>/g, '')
     if (/^(import .* from |<\/?(?:CardGrid|Tabs|TabItem)\b|<(?:Dispatch|LoanDemo)\s*\/>)/.test(line)) return ''
-    const film = line.match(/^<Recording name="(\w+)" alt="([^"]+)"/)
+    const film = line.match(/^<Recording name="([\w-]+)" alt="([^"]+)"/)
+    if (film?.[1] === 'new-chat') return `[${film[2]}](${root}new-chat.png)`
     if (film) return `[${film[2]}](${root}${film[1]}.png) · [Watch the conversation](${root}${film[1]}.gif)`
     return line.replace(/^<LinkCard title="([^"]+)" description="([^"]+)" href="([^"]+)" \/>$/, '- [$1]($3): $2')
       .replaceAll('](/', '](' + root)
