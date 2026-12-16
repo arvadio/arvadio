@@ -23,7 +23,7 @@ class UploadedFile:
         return BytesIO(self.data)
 
 
-__version__ = "0.10.0.dev0"
+__version__ = "0.10.0"
 tools = get_tools()
 __all__ = [
     "Principal",

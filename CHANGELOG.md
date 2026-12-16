@@ -1,4 +1,6 @@
-# 0.10.0.dev0 · Source preview
+# Arvadio 0.10.0
+
+- Bind UI tools inside LangGraph with `get_tools` and `invoke_ui`. Preserve text on rendering errors and distinguish configuration failures from workflow errors.
 
 - Add PostgreSQL job coordination, split API and worker processes, failover drills and a Locust workload. See [deployment requirements](https://arvadio.github.io/distributed/).
 - Enable model-selected controls with `generative_ui="components"`. Ordinary chat remains the default. `full` adds a restricted path animation on compatible browsers. No arbitrary JavaScript runtime is included.

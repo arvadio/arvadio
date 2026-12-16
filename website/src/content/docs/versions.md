@@ -7,7 +7,7 @@ description: Compare Arvadio 0.8.0 and 0.9.0 and migrate sharing and persistence
 | [0.8.0 on PyPI](https://pypi.org/project/arvadio/0.8.0/) | `pip install arvadio==0.8.0` or `uv add arvadio==0.8.0` | Sharing enabled by default. Pass `--no-share`. [Archived 0.8 guides](/releases/0.8.0.txt) |
 | [0.9.0 on PyPI](https://pypi.org/project/arvadio/0.9.0/) | `pip install arvadio==0.9.0` or `uv add arvadio==0.9.0` | Private by default, strict ASGI profile, SQLite run ledger and replay. Add `arvadio[agents,sqlite,oidc]` for the company example. |
 
-**GitHub main (0.10.0.dev0)** includes the [interactive response preview](/interactive/). Install it in a separate environment with `python -m pip install -e .` from the checkout. The version shown on the homepage is the published PyPI release.
+**GitHub main (0.10.0)** includes the [interactive response preview](/interactive/). Install it in a separate environment with `python -m pip install -e .` from the checkout. The version shown on the homepage is the published PyPI release.
 
 Use a separate virtual environment for each version. Record the output of `git rev-parse HEAD` for source builds. Check `arvadio --version` before adopting a new API.
 
