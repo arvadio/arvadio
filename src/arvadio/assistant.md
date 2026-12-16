@@ -298,7 +298,7 @@ Choose Payments to test the missing entry. Try extra spaces around SEARCH. Remov
 | `create_app` | Resolves adapters, validates configuration, creates the UI registry and constructs a FastAPI app with a run manager. Your ASGI server owns the socket and lifespan. |
 | `__version__` | Version embedded in the imported module. Compare its file path with your active environment when two installs coexist. |
 
-`serve(agent, asgi=True)` returns the app instead of starting Uvicorn. The launcher accepts `host`, `port`, `open_browser` and `share`. With `asgi=True` configure networking on the host server and omit these launcher options. An ASGI host must run lifespan events so the manager can reconcile interrupted work and close resources.
+`serve(agent, asgi=True)` returns the app instead of starting Uvicorn. The `asgi` flag defaults to false. The launcher accepts `host`, `port`, `open_browser` and `share`. With `asgi=True` configure networking on the host server and omit these launcher options. An ASGI host must run lifespan events so the manager can reconcile interrupted work and close resources.
 
 ```python
 from main import app as graph
@@ -666,13 +666,13 @@ The client creates editable keys mortgage_amount, mortgage_rate and mortgage_yea
 
 | Type | How to use it | What happens |
 | --- | --- | --- |
-| row | Place related KPIs in children | Groups items horizontally where space permits |
-| column | Put a chart above its data | Preserves the vertical order of children |
-| grid | Provide repeated cards | Arranges children in a responsive grid |
-| card | Combine a heading and a few fields | Visually groups a single topic |
-| tabs | Give each child a distinct label | Switches the visible section locally |
-| form | Set root props.action to submit | Groups editable children and requests confirmation |
-| button | Use as the root with action submit | Exposes the confirmation action without a separate field layout |
+| `row` | Place related KPIs in children | Groups items horizontally where space permits |
+| `column` | Put a chart above its data | Preserves the vertical order of children |
+| `grid` | Provide repeated cards | Arranges children in a responsive grid |
+| `card` | Combine a heading and a few fields | Visually groups a single topic |
+| `tabs` | Give each child a distinct label | Switches the visible section locally |
+| `form` | Set root props.action to submit | Groups editable children and requests confirmation |
+| `button` | Use as the root with action submit | Exposes the confirmation action without a separate field layout |
 
 Only the root can declare an action. A display tool is not a business tool. A confirmed form supplies data for a new turn. Your workflow must validate the proposed operation and check permissions before acting.
 
@@ -684,16 +684,16 @@ Only the root can declare an action. A display tool is not a business tool. A co
 
 | Type | Key properties | Example and behavior |
 | --- | --- | --- |
-| number | value, min, max, step | Enter a quantity. Values outside the bounds fail validation. |
-| slider | Same numeric properties | Drag an annual rate. Use a positive step. |
-| select | options and value | Supply up to 40 choices. A selected string must appear in options. |
-| checkbox | Boolean value | Use its ID in another component's visible_if property. |
-| input | String value | Collect a short answer. Mark required for submission checks. |
-| date | ISO date string | Use 2026-06-15. The server parses nonempty dates. |
-| document | String value | Edit a longer draft. Saved text belongs to the component state. |
-| loan_calculator | principal, annual_interest_percent, tenure_years, currency | Defaults to 100000, 5, 10 and USD. Use a positive principal, 0–100 percent and 1–100 years. |
-| kpi | value, unit or expression | Show one result with a label and optional unit. |
-| math | expression | Evaluate a numeric expression using the same calculation path as a KPI. |
+| `number` | value, min, max, step | Enter a quantity. Values outside the bounds fail validation. |
+| `slider` | Same numeric properties | Drag an annual rate. Use a positive step. |
+| `select` | options and value | Supply up to 40 choices. A selected string must appear in options. |
+| `checkbox` | Boolean value | Use its ID in another component's visible_if property. |
+| `input` | String value | Collect a short answer. Mark required for submission checks. |
+| `date` | ISO date string | Use 2026-06-15. The server parses nonempty dates. |
+| `document` | String value | Edit a longer draft. Saved text belongs to the component state. |
+| `loan_calculator` | principal, annual_interest_percent, tenure_years, currency | Defaults to 100000, 5, 10 and USD. Use a positive principal, 0–100 percent and 1–100 years. |
+| `kpi` | value, unit or expression | Show one result with a label and optional unit. |
+| `math` | expression | Evaluate a numeric expression using the same calculation path as a KPI. |
 
 Expressions use postfix order. The following multiplies hours by 75. Changing 8 to 10 moves the result from 600 to 750 without a model round trip.
 
@@ -707,15 +707,15 @@ Each token pushes a number, reads a numeric field or consumes operands. Binary o
 
 | Type | Data contract | Rendering |
 | --- | --- | --- |
-| chart | Nonempty data, xKey and numeric yKey | Use bar, line, area, scatter, pie, histogram, heatmap or candlestick. |
-| table | Array of records | Search rows, sort a column or inspect the data behind a chart. At most 24 distinct column names. |
-| map | Each record needs numeric lat and lon | Plots coordinates and displays a table. Latitude must be within 90 degrees and longitude within 180. |
-| timeline | Ordered data records | Each row becomes a list item with values in record order. |
-| diagram | Ordered data records | Displays a sequence of labeled steps. Supply data instead of diagram source code. |
-| heading | text or label | Renders a section heading. |
-| text | text or label | Displays regular text. |
-| product | text or label | Displays product copy. Compose a card with other controls for richer details. |
-| code | text | Displays preformatted code without executing it. |
+| `chart` | Nonempty data, xKey and numeric yKey | Use bar, line, area, scatter, pie, histogram, heatmap or candlestick. |
+| `table` | Array of records | Search rows, sort a column or inspect the data behind a chart. At most 24 distinct column names. |
+| `map` | Each record needs numeric lat and lon | Plots coordinates and displays a table. Latitude must be within 90 degrees and longitude within 180. |
+| `timeline` | Ordered data records | Each row becomes a list item with values in record order. |
+| `diagram` | Ordered data records | Displays a sequence of labeled steps. Supply data instead of diagram source code. |
+| `heading` | text or label | Renders a section heading. |
+| `text` | text or label | Displays regular text. |
+| `product` | text or label | Displays product copy. Compose a card with other controls for richer details. |
+| `code` | text | Displays preformatted code without executing it. |
 
 ```json
 {"spec":{"id":"orders","type":"chart","props":{"label":"Daily orders","kind":"area","xKey":"day","yKey":"count","data":[{"day":"Mon","count":12},{"day":"Tue","count":18},{"day":"Wed","count":15}]}}}
@@ -729,11 +729,11 @@ Configure `assets={"manual": "/docs/manual.pdf"}` in serve and make that same-or
 
 | Type | Source | Behavior |
 | --- | --- | --- |
-| image | PNG, JPG or WebP asset | Lazy-loaded image with label as alternative text |
-| audio | MP3 or WAV asset | Native playback controls |
-| video | MP4 asset | Video player |
-| pdf | PDF asset | Opens a registered document. For user uploads use [file_mapper](https://arvadio.github.io/langchain/uploads/). |
-| motion_app | create_mini_app tool in full mode | Animates a point along 2–60 coordinate pairs from 0 to 100, over more than 0.2 and at most 15 seconds. No generated scripts. |
+| `image` | PNG, JPG or WebP asset | Lazy-loaded image with label as alternative text |
+| `audio` | MP3 or WAV asset | Native playback controls |
+| `video` | MP4 asset | Video player |
+| `pdf` | PDF asset | Opens a registered document. For user uploads use [file_mapper](https://arvadio.github.io/langchain/uploads/). |
+| `motion_app` | create_mini_app tool in full mode | Animates a point along 2–60 coordinate pairs from 0 to 100, over more than 0.2 and at most 15 seconds. No generated scripts. |
 
 ## From validation to persistence
 
