@@ -104,7 +104,7 @@ A later turn does not automatically include those bytes. Decide how to retain au
 
 | Name | Contract |
 | --- | --- |
-| `generative_ui` | off keeps normal text. components enables the declarative catalog. full can add a constrained motion path. |
+| `generative_ui` | off keeps normal text. components enables the declarative catalog. full adds motion and [user-run custom apps](/interactive/#custom-apps). |
 | `ui` | Wrap an unbound tool-capable chat model once. The RunnableLambda uses the active graph request's mode and calls the managed invocation helper. Return the entire AIMessage from the node. |
 | `invoke_ui` | Lower-level managed invocation with model, messages and optional mode and config. A rejected display request can fall back to text once. |
 | `tools` | A static list of default component definitions for manual binding. Handle returned calls and receipts in your graph. |

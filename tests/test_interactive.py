@@ -316,3 +316,45 @@ def test_advanced_chart(kind):
     ] = "missing"
     with pytest.raises(ValueError):
         validate(spec, KINDS, {}, {})
+
+
+def test_custom_preview_requires_full_mode_and_sandbox():
+    for mode, isolated in [("components", True), ("full", False), ("full", True)]:
+        headers = HEAD | ({"X-Arvadio-Sandbox": "motion-v1"} if isolated else {})
+        with TestClient(
+            arvadio.create_app(DemoModel(), generative_ui=mode), headers=headers
+        ) as client:
+            row, events = run(client, "custom workshop")
+            expected = mode == "full" and isolated
+            assert ("custom_app" in events) == expected
+            if expected:
+                assert "<script>" in row["surfaces"][0]["spec"]["props"]["html"]
+                del client.headers["X-Arvadio-Sandbox"]
+                assert client.get("/api/chat?id=" + row["id"]).json()["surfaces"] == []
+            policy = client.get("/arvadio-preview.html").headers[
+                "content-security-policy"
+            ]
+            assert "sandbox allow-scripts;" in policy and "default-src 'none'" in policy
+            assert (
+                "script-src 'self';"
+                in client.get("/").headers["content-security-policy"]
+            )
+
+
+@pytest.mark.parametrize(
+    "kind,html",
+    [("custom_app", " "), ("custom_app", "x" * 30001), ("text", "<p>Hi</p>")],
+)
+def test_custom_source_validation(kind, html):
+    with pytest.raises(ValueError):
+        validate(
+            {
+                "schema_version": "1.0",
+                "id": "demo",
+                "type": kind,
+                "props": {"html": html, "label": "Demo"},
+            },
+            {kind},
+            {},
+            {},
+        )

@@ -163,6 +163,20 @@
           "title": "Expression",
           "type": "array"
         },
+        "html": {
+          "anyOf": [
+            {
+              "maxLength": 30000,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Html"
+        },
         "kind": {
           "default": "bar",
           "enum": [

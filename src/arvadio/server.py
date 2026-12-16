@@ -162,6 +162,25 @@ def application(
             and route not in ("/health", "/ready")
         ):
             return PlainTextResponse("Worker only", 404)
+        if route == "/arvadio-preview.html" and request.method == "GET":
+            from fastapi.responses import HTMLResponse
+
+            return HTMLResponse(
+                """<!doctype html><script>
+                if (parent !== window) addEventListener("message", function load(e) {
+                  if (e.source !== parent || typeof e.data !== "string") return;
+                  removeEventListener("message", load);
+                  document.open();
+                  document.write(e.data);
+                  document.close();
+                });
+                </script>""",
+                headers={
+                    "Content-Security-Policy": "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; worker-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+                    "Referrer-Policy": "no-referrer",
+                    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+                },
+            )
         if not route.startswith("/api/"):
             response = await call_next(request)
             response.headers["Content-Security-Policy"] = (

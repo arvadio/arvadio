@@ -81,3 +81,7 @@ The launcher reads the `[server]` section in `arvadio.toml` beside the script. I
 1. Run arvadio run app.py --no-browser and open the Local URL manually.
 2. Run arvadio run app.py --network for a phone on the same trusted Wi-Fi. Use the complete Network link.
 3. Run arvadio run app.py --share on sample data and test the Cloudflare link over mobile data. Stop the server to end the demo.
+
+## Report a broken workflow
+
+The terminal prints a [bug report link](https://github.com/arvadio/arvadio/issues/new?template=bug.yml) above the Ctrl+C shortcut. Include the output of `arvadio --version`, a small example, the expected result and what happened. Remove tokens, share URLs and customer data. For a failed preview include the browser version, UI mode and any Activity code.

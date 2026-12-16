@@ -566,15 +566,12 @@ class Manager:
             if self.production:
                 config["recursion_limit"] = self.production.recursion_limit
             if ui_prompt:
-                isolated = isolated and any(
-                    k in ui_prompt.lower()
-                    for k in ("simulation", "motion", "mini-app", "animate")
-                )
                 if widgets.prebound(self.agent):
                     isolated = sandbox
                     ui = widgets
-                elif widgets.relevant(
-                    ui_prompt, self.registry
+                elif (
+                    (isolated and self.registry.mode == "full")
+                    or widgets.relevant(ui_prompt, self.registry)
                 ) and self.registry.allowed(isolated):
                     ui = widgets
             if files and self.graph:

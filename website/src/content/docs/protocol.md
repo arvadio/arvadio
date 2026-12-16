@@ -49,7 +49,7 @@ Production checks the run's model-call, token and tool limits before starting an
 
 ## Interactive response extension
 
-[Try a model-selected component](/interactive/). The bundled browser sends `X-Arvadio-UI: 1.0` alongside `X-Arvadio: 1`. The restricted motion renderer additionally declares `X-Arvadio-Sandbox: motion-v1`. These headers advertise renderer support and confer no access rights.
+[Try a model-selected component](/interactive/). The bundled browser sends `X-Arvadio-UI: 1.0` alongside `X-Arvadio: 1`. For motion and [custom HTML previews](/interactive/#custom-apps), the client additionally declares `X-Arvadio-Sandbox: motion-v1`. These headers advertise renderer support and confer no access rights.
 
 1. Create or select an owned conversation and send a regular turn. Read numbered SSE frames on `GET /api/events`. When a complete tree is accepted, the `ui` field carries `ui.create` followed by `ui.complete`. Invalid output can produce `ui.error`. Deduplicate on execution and sequence. Ignore unknown event versions.
 2. Fetch `GET /api/chat?id=…` at completion. Match each `surfaces` entry by its zero-based transcript index. Key edits by `message_id` and the root component ID. A reconnect can restore the current snapshot without replaying model calls.

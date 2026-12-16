@@ -50,6 +50,7 @@ def test_exports():
     assert [item["function"]["name"] for item in arvadio.get_tools("full")] == [
         "render_ui",
         "create_mini_app",
+        "create_custom_app",
     ]
     with pytest.raises(ValueError):
         arvadio.get_tools("unknown")

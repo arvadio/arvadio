@@ -50,7 +50,7 @@ def instructions(registry, allowed):
         else ""
     )
     return (
-        "Arvadio UI. Use render_ui only if useful. Prefer local controls. Never emit HTML, React or JSON for UI. Include a short text answer. Executable mini-apps unavailable. Use only trusted data. Allowed types: "
+        "Arvadio UI. Use render_ui only if useful. Prefer local controls. Never print HTML, React or JSON in chat. Include a short text answer. Use only trusted data. Allowed types: "
         + catalog
         + assets
     )
@@ -152,12 +152,12 @@ def select(prompt, allowed, registry):
     if not kinds:
         return allowed
     kinds.update(registry.aliases)
-    kinds.update(("text", "heading"))
+    kinds.update(("text", "heading", "custom_app"))
     return tuple(k for k in allowed if k in kinds)
 
 
 def definitions(allowed):
-    declarative = tuple(k for k in allowed if k != "motion_app")
+    declarative = tuple(k for k in allowed if k not in ("motion_app", "custom_app"))
     tools = [tool(declarative)] if declarative else []
     if "motion_app" in allowed:
         tools.append(
@@ -181,6 +181,31 @@ def definitions(allowed):
                 },
             }
         )
+    if "custom_app" in allowed:
+        tools.append(
+            {
+                "type": "function",
+                "function": {
+                    "name": "create_custom_app",
+                    "description": "Build a bespoke interactive preview when built-in widgets are insufficient. Supply one complete offline HTML document with inline CSS and JavaScript. SVG and canvas are supported. No remote assets, navigation, credentials, storage or external actions.",
+                    "parameters": {
+                        "type": "object",
+                        "additionalProperties": False,
+                        "properties": {
+                            "label": {
+                                "type": "string",
+                                "description": "Short accessible title",
+                            },
+                            "html": {
+                                "type": "string",
+                                "description": "Complete responsive HTML under 30000 characters, no Markdown fences. Include initial data and working controls.",
+                            },
+                        },
+                        "required": ["label", "html"],
+                    },
+                },
+            }
+        )
     return tools
 
 
@@ -199,7 +224,7 @@ def get_tools(mode: Literal["off", "components", "full"] | None = None) -> list[
     return definitions(registry.allowed(mode == "full"))
 
 
-UI_NAMES = {"render_ui", "create_mini_app"}
+UI_NAMES = {"render_ui", "create_mini_app", "create_custom_app"}
 
 
 class RunUI(NamedTuple):
@@ -456,7 +481,7 @@ def invoke_ui(
 
 def prepare(model, data, registry, isolated=False, prompt=None):
     allowed = select(prompt, registry.allowed(isolated), registry)
-    declarative = tuple(k for k in allowed if k != "motion_app")
+    declarative = tuple(k for k in allowed if k not in ("motion_app", "custom_app"))
     if not allowed:
         return
     kwargs = {}
@@ -487,6 +512,8 @@ def prepare(model, data, registry, isolated=False, prompt=None):
         prefix += (
             " For motion only, create_mini_app supports a restricted numeric path."
         )
+    if "custom_app" in allowed:
+        prefix += " For custom layouts, games, simulations or tools beyond the catalog, call create_custom_app once. Use inline scripts and styles, accessible controls, reset, and a responsive layout. Keep all data local. Never print HTML in chat."
     if messages and isinstance(messages[0], SystemMessage):
         if not isinstance(messages[0].content, str):
             return
@@ -513,15 +540,22 @@ def prepare(model, data, registry, isolated=False, prompt=None):
 
 
 def surface(message, registry, allowed, execution, index):
-    calls = [
-        c for c in message.tool_calls if c["name"] in ("render_ui", "create_mini_app")
-    ]
+    calls = [c for c in message.tool_calls if c["name"] in UI_NAMES]
     if not calls:
         return
     if len(calls) != 1:
         raise ValueError("Use a single root")
     args = calls[0]["args"]
-    if calls[0]["name"] == "create_mini_app":
+    if calls[0]["name"] == "create_custom_app":
+        if set(args) != {"label", "html"}:
+            raise ValueError("Expected label and html")
+        raw = {
+            "schema_version": "1.0",
+            "id": "preview",
+            "type": "custom_app",
+            "props": args,
+        }
+    elif calls[0]["name"] == "create_mini_app":
         raw = {
             "schema_version": "1.0",
             "id": "motion",
@@ -536,7 +570,7 @@ def surface(message, registry, allowed, execution, index):
             raise ValueError("Malformed arguments")
         raw = dict(args["spec"])
         raw.setdefault("schema_version", "1.0")
-        if raw.get("type") == "motion_app":
+        if raw.get("type") in ("motion_app", "custom_app"):
             raise ValueError("Invalid tool")
     tree, _ = registry.parse(raw, allowed)
     return {

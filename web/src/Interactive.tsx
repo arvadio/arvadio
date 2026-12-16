@@ -14,6 +14,7 @@ import { compute, loan, type Values } from "./calculations";
 const Plot = lazy(() => import("./Plot"));
 type RecordRow = Record<string, string | number | boolean>;
 type Props = {
+  html?: string;
   source?: { points: number[][]; seconds: number };
   label?: string;
   text?: string;
@@ -172,6 +173,51 @@ function Tabs({ children }: { children: ReactNode[] }) {
     </>
   );
 }
+function CustomApp({ label, html }: { label: string; html: string }) {
+  const [running, setRunning] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const sent = useRef<HTMLIFrameElement | null>(null);
+  const button = "rounded-full border px-3 py-1.5 text-sm hover:opacity-80";
+  return (
+    <section className="my-3 overflow-hidden rounded-2xl border">
+      <div className="space-y-3 p-4">
+        <strong>{label}</strong>
+        <p className="text-sm opacity-80">
+          Generated code runs in an isolated frame. Review it first. Never enter passwords or private data.
+        </p>
+        <details>
+          <summary className="cursor-pointer text-sm">View source</summary>
+          <pre className="max-h-64 overflow-auto text-xs"><code>{html}</code></pre>
+        </details>
+        <div className="flex flex-wrap gap-2">
+          <button className={button} onClick={() => setRunning(!running)}>
+            {running ? "Stop preview" : "Run preview"}
+          </button>
+          {running && <>
+            <button className={button} onClick={() => setRevision(revision + 1)}>Restart</button>
+            <button className={button} onClick={() => setExpanded(!expanded)}>{expanded ? "Compact" : "Expand"}</button>
+          </>}
+        </div>
+      </div>
+      {running && <iframe
+        key={revision}
+        title={label}
+        className="block w-full border-t bg-white"
+        style={{ height: expanded ? "80vh" : "min(480px, 60vh)" }}
+        sandbox="allow-scripts"
+        referrerPolicy="no-referrer"
+        src="./arvadio-preview.html"
+        onLoad={({currentTarget: frame}) => {
+          if (sent.current === frame) return;
+          sent.current = frame;
+          frame.contentWindow?.postMessage(html, "*");
+        }}
+      />}
+    </section>
+  );
+}
+
 function Motion({
   source,
   label,
@@ -530,6 +576,8 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
           </>
         );
       }
+      case "custom_app":
+        return <CustomApp label={label} html={p.html!} />;
       case "motion_app":
         return <Motion label={label} source={p.source!} />;
       case "map":

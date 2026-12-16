@@ -1,3 +1,10 @@
+# Arvadio 0.11.0
+
+- Full mode offers user-run custom HTML, CSS, SVG, canvas and JavaScript previews. Existing full-mode apps should review the expanded capability and token cost. Switch to components or deny ui:custom_app to exclude it.
+- Normalize missing display schema versions and handle nested provider stream rejections with bounded text recovery.
+- Link directly to bug reports from the development server. Include runtime, debugging and custom app guides in the offline reference.
+- No new runtime dependencies. To roll back, stop the server, restore your pre-upgrade storage snapshot and pin arvadio==0.10.1.
+
 # Arvadio 0.10.1
 
 - Wrap a model with `arvadio.ui(model)` and set the UI mode once in `serve`. Existing explicit helpers remain supported.

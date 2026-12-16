@@ -23,7 +23,7 @@ class UploadedFile:
         return BytesIO(self.data)
 
 
-__version__ = "0.10.1"
+__version__ = "0.11.0"
 tools = get_tools()
 __all__ = [
     "Principal",
@@ -394,7 +394,7 @@ def serve(
     """Serve a function, runnable or graph with the bundled chat client.
 
     generative_ui defaults to off. Use components with a tool-capable chat
-    model or full for restricted motion previews on compatible clients.
+    model or full for user-run custom apps and motion previews on compatible clients.
     ui_model optionally adds a model call for opaque agents. See create_app
     for history, storage, workflow and branding options."""
     from .cli import start

@@ -74,6 +74,7 @@ class Scene(Strict):
 
 
 class Props(Strict):
+    html: str | None = Field(default=None, min_length=1, max_length=30000)
     source: Scene | None = None
     label: Text | None = None
     text: Text | None = None
@@ -151,6 +152,17 @@ def validate(raw, allowed, aliases, assets):
             raise ValueError("Unsupported component")
         kind = aliases.get(n.type, {}).get("renderer", n.type)
         p = n.props
+        if (kind == "custom_app") != (p.html is not None) or (
+            kind == "custom_app"
+            and (
+                n is not tree
+                or n.children
+                or not p.html.strip()
+                or not p.label
+                or not p.label.strip()
+            )
+        ):
+            raise ValueError("Custom apps need a label and standalone HTML")
         if (kind == "motion_app") != bool(p.source) or (
             kind == "motion_app" and n is not tree
         ):

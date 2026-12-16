@@ -25,9 +25,9 @@ Run `arvadio run app.py`. The suggestions are prompts, so the model may choose t
 
 ## What the model sees
 
-The client advertises a protocol version and supported components. The server intersects them with configured assets, mode and policy. A direct model uses a local English intent filter to decide when to offer UI tools. A graph wrapper binds inside a served invocation. A plain text-only client cannot request controls. In full mode, a compatible isolated client can also use the motion tool.
+The client advertises a protocol version and supported components. The server intersects them with configured assets, mode and policy. In components mode a direct model uses a local English intent filter to decide when to offer UI tools. A graph wrapper binds inside a served invocation. A plain text-only client cannot request controls. In full mode, a compatible isolated client can also use the motion and [custom app tools](/interactive/#custom-apps).
 
-The following examples are arguments to render_ui. The **main branch** fills in an omitted root schema_version with 1.0. In the published **0.10.1** release include `"schema_version": "1.0"` inside spec. Explicit incompatible versions fail validation. Persisted events and manually submitted state still require the protocol version.
+The following examples are arguments to render_ui. Arvadio **0.11.0** fills in an omitted root schema_version with 1.0. In the published **0.10.1** release include `"schema_version": "1.0"` inside spec. Explicit incompatible versions fail validation. Persisted events and manually submitted state still require the protocol version.
 
 ```json
 {"spec":{"id":"mortgage","type":"loan_calculator","props":{"principal":100000,"annual_interest_percent":5,"tenure_years":15,"currency":"USD"}}}
@@ -106,6 +106,7 @@ Configure `assets={"manual": "/docs/manual.pdf"}` in serve and make that same-or
 | `audio` | MP3 or WAV asset | Native playback controls |
 | `video` | MP4 asset | Video player |
 | `pdf` | PDF asset | Opens a registered document. For user uploads use [file_mapper](/langchain/uploads/). |
+| `custom_app` | create_custom_app in full mode | Root only. Nonempty label and html. [Preview lifecycle and limits](/interactive/#custom-apps). |
 | `motion_app` | create_mini_app tool in full mode | Animates a point along 2–60 coordinate pairs from 0 to 100, over more than 0.2 and at most 15 seconds. No generated scripts. |
 
 ## From validation to persistence

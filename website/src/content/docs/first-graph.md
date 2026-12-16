@@ -48,16 +48,16 @@ Replace `Hello` with `Welcome` in the node, restart and try again. The interface
 
 ## Interactive tools
 
-For the Groq streaming fix and a complete SQLite example, see [model diagnostics](/diagnostics/). The published 0.10.1 wheel predates the nested-error fallback on main.
+For the Groq streaming fix and a complete SQLite example, see [model diagnostics](/diagnostics/). Version 0.11.0 includes nested-error fallback.
 
-**Requires Arvadio 0.10.1 or newer.** Choose one upgrade command.
+**Requires Arvadio 0.11.0 or newer.** Choose one upgrade command.
 
 ```bash
-python -m pip install -U "arvadio==0.10.1"
+python -m pip install -U "arvadio==0.11.0"
 ```
 
 ```bash
-uv add "arvadio==0.10.1"
+uv add "arvadio==0.11.0"
 ```
 
 Verify the environment that runs your app with `python -c "import arvadio; print(arvadio.__version__, arvadio.ui)"`. In a uv project, prefix this command with `uv run`. See the [source signatures](/signatures.md).
@@ -88,7 +88,7 @@ app = builder.compile(checkpointer=InMemorySaver())
 arvadio.serve(app, generative_ui="components")
 ```
 
-Ask “Show a loan calculator for $12,000 at 5% over two years.” Change `generative_ui` to `"full"` for a motion example such as “Animate a point following a curved path.” Full mode includes components and a restricted numeric motion tool on supported clients. Keep the default `"off"` for text-only apps. The in-memory saver loses state after shutdown.
+Ask “Show a loan calculator for $12,000 at 5% over two years.” Change `generative_ui` to `"full"` for a motion example such as “Animate a point following a curved path.” Full mode includes components and a numeric motion tool plus [custom browser apps](/interactive/#custom-apps) on supported clients. Keep the default `"off"` for text-only apps. The in-memory saver loses state after shutdown.
 
 `arvadio.ui` binds the permitted definitions and preserves a validated result in the returned AIMessage metadata. Return the entire message in state. Converting it to `answer.content` loses the widget. On the next turn the provider sees a normal assistant message with no outstanding display tool request. The server checks the component types again before emitting UI events. One valid answer takes one model call.
 
@@ -129,7 +129,7 @@ instruction = SystemMessage(content=(
     "Answer in concise plain text that makes sense on its own. "
     "For a useful chart, form or calculator call render_ui once. "
     "Use create_mini_app only for a numeric motion path when available. "
-    "Do not output HTML, JavaScript, React or raw JSON. "
+    "Use create_custom_app for bespoke HTML with inline scripts. Keep code out of chat text. "
     "Keep display calls separate from business tool calls."
 ))
 
@@ -138,7 +138,7 @@ def display(state: MessagesState):
     receipts = [
         ToolMessage(content="Display request received.", tool_call_id=call["id"])
         for call in reply.tool_calls
-        if call["name"] in {"render_ui", "create_mini_app"}
+        if call["name"] in {"render_ui", "create_mini_app", "create_custom_app"}
     ]
     return {"messages": [reply, *receipts]}
 ```

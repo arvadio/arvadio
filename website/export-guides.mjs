@@ -25,7 +25,7 @@ const intro = `# Arvadio
 Use Python 3.11–3.14. Install with pip install arvadio or uv add arvadio.
 Check the installed version with arvadio --version. The import is arvadio.
 The PyPI wheel includes the React UI and FastAPI server. Node.js is unnecessary.
-Arvadio ${version} includes PostgreSQL worker coordination, generative UI and agent adapters.
+Arvadio ${version} includes PostgreSQL worker coordination, generative UI and agent adapters. Use generative_ui="full" for user-run custom HTML previews with create_custom_app. Review generated code before running it.
 
 - [PyPI ${version} Python signatures and defaults](${root}releases/${version}/signatures.md)
 - [PyPI ${version} OpenAPI contract](${root}releases/${version}/openapi.json)

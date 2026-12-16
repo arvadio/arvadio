@@ -1,12 +1,12 @@
 # Arvadio
 
-> Arvadio — Build beyond the prototype. A Python framework for conversational AI with LangChain and LangGraph. Official documentation for the arvadio Python package. Published release: 0.10.1.
+> Arvadio — Build beyond the prototype. A Python framework for conversational AI with LangChain and LangGraph. Official documentation for the arvadio Python package. Published release: 0.11.0.
 
 ## Install and verify
 
 - [Official PyPI package](https://pypi.org/project/arvadio/)
 - [Live release metadata](https://pypi.org/pypi/arvadio/json)
-- [Release 0.10.1](https://pypi.org/project/arvadio/0.10.1/)
+- [Release 0.11.0](https://pypi.org/project/arvadio/0.11.0/)
 - [Shipment lookup with LangGraph](https://arvadio.github.io/markdown/examples.md)
 - [SQLite refund approval and resumption](https://arvadio.github.io/markdown/support-desk.md)
 - [Interactive finance dashboard](https://arvadio.github.io/markdown/meridian.md)
@@ -17,16 +17,16 @@
 Use Python 3.11–3.14. Install with pip install arvadio or uv add arvadio.
 Check the installed version with arvadio --version. The import is arvadio.
 The PyPI wheel includes the React UI and FastAPI server. Node.js is unnecessary.
-Arvadio 0.10.1 includes PostgreSQL worker coordination, generative UI and agent adapters.
+Arvadio 0.11.0 includes PostgreSQL worker coordination, generative UI and agent adapters. Use generative_ui="full" for user-run custom HTML previews with create_custom_app. Review generated code before running it.
 
-- [PyPI 0.10.1 Python signatures and defaults](https://arvadio.github.io/releases/0.10.1/signatures.md)
-- [PyPI 0.10.1 OpenAPI contract](https://arvadio.github.io/releases/0.10.1/openapi.json)
+- [PyPI 0.11.0 Python signatures and defaults](https://arvadio.github.io/releases/0.11.0/signatures.md)
+- [PyPI 0.11.0 OpenAPI contract](https://arvadio.github.io/releases/0.11.0/openapi.json)
 - [Development branch signatures including generative_ui, ui_model, get_tools and ui](https://arvadio.github.io/signatures.md)
 - [LangGraph UI binding and fallback](https://arvadio.github.io/markdown/first-graph.md)
 - [Configuration and runtime errors](https://arvadio.github.io/markdown/errors.md)
 
 For interactive UI install the PyPI release:
-python -m pip install -U "arvadio==0.10.1"
+python -m pip install -U "arvadio==0.11.0"
 Wrap your chat model once with model = arvadio.ui(llm). Inside the graph call model.invoke(state["messages"]).
 Pass the entire AIMessage through state and serve the graph with generative_ui="components".
 The separate ui_model is optional. For manual binding inside a served node use llm.bind_tools(arvadio.get_tools()).
@@ -66,7 +66,7 @@ For FastAPI integration, use arvadio.create_app(app). Keep model keys on the ser
 
 ---
 
-# Arvadio 0.10.1 · Python signatures
+# Arvadio 0.11.0 · Python signatures
 
 ## arvadio.create_app
 
@@ -123,7 +123,7 @@ create_app(
 Serve a function, runnable or graph with the bundled chat client.
 
 generative_ui defaults to off. Use components with a tool-capable chat
-model or full for restricted motion previews on compatible clients.
+model or full for user-run custom apps and motion previews on compatible clients.
 ui_model optionally adds a model call for opaque agents. See create_app
 for history, storage, workflow and branding options.
 
@@ -370,7 +370,7 @@ A later turn does not automatically include those bytes. Decide how to retain au
 
 | Name | Contract |
 | --- | --- |
-| `generative_ui` | off keeps normal text. components enables the declarative catalog. full can add a constrained motion path. |
+| `generative_ui` | off keeps normal text. components enables the declarative catalog. full adds motion and [user-run custom apps](https://arvadio.github.io/interactive/#custom-apps). |
 | `ui` | Wrap an unbound tool-capable chat model once. The RunnableLambda uses the active graph request's mode and calls the managed invocation helper. Return the entire AIMessage from the node. |
 | `invoke_ui` | Lower-level managed invocation with model, messages and optional mode and config. A rejected display request can fall back to text once. |
 | `tools` | A static list of default component definitions for manual binding. Handle returned calls and receipts in your graph. |
@@ -619,6 +619,10 @@ The launcher reads the `[server]` section in `arvadio.toml` beside the script. I
 2. Run arvadio run app.py --network for a phone on the same trusted Wi-Fi. Use the complete Network link.
 3. Run arvadio run app.py --share on sample data and test the Cloudflare link over mobile data. Stop the server to end the demo.
 
+## Report a broken workflow
+
+The terminal prints a [bug report link](https://github.com/arvadio/arvadio/issues/new?template=bug.yml) above the Ctrl+C shortcut. Include the output of `arvadio --version`, a small example, the expected result and what happened. Remove tokens, share URLs and customer data. For a failed preview include the browser version, UI mode and any Activity code.
+
 ---
 
 # Interactive component reference
@@ -652,9 +656,9 @@ Run `arvadio run app.py`. The suggestions are prompts, so the model may choose t
 
 ## What the model sees
 
-The client advertises a protocol version and supported components. The server intersects them with configured assets, mode and policy. A direct model uses a local English intent filter to decide when to offer UI tools. A graph wrapper binds inside a served invocation. A plain text-only client cannot request controls. In full mode, a compatible isolated client can also use the motion tool.
+The client advertises a protocol version and supported components. The server intersects them with configured assets, mode and policy. In components mode a direct model uses a local English intent filter to decide when to offer UI tools. A graph wrapper binds inside a served invocation. A plain text-only client cannot request controls. In full mode, a compatible isolated client can also use the motion and [custom app tools](https://arvadio.github.io/interactive/#custom-apps).
 
-The following examples are arguments to render_ui. The **main branch** fills in an omitted root schema_version with 1.0. In the published **0.10.1** release include `"schema_version": "1.0"` inside spec. Explicit incompatible versions fail validation. Persisted events and manually submitted state still require the protocol version.
+The following examples are arguments to render_ui. Arvadio **0.11.0** fills in an omitted root schema_version with 1.0. In the published **0.10.1** release include `"schema_version": "1.0"` inside spec. Explicit incompatible versions fail validation. Persisted events and manually submitted state still require the protocol version.
 
 ```json
 {"spec":{"id":"mortgage","type":"loan_calculator","props":{"principal":100000,"annual_interest_percent":5,"tenure_years":15,"currency":"USD"}}}
@@ -733,6 +737,7 @@ Configure `assets={"manual": "/docs/manual.pdf"}` in serve and make that same-or
 | `audio` | MP3 or WAV asset | Native playback controls |
 | `video` | MP4 asset | Video player |
 | `pdf` | PDF asset | Opens a registered document. For user uploads use [file_mapper](https://arvadio.github.io/langchain/uploads/). |
+| `custom_app` | create_custom_app in full mode | Root only. Nonempty label and html. [Preview lifecycle and limits](https://arvadio.github.io/interactive/#custom-apps). |
 | `motion_app` | create_mini_app tool in full mode | Animates a point along 2–60 coordinate pairs from 0 to 100, over more than 0.2 and at most 15 seconds. No generated scripts. |
 
 ## From validation to persistence
@@ -755,21 +760,21 @@ Reproduce a Groq tool rejection, read sanitized Arvadio diagnostics, distinguish
 
 Start with the result the person saw. A completed answer with a **UI01** warning means the display path encountered a problem. A failed run means the workflow still needs attention. A short answer with a length warning points to the model’s output budget.
 
-The nested provider error handling, automatic display schema version and additional debug fields on this page are on **GitHub main**. The PyPI 0.10.1 implementation predates these fixes. Check the actual environment before comparing results.
+The nested provider error handling, automatic display schema version and additional debug fields on this page are in **Arvadio 0.11.0**. The PyPI 0.10.1 implementation predates these fixes. Check the actual environment before comparing results.
 
 ```bash
 uv run python -c "import arvadio; print(arvadio.__version__, arvadio.__file__)"
 uv pip show arvadio langchain-core langchain-groq langgraph groq
 ```
 
-To try the branch in an isolated test project, install with one of these commands. Recheck your lockfile before adopting it in a team project.
+To try the release in an isolated test project, install with one of these commands. Recheck your lockfile before adopting it in a team project.
 
 ```bash
-uv add "arvadio[sqlite] @ git+https://github.com/arvadio/arvadio.git@main"
+uv add "arvadio[sqlite]==0.11.0"
 ```
 
 ```bash
-python -m pip install "arvadio[sqlite] @ git+https://github.com/arvadio/arvadio.git@main"
+python -m pip install "arvadio[sqlite]==0.11.0"
 ```
 
 ## Follow a failure without a provider
@@ -1198,16 +1203,16 @@ Replace `Hello` with `Welcome` in the node, restart and try again. The interface
 
 ## Interactive tools
 
-For the Groq streaming fix and a complete SQLite example, see [model diagnostics](https://arvadio.github.io/diagnostics/). The published 0.10.1 wheel predates the nested-error fallback on main.
+For the Groq streaming fix and a complete SQLite example, see [model diagnostics](https://arvadio.github.io/diagnostics/). Version 0.11.0 includes nested-error fallback.
 
-**Requires Arvadio 0.10.1 or newer.** Choose one upgrade command.
+**Requires Arvadio 0.11.0 or newer.** Choose one upgrade command.
 
 ```bash
-python -m pip install -U "arvadio==0.10.1"
+python -m pip install -U "arvadio==0.11.0"
 ```
 
 ```bash
-uv add "arvadio==0.10.1"
+uv add "arvadio==0.11.0"
 ```
 
 Verify the environment that runs your app with `python -c "import arvadio; print(arvadio.__version__, arvadio.ui)"`. In a uv project, prefix this command with `uv run`. See the [source signatures](https://arvadio.github.io/signatures.md).
@@ -1238,7 +1243,7 @@ app = builder.compile(checkpointer=InMemorySaver())
 arvadio.serve(app, generative_ui="components")
 ```
 
-Ask “Show a loan calculator for $12,000 at 5% over two years.” Change `generative_ui` to `"full"` for a motion example such as “Animate a point following a curved path.” Full mode includes components and a restricted numeric motion tool on supported clients. Keep the default `"off"` for text-only apps. The in-memory saver loses state after shutdown.
+Ask “Show a loan calculator for $12,000 at 5% over two years.” Change `generative_ui` to `"full"` for a motion example such as “Animate a point following a curved path.” Full mode includes components and a numeric motion tool plus [custom browser apps](https://arvadio.github.io/interactive/#custom-apps) on supported clients. Keep the default `"off"` for text-only apps. The in-memory saver loses state after shutdown.
 
 `arvadio.ui` binds the permitted definitions and preserves a validated result in the returned AIMessage metadata. Return the entire message in state. Converting it to `answer.content` loses the widget. On the next turn the provider sees a normal assistant message with no outstanding display tool request. The server checks the component types again before emitting UI events. One valid answer takes one model call.
 
@@ -1279,7 +1284,7 @@ instruction = SystemMessage(content=(
     "Answer in concise plain text that makes sense on its own. "
     "For a useful chart, form or calculator call render_ui once. "
     "Use create_mini_app only for a numeric motion path when available. "
-    "Do not output HTML, JavaScript, React or raw JSON. "
+    "Use create_custom_app for bespoke HTML with inline scripts. Keep code out of chat text. "
     "Keep display calls separate from business tool calls."
 ))
 
@@ -1288,7 +1293,7 @@ def display(state: MessagesState):
     receipts = [
         ToolMessage(content="Display request received.", tool_call_id=call["id"])
         for call in reply.tool_calls
-        if call["name"] in {"render_ui", "create_mini_app"}
+        if call["name"] in {"render_ui", "create_mini_app", "create_custom_app"}
     ]
     return {"messages": [reply, *receipts]}
 ```

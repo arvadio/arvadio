@@ -4,21 +4,21 @@ description: Reproduce a Groq tool rejection, read sanitized Arvadio diagnostics
 ---
 Start with the result the person saw. A completed answer with a **UI01** warning means the display path encountered a problem. A failed run means the workflow still needs attention. A short answer with a length warning points to the model’s output budget.
 
-The nested provider error handling, automatic display schema version and additional debug fields on this page are on **GitHub main**. The PyPI 0.10.1 implementation predates these fixes. Check the actual environment before comparing results.
+The nested provider error handling, automatic display schema version and additional debug fields on this page are in **Arvadio 0.11.0**. The PyPI 0.10.1 implementation predates these fixes. Check the actual environment before comparing results.
 
 ```bash
 uv run python -c "import arvadio; print(arvadio.__version__, arvadio.__file__)"
 uv pip show arvadio langchain-core langchain-groq langgraph groq
 ```
 
-To try the branch in an isolated test project, install with one of these commands. Recheck your lockfile before adopting it in a team project.
+To try the release in an isolated test project, install with one of these commands. Recheck your lockfile before adopting it in a team project.
 
 ```bash
-uv add "arvadio[sqlite] @ git+https://github.com/arvadio/arvadio.git@main"
+uv add "arvadio[sqlite]==0.11.0"
 ```
 
 ```bash
-python -m pip install "arvadio[sqlite] @ git+https://github.com/arvadio/arvadio.git@main"
+python -m pip install "arvadio[sqlite]==0.11.0"
 ```
 
 ## Follow a failure without a provider

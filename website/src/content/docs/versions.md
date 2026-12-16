@@ -1,6 +1,6 @@
 ---
 title: Versions and migration
-description: Compare Arvadio releases through 0.10.1 and migrate sharing and persistence.
+description: Compare Arvadio releases through 0.11.0 and migrate sharing and persistence.
 ---
 | Channel | Installation | Behavior |
 | --- | --- | --- |
@@ -8,6 +8,7 @@ description: Compare Arvadio releases through 0.10.1 and migrate sharing and per
 | [0.9.0 on PyPI](https://pypi.org/project/arvadio/0.9.0/) | `pip install arvadio==0.9.0` or `uv add arvadio==0.9.0` | Private by default, strict ASGI profile, SQLite run ledger and replay. Add `arvadio[agents,sqlite,oidc]` for the company example. |
 | [0.10.0 on PyPI](https://pypi.org/project/arvadio/0.10.0/) | `pip install arvadio==0.10.0` or `uv add arvadio==0.10.0` | [Interactive tools](/first-graph/#interactive-tools), adapters and PostgreSQL workers. |
 | [0.10.1 on PyPI](https://pypi.org/project/arvadio/0.10.1/) | `pip install -U arvadio` or `uv add --upgrade arvadio` | Set the UI mode once, export guides offline and keep registered links during DNS delays. |
+| [0.11.0 on PyPI](https://pypi.org/project/arvadio/0.11.0/) | `pip install -U arvadio` | Full mode now offers [custom HTML apps](/interactive/#custom-apps). Use components mode or deny ui:custom_app to exclude generated scripts. |
 
 Use a separate virtual environment for each version. Record the output of `git rev-parse HEAD` for source builds. Check `arvadio --version` before adopting a new API.
 

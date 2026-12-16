@@ -109,7 +109,20 @@ def sample(prompt):
                 },
             }
     if "revenue" in prompt.lower():
-        months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+        months = [
+            "Jan",
+            "Feb",
+            "Mar",
+            "Apr",
+            "May",
+            "Jun",
+            "Jul",
+            "Aug",
+            "Sep",
+            "Oct",
+            "Nov",
+            "Dec",
+        ]
         values = [
             18400,
             21200,
@@ -225,7 +238,27 @@ class DemoModel(BaseChatModel):
                 + json.loads(prompt.split(": ", 1)[1])["city"]
                 + "."
             )
-        elif any(
+        elif "custom" in prompt.lower() and any(
+            t["function"]["name"] == "create_custom_app"
+            for t in kwargs.get("tools", [])
+        ):
+            answer = AIMessage(
+                content="Adjust the headcount to plan your workshop budget.",
+                tool_calls=[
+                    {
+                        "name": "create_custom_app",
+                        "id": "budget",
+                        "args": {
+                            "label": "Workshop planner",
+                            "html": """<!doctype html><style>body{font:18px system-ui;background:#171622;color:white;padding:6%}output{display:block;font-size:3rem;color:#c5b7ff}</style>
+                <h2>Workshop budget</h2><label>Guests <input type=range min=1 max=100 value=20></label>
+                <output></output><p>$25 per guest + $120 room hire</p>
+                <script>const guests=document.querySelector('input');function update(){document.querySelector('output').value='$'+(120+25*guests.value)}guests.oninput=update;update()</script>""",
+                        },
+                    }
+                ],
+            )
+        elif ("motion" in prompt.lower() or "simulation" in prompt.lower()) and any(
             t["function"]["name"] == "create_mini_app" for t in kwargs.get("tools", [])
         ):
             answer = AIMessage(

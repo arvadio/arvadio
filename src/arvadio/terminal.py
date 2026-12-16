@@ -86,6 +86,18 @@ def ready(
             flush=True,
         )
     console.print(
+        Text(
+            "   Found a bug or a workflow that doesn’t work? Tell us how to reproduce it.",
+            style="bold cyan",
+        )
+    )
+    console.print(
+        Text(
+            "   https://github.com/arvadio/arvadio/issues/new?template=bug.yml",
+            style="underline bright_blue",
+        )
+    )
+    console.print(
         Text("   Ctrl+C  Stop server    ·    arvadio docs  Open guides\n", style="dim")
     )
 

@@ -4,10 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arvadio"
-version = "0.10.1"
+version = "0.11.0"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
-description = "Python application framework for building streaming conversational interfaces on LangChain and LangGraph workflows."
+description = "Build streaming chat apps with LangChain and LangGraph, interactive components and custom HTML previews."
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
 authors = [

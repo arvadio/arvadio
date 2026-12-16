@@ -106,7 +106,10 @@ def failure(exc):
         code = ""
     if not code and "tool_use_failed" in text:
         code = "tool_use_failed"
-    tool = next((t for t in ("render_ui", "create_mini_app") if t in text), "")
+    tool = next(
+        (t for t in ("render_ui", "create_mini_app", "create_custom_app") if t in text),
+        "",
+    )
     path = ""
     if tool and "spec" in text:
         field = next(

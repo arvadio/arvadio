@@ -150,7 +150,15 @@ def chat(state):
     return {"messages": [model.invoke(state["messages"])]}
 ```
 
-[Compile the graph](https://arvadio.github.io/first-graph/#interactive-tools) and call `arvadio.serve(app, generative_ui="components")`. The node inherits the mode. Keep the complete message so controls survive. A valid response uses one model call. A rejected display tool can trigger a text retry. Choose `"full"` for supported motion previews.
+[Compile the graph](https://arvadio.github.io/first-graph/#interactive-tools) and call `arvadio.serve(app, generative_ui="components")`. The node inherits the mode. Keep the complete message so controls survive. A valid response uses one model call. A rejected display tool can trigger a text retry. Choose `"full"` for motion and [custom browser apps](https://arvadio.github.io/interactive/#custom-apps).
+
+### Beyond built-in controls
+
+```python
+arvadio.serve(model, generative_ui="full")
+```
+
+Ask for a draggable seating plan, a canvas simulation or a flashcard trainer. The model can supply its own HTML, CSS and JavaScript. Review the source and choose **Run preview** to start it in a sandboxed frame. Use **Stop preview** to discard its local state. Keep secrets out of generated apps. Choose components mode for shared deployments where generated scripts are inappropriate.
 
 <details>
 <summary><strong>Compare Arvadio with other UI frameworks</strong></summary>
@@ -169,7 +177,7 @@ def chat(state):
 
 ## Troubleshooting and development
 
-If your model returns code instead of a widget, [trace the model call and graph state](https://arvadio.github.io/diagnostics/). The fixes for missing UI schema versions and nested provider streaming errors are on main. The 0.10.1 wheel predates them.
+If your model returns code instead of a widget, [trace the model call and graph state](https://arvadio.github.io/diagnostics/). The fixes for missing UI schema versions and nested provider streaming errors ship in 0.11.0.
 
 [How streaming works](https://arvadio.github.io/runtime/) · [Python options](https://arvadio.github.io/api-internals/) · [Component catalog](https://arvadio.github.io/components/)
 

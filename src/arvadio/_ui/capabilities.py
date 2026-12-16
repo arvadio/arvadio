@@ -24,7 +24,7 @@ class Registry:
         for key, entry in self.aliases.items():
             TypeAdapter(Name).validate_python(key)
             if (
-                key in (*KINDS, "motion_app")
+                key in (*KINDS, "motion_app", "custom_app")
                 or not isinstance(entry, dict)
                 or entry.get("renderer") not in KINDS
                 or not isinstance(entry.get("description"), str)
@@ -66,6 +66,8 @@ class Registry:
         ]
         if self.mode == "full" and isolated and self.permit("ui:motion_app"):
             base.append("motion_app")
+        if self.mode == "full" and isolated and self.permit("ui:custom_app"):
+            base.append("custom_app")
         choices = tuple(
             base
             + [
@@ -85,7 +87,9 @@ class Registry:
     def parse(self, raw, allowed):
         return validate(
             raw,
-            set(allowed).intersection(self.allowed("motion_app" in allowed)),
+            set(allowed).intersection(
+                self.allowed(bool({"motion_app", "custom_app"}.intersection(allowed)))
+            ),
             self.aliases,
             self.assets,
         )

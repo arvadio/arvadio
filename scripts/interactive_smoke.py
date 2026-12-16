@@ -57,6 +57,19 @@ with sync_playwright() as pw:
         page.get_by_role("img", name=kind.title() + " example").locator(
             "svg path"
         ).first.wait_for(state="attached")
+    send("custom workshop")
+    run = page.get_by_role("button", name="Run preview")
+    run.click()
+    preview = page.frame_locator('iframe[title="Workshop planner"]')
+    assert preview.locator("output").inner_text() == "$620"
+    preview.locator("input").press("ArrowRight")
+    assert preview.locator("output").inner_text() == "$645"
+    page.get_by_role("button", name="Restart", exact=True).click()
+    preview.get_by_text("$620", exact=True).wait_for()
+    page.get_by_role("button", name="Stop preview").click()
+    page.reload()
+    run.wait_for()
+    assert not page.locator("iframe").count()
     assert not errors, errors
     print(
         "Verified local calculations, reload, keyboard control, filtering, confirmed form and motion preview."

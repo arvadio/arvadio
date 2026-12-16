@@ -1,12 +1,12 @@
 ---
 title: Interactive responses
-description: Let a chat model choose an editable loan estimate, form, chart or table. Try an offline calculator and learn how permissions and saved values work.
+description: Let a chat model choose an editable loan estimate, form, chart or table. Build custom HTML, CSS and JavaScript previews in isolated frames.
 ---
 [See the full component catalog, accepted properties and wire examples](/components/) · [Diagnose a text fallback](/diagnostics/)
 
 import LoanDemo from '../../components/LoanDemo.astro'
 
-**Use Arvadio 0.10.1 for the single-setting graph examples.** Upgrade with `python -m pip install -U arvadio` or `uv add --upgrade arvadio`. See [the release API](/releases/0.10.0/signatures.md).
+**Use Arvadio 0.11.0 for the single-setting graph examples.** Upgrade with `python -m pip install -U arvadio` or `uv add --upgrade arvadio`. See [the release API](/releases/0.11.0/signatures.md).
 
 ## Try a calculation
 
@@ -57,9 +57,52 @@ Run `arvadio run app.py --no-share`. Ask “Show a loan calculator for $12,000 o
 | --- | --- |
 | `off` (default) | Ordinary chat. No UI prompt, UI tools or auxiliary model calls. |
 | `components` | Allowlisted components for recognized requests. Local edits do not call a model. |
-| `full` | Components plus a restricted motion tool for relevant requests with a compatible sandbox and permission. |
+| `full` | Components, motion and [custom apps](#custom-apps) with a compatible browser and permission. |
 
-The client sends its supported version. A local English keyword filter selects relevant families for each request. Unrecognized requests follow the ordinary chat path. Existing system messages stay in place. If a provider lacks tool binding, use the normal text interface. Check the [compatibility notes](/compatibility/) before choosing a model.
+The client sends its supported version. A local English keyword filter selects relevant families for each request. In components mode unrecognized requests follow the ordinary chat path. Existing system messages stay in place. If a provider lacks tool binding, use the normal text interface. Check the [compatibility notes](/compatibility/) before choosing a model.
+
+## Custom apps
+
+A loan estimate fits a built-in calculator. A seating planner with draggable tables needs its own layout and event handlers. In Arvadio 0.11.0, full mode lets a tool-capable model design a self-contained browser app for that request.
+
+Save this as `app.py` after installing your [model provider](/providers/) and setting `CHAT_MODEL` to a provider-qualified model name.
+
+```python
+import os
+import arvadio
+from langchain.chat_models import init_chat_model
+
+model = init_chat_model(os.environ["CHAT_MODEL"])
+arvadio.serve(
+    model,
+    generative_ui="full",
+    suggestions=[
+        "Build a draggable SVG room planner with four tables and a reset button.",
+        "Make a canvas gravity simulation with a mass slider and pause control.",
+        "Create a flashcard trainer for five Italian verbs. Track my score.",
+        "Show a staffing rota with editable shifts and flag overlaps.",
+    ],
+)
+```
+
+Start with `arvadio run app.py`. Select a suggestion. When the model returns an app, open **View source** to inspect it. **Run preview** starts the app, **Expand** gives it more room and **Restart** resets its local state. **Stop preview** removes the frame. Reloading a saved conversation restores the source without running it again.
+
+For a reproducible example without an API key, run `arvadio run examples/interactive.py --no-share` from the repository and send **custom workshop**. The example starts at $620 for 20 guests. Increase the guest count by one and check that the total becomes $645. This fixture supplies its own HTML.
+
+### How a custom response travels
+
+1. The bundled client advertises frame support. Full mode offers `create_custom_app` even when the prompt uses none of the English component keywords. The model may still choose text, a built-in control or a numeric motion path. This increases input tokens on ordinary messages.
+2. The tool takes a short `label` and an `html` string. Include inline CSS and JavaScript, SVG or canvas in one document. The server checks the envelope, root type, policy and size. The HTML limit is 30,000 characters and the entire serialized specification must fit 32,768 bytes. Unicode and escaping count toward the byte limit. Validation cannot guarantee that the program behaves correctly.
+3. Arvadio attaches the completed source to the assistant message as a `custom_app` surface. Partial tokens never execute. The client displays the source as text until a person chooses to run it.
+4. A separate frame loads the preview shell and receives the document once. It runs with scripts enabled and without same-origin access. Inline styles and scripts work. The content policy blocks ordinary network requests, remote packages, nested frames and form submissions. The preview has no Arvadio tool bridge. Use built-in forms and server-side permission checks for real transactions.
+
+For LangGraph, wrap the model with `arvadio.ui(model)`, return the entire AIMessage from the node and set full mode once in `serve`. See [graph setup](/first-graph/#interactive-tools). For manual binding, combine `arvadio.get_tools("full")` with your tools and route display calls to the final message, away from business tool execution.
+
+### Trust and troubleshooting
+
+Treat generated programs as untrusted. Never include secrets or ask people to enter credentials. A frame can show misleading content, navigate itself or consume CPU and memory. Isolation does not guarantee confidentiality or resource limits. Use components mode for untrusted shared deployments or deny `ui:custom_app` in your authorization policy. Review existing full-mode deployments before upgrading.
+
+If you only get text, confirm tool support, full mode, the browser capability and the policy. For **UI01**, check [the provider diagnostics](/diagnostics/) and try a smaller document. For a blank frame, stop the preview, check the source for external imports or missing closing tags, and ask for a self-contained revision. Reverse proxies must route `arvadio-preview.html` to the same application. Keep the main page's content policy intact.
 
 ## Keep your existing graph
 
@@ -97,7 +140,7 @@ In authenticated deployments authorize `ui:render` and each `ui:<type>` independ
 
 ## What does it cost?
 
-In a [local fixture measurement](/ui-measurements.json), `hello` took six estimated input tokens across all modes. The loan request went from 7 to 221 with components. The motion request used 376 in full mode. These estimates count compact JSON messages and tools with `o200k_base`. Provider formatting, billing and model behavior vary.
+In a pre-0.11 [local fixture measurement](/ui-measurements.json), `hello` took six estimated input tokens across all modes. The loan request went from 7 to 221 with components. The motion request used 376 in full mode. These estimates count compact JSON messages and tools with `o200k_base`. Provider formatting, billing and model behavior vary.
 
 Run `python -m scripts.ui_benchmark` from a checkout with the dev extra and `tiktoken` installed. Five requests per case use FastAPI TestClient, one mock model invocation each and no paid inference. Timings include API calls through final state retrieval and exclude browser paint. A returned component count measures validation success. It cannot establish provider accuracy or production throughput.
 
