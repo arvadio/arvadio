@@ -11,7 +11,7 @@ export default defineConfig({
     social: [{icon: 'github', label: 'GitHub', href: 'https://github.com/arvadio/arvadio'}],
     editLink: {baseUrl: 'https://github.com/arvadio/arvadio/edit/main/website/'},
     customCss: ['./src/theme.css'],
-    components: {Footer:'./src/components/Footer.astro',PageTitle:'./src/components/PageTitle.astro',Head:'./src/components/Head.astro',Hero:'./src/components/Hero.astro',SocialIcons:'./src/components/Links.astro'},
+    components: {Search:'./src/components/Search.astro',Footer:'./src/components/Footer.astro',PageTitle:'./src/components/PageTitle.astro',Head:'./src/components/Head.astro',Hero:'./src/components/Hero.astro',SocialIcons:'./src/components/Links.astro'},
     sidebar: [
       {label:'Start here',items:['installation','quickstart','versions',{slug:'examples',label:'Project examples',badge:'Try it'},'providers','concepts','customize']},
       {label:'Guided tutorials',items:['meridian','first-chain','first-graph','interactive','support-desk']},
