@@ -41,8 +41,16 @@ arvadio.serve(chain, title="Service desk", stream=False)
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Send `simulate` to exercise the fallback. Send a short case description to test the primary service.

@@ -69,10 +69,14 @@ def start(agent, host, port, open_browser, options):
     share = options.pop("share", None)
     if share is None:
         share = os.getenv("ARVADIO_SHARE", "auto")
-        share = share == "1" or (share == "auto" and not host and not os.getenv("CI"))
+        share = share == "1"
+    if options.get("production") is not None:
+        raise ValueError(
+            "Mount production apps with create_app behind a trusted HTTPS endpoint."
+        )
     share = share and not private and host in (None, "", "0.0.0.0")
     host = host or ("0.0.0.0" if share else "127.0.0.1")
-    links = Links() if share else None
+    links = Links() if share or host == "0.0.0.0" else None
     port = port or int(os.getenv("ARVADIO_PORT", "8501"))
     if open_browser is None:
         open_browser = desktop() and os.getenv("ARVADIO_BROWSER", "1") == "1"
@@ -128,11 +132,16 @@ def start(agent, host, port, open_browser, options):
                 url,
                 links.link(network) if links and network else network,
                 sharing=bool(links),
+                tunnel=share,
                 personal=options.get("db") is not None
                 or options.get("history") == "local",
                 debug=options.get("debug", False),
             )
             if links:
+                expiry = threading.Timer(3600, links.close)
+                expiry.daemon = True
+                expiry.start()
+            if share:
                 threading.Thread(target=links.connect, args=(url,), daemon=True).start()
             if open_browser:
                 open_url(url)

@@ -52,8 +52,16 @@ arvadio.serve(app, title="Dispatch", agent_names={
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Ask about an invoice and then a delivery. Verify that only the selected branch appears in Activity for each run.

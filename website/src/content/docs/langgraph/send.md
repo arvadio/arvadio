@@ -54,8 +54,16 @@ arvadio.serve(app, title="Stock check", suggestions=["A10, B20, C30"])
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Select the starter. The answer distinguishes three available units, zero units and an unknown SKU.

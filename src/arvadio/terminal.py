@@ -39,7 +39,9 @@ def banner(animate=False):
     console.print(header("bold #996bff"))
 
 
-def ready(path, url, network, *, personal=False, debug=False, sharing=False):
+def ready(
+    path, url, network, *, personal=False, debug=False, sharing=False, tunnel=False
+):
     console = Console(highlight=False)
     table = Table.grid(padding=(0, 3), pad_edge=True)
     table.add_column(style="#aaa6b8")
@@ -64,7 +66,11 @@ def ready(path, url, network, *, personal=False, debug=False, sharing=False):
             "   Network      " + (network or "Unavailable · check your network"),
             flush=True,
         )
-        print("   Cloudflare   Connecting…", flush=True)
+        print(
+            "   Cloudflare   Connecting…" if tunnel else "   Cloudflare   Off",
+            flush=True,
+        )
+        print("   Development links expire after one hour.", flush=True)
         print(
             "   Anyone with a complete link can run your app and use its tools. Keep links private.",
             flush=True,

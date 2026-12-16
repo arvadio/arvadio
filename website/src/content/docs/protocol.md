@@ -1,0 +1,42 @@
+---
+title: HTTP and streaming contracts
+description: Use the Arvadio Alpha HTTP API with owner-scoped threads, idempotent submissions, replay cursors, export and cooperative stop.
+---
+**Protocol 1 · 0.9 Alpha**. [Download OpenAPI](/openapi.json) and [Python signatures](/signatures.md). The wire format can change before 1.0. The bundled [TypeScript client](https://github.com/arvadio/arvadio/blob/main/web/src/api.ts) and [Python example](https://github.com/arvadio/arvadio/blob/main/examples/company/client.py) use relative paths.
+
+```python title="app.py"
+import arvadio
+arvadio.serve(lambda question: f"Received {question}", share=False, storage="chat.sqlite")
+```
+
+Start `arvadio run app.py --no-share`. In a second Python process with httpx installed, keep the client open so the owner cookie survives.
+
+```python
+import httpx
+from uuid import uuid4
+
+with httpx.Client(base_url="http://127.0.0.1:8501/", headers={"X-Arvadio":"1"}) as c:
+    tid = c.post("api/chats").raise_for_status().json()["id"]
+    request = {"id":tid, "execution":"", "prompt":"hello"}
+    key = {"Idempotency-Key":uuid4().hex}
+    run = c.post("api/run", json=request, headers=key).raise_for_status().json()
+    with c.stream("GET", "api/events", params={"id":tid, **run}) as events:
+        for line in events.iter_lines():
+            print(line)
+    print(c.get("api/chat", params={"id":tid}).json()["history"])
+```
+
+## Requests and retries
+
+Use the same key and identical body when retrying a submission. SQLite scopes it to the owner and thread for the lifetime of that thread. A changed body yields 409. Pass the previous execution ID on each new turn. Resume with `answers` keyed by outstanding interrupt IDs instead of a prompt. Stop with `POST api/stop` and the thread and execution IDs. Inspect `GET api/export?id=…` before deleting a thread.
+
+## State and delivery
+
+```text
+new → running → waiting / paused → new run on explicit resume
+              → completed / cancelled / timed_out / failed / interrupted
+```
+
+`GET api/events` sends JSON fields `delta`, `replace`, `events` or `done`. For SQLite resume with `Last-Event-ID` for the same run. Keep the accumulated text and discard already applied IDs. A gap outside the latest 128 frames returns a replacement snapshot with `resync`. On done, reload the thread for authoritative history. The current run is the stream target. Older IDs finish without replay. JSON metadata lacks durable cursors. Slow consumers read bounded batches. Set proxy buffering off. [Worker limits](/distributed/).
+
+Missing authentication returns 401, policy denial 403, unavailable threads 404, conflicts 409, invalid input 422, shared admission overload 429 and unavailable storage 503. Local worker and rate checks can also return 409. Treat unknown results of external writes as requiring reconciliation.

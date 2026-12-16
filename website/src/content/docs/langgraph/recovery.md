@@ -39,8 +39,16 @@ arvadio.serve(app, title="Draft review", allow_regenerate=True)
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Send `Warehouse schedule` and click Regenerate. This deterministic example returns the same draft. A sampling model may produce a different answer.

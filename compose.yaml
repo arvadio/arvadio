@@ -1,0 +1,15 @@
+services:
+  support:
+    build: .
+    env_file: .env
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      - records:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    stop_grace_period: 30s
+volumes:
+  records:

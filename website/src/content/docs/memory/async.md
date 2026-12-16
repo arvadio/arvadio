@@ -91,8 +91,16 @@ finally:
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Send two messages in one chat. Expect Saved turn 2. Stop with Ctrl+C to close the worker loop.

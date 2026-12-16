@@ -20,6 +20,15 @@ Install the [agents extra](/installation/) and one provider package. Select a su
 
 For example, with a running Ollama instance that already has llama3.2 installed, use these shell commands.
 
+**pip environment**
+
+```bash
+python -m pip install langchain-ollama
+export CHAT_MODEL="ollama:llama3.2"
+```
+
+**uv environment**
+
 ```bash
 uv add langchain-ollama
 export CHAT_MODEL="ollama:llama3.2"
@@ -38,6 +47,14 @@ model = init_chat_model(environ["CHAT_MODEL"])
 
 First test the integration without the UI.
 
+**pip environment**
+
+```bash
+python -c "from main import model; print(model.invoke('Reply with ready').text)"
+```
+
+**uv environment**
+
 ```bash
 uv run python -c "from main import model; print(model.invoke('Reply with ready').text)"
 ```
@@ -51,7 +68,7 @@ from main import model
 arvadio.serve(model, title="Model evaluation", stream=True)
 ```
 
-Run `uv run arvadio run app.py`. Change CHAT_MODEL and restart to evaluate another integration. For private endpoints, Azure deployments or specialized credentials, construct the provider’s own LangChain model class in main.py.
+Run `uv run arvadio run app.py --no-share`. Change CHAT_MODEL and restart to evaluate another integration. For private endpoints, Azure deployments or specialized credentials, construct the provider’s own LangChain model class in main.py.
 
 ## Check capabilities
 

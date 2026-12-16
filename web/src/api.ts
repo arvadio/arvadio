@@ -1,5 +1,9 @@
 import { fetchEventSource } from "@microsoft/fetch-event-source";
 export type Config = {
+  logo: string;
+  brand: string;
+  protocol: number;
+  idempotency: boolean;
   title: string;
   description?: string;
   threads: boolean;
@@ -47,11 +51,24 @@ export async function api<T>(
   path: string,
   method = "GET",
   data?: unknown,
+  idempotent = false,
 ): Promise<T> {
-  const r = await fetch("/api/" + path, {
+  const init = {
     method,
-    headers,
+    headers: idempotent
+      ? {
+          ...headers,
+          "Idempotency-Key": Array.from(
+            crypto.getRandomValues(new Uint8Array(16)),
+          ).join("-"),
+        }
+      : headers,
     body: JSON.stringify(data),
+  };
+  const send = () => fetch("./api/" + path, init);
+  const r = await send().catch((err) => {
+    if (idempotent) return send();
+    throw err;
   });
   const json = await r.json().catch(() => {
     throw Error(
@@ -79,7 +96,7 @@ export function subscribe(
     retries = 0,
     finished = false;
   return fetchEventSource(
-    "/api/events?" + new URLSearchParams({ id, execution }),
+    "./api/events?" + new URLSearchParams({ id, execution }),
     {
       headers,
       signal,
@@ -87,7 +104,7 @@ export function subscribe(
       async onopen(res) {
         if (!res.ok)
           throw Error("Reply unavailable. Reload your conversation.");
-        text = "";
+
         onError("");
       },
       onmessage(event) {
@@ -95,7 +112,7 @@ export function subscribe(
         const part = JSON.parse(event.data);
         if (part.events) {
           onActivity(part.events);
-          return;
+          if (!part.resync) return;
         }
         if (part.done) {
           finished = true;

@@ -20,7 +20,7 @@ from main import app
 arvadio.serve(app, share=False)
 \`\`\`
 
-Run arvadio run app.py --no-share for private development. Normal runs can open LAN and public Cloudflare links.
+Run arvadio run app.py --no-share for private development. Arvadio 0.8.0 enables temporary links by default. From 0.9, sharing requires explicit opt-in.
 For FastAPI integration, use arvadio.create_app(app). Keep model keys on the server.
 
 - [Official site](${root})
@@ -36,6 +36,10 @@ for (const file of readdirSync(docs, { recursive: true }).sort()) {
   if (!existsSync('dist/' + route + 'index.html')) continue
   const source = readFileSync(docs + '/' + file, 'utf8').replaceAll('\r\n', '\n')
   const [, header, content] = source.match(/^---\n([\s\S]+?)\n---\n([\s\S]*)$/)
+  for (const [,name,body] of content.matchAll(/^```(?:python|text) title="(app.py|main.py|policies.txt|server.py)"\n([\s\S]*?)\n```/gm)) {
+    mkdirSync('dist/samples/'+slug, {recursive:true})
+    writeFileSync('dist/samples/'+slug+'/'+name,body+'\n')
+  }
   const {title, description} = parse(header)
   const path = 'markdown/' + slug + '.md'
   const group = slug.startsWith('langchain/') ? 'LangChain' : slug.startsWith('langgraph/') ? 'LangGraph' : slug.startsWith('memory/') ? 'Memory' : 'Arvadio'

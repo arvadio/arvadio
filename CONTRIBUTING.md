@@ -59,3 +59,7 @@ Add the URL-prefix property `https://arvadio.github.io/` in [Google Search Conso
 In **Sitemaps**, submit `sitemap-index.xml`. In **URL inspection**, test the live homepage and request indexing. Monitor the Pages and Performance reports for indexing errors and searches for Arvadio.
 
 The website build creates `llms.txt`, `llms-full.txt` and per-page Markdown from published guides. Run `python scripts/check_site.py` after building to check the sitemap, structured data and AI exports. These files help readers and retrieval tools access current examples. Crawling, indexing and model training depend on each provider.
+
+## Review and sign-off
+
+Use a focused topic branch. Include runnable tests, documentation, compatibility, data-handling and rollback notes. Review generated changes manually and verify third-party provenance. Sign each contribution with `git commit -s` to certify the [Developer Certificate of Origin 1.1](https://developercertificate.org/) under Apache-2.0. Only sign work you have authority to contribute. Maintainers triage by impact and reproducibility, request human review and follow [governance](GOVERNANCE.md) and the [release checklist](RELEASING.md).

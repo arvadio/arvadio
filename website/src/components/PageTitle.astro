@@ -1,0 +1,20 @@
+---
+import Title from '@astrojs/starlight/components/PageTitle.astro'
+const entry = Astro.locals.starlightRoute.entry
+const section = entry.id.split('/')[0]
+const issue = 'https://github.com/arvadio/arvadio/issues/new?' + new URLSearchParams({template:'Documentation.md',title:'Docs · '+entry.data.title,body:'Guide '+Astro.url.pathname+'\nVersion\nExpected\nActual\nRemove private data before submitting.'})
+---
+<nav aria-label="Guide location"><a href="/">Arvadio</a> / {entry.id.includes('/') ? section+' / ' : ''}{entry.data.title}</nav>
+<Title/>
+<div class="guide-info">
+ <a href="/versions/">0.9 Alpha · source</a>
+ <a href="/installation/">0.8 · PyPI</a>
+ <a href="/errors/">Errors</a>
+ <a href={issue}>Report an issue</a>
+</div>
+<style>
+nav,.guide-info{font-size:.83rem;color:var(--sl-color-gray-3)}
+.guide-info{display:flex;flex-wrap:wrap;gap:.35rem 1.1rem;margin-top:.65rem}
+a{color:var(--sl-color-text-accent);text-decoration:none}
+a:hover{text-decoration:underline}
+</style>

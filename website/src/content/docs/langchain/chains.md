@@ -51,8 +51,16 @@ arvadio.serve(
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Send `v2.8 adds weekly CSV exports. Existing exports still work.` Check that the reply retains the version and explains the change in plain language.

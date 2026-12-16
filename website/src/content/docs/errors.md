@@ -19,8 +19,16 @@ def check(prompt):
 arvadio.serve(check, title="Diagnostics")
 ```
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py --debug
+arvadio run app.py --no-share --debug
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share --debug
 ```
 
 The **NET01** message includes a run ID and a suggested action. Expand Developer details to see where the exception occurred. Debug output omits exception bodies and source lines. File names and function names can still reveal implementation details. Use this switch only on a private machine.
@@ -31,7 +39,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 | --- | --- |
 | No matching distribution | Follow [current installation instructions](/installation/) and check the Python version. |
 | Missing module | Install the named package in the environment running the CLI. Import names and package names can differ. |
-| Port in use | Stop your previous process or run `arvadio run app.py --port 8700`. |
+| Port in use | Stop your previous process or run `arvadio run app.py --no-share --port 8700`. |
 | App file failed to load | Check the reported file and line. Verify the environment variables used by main.py. |
 | Personal history requires loopback | Run on 127.0.0.1. Omit personal history on a shared server. |
 

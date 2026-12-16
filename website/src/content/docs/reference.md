@@ -2,6 +2,8 @@
 title: Python API
 description: Explore arvadio.serve, arvadio.create_app and UploadedFile with Python examples for chat, storage, callbacks and uploads.
 ---
+[Generated 0.9 signatures and defaults](/signatures.md) · [OpenAPI](/openapi.json) · [HTTP and SSE](/protocol/) · [0.8 release notes](/versions/)
+
 ## Minimal call
 
 Save the example as app.py. Send a sentence and confirm that the response shows its length.
@@ -17,7 +19,7 @@ arvadio.serve(measure, title="Character count", max_chars=2000)
 
 ## arvadio.serve
 
-`serve(agent, *, host=None, port=None, open_browser=None, share=None, **options)` starts a blocking Uvicorn server. Uses port 8501 and [temporary sharing](/cli/) by default. Use `share=False` for a private launch. Run as a script or through the CLI.
+`serve(agent, *, host=None, port=None, open_browser=None, share=None, **options)` starts a blocking Uvicorn server. Uses port 8501. [Temporary sharing](/cli/) is opt-in from 0.9. Use `share=False` for a private launch. Run as a script or through the CLI.
 
 ## arvadio.create_app
 
@@ -26,6 +28,9 @@ Returns the FastAPI app without starting a server. Both entry points accept thes
 | Option | Purpose |
 | --- | --- |
 | agent | Compiled LangGraph graph, LangChain runnable or Python callable |
+| production | A Production policy for mounted HTTPS services in 0.9. Invalid settings raise ValueError or TypeError before startup. |
+| brand, logo | Sidebar label and local image URL in 0.9 |
+| file_mapper | Convert documents and question to workflow input |
 | title, description, placeholder | App name, greeting and composer prompt |
 | accent, suggestions | Hex color and up to four prompts |
 | threads | Show the conversation sidebar by default |

@@ -52,8 +52,16 @@ arvadio.serve(app, title="Listing review", agent_names={
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Enter `Canvas tote bag`. Add `Free shipping` and compare the results. Open Activity to inspect each check.

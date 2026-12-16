@@ -1,0 +1,15 @@
+*
+!src/
+!src/**
+!README.md
+!CHANGELOG.md
+!CONTRIBUTING.md
+!MANIFEST.in
+!pyproject.toml
+!NOTICE
+!LICENSE
+!THIRD_PARTY_NOTICES.md
+!examples/company/service.py
+!deploy/runtime.txt
+**/__pycache__/
+**/*.egg-info/

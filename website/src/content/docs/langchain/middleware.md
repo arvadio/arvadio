@@ -52,8 +52,16 @@ arvadio.serve(agent, title="Case summaries", stream=False)
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Enter `CUST-125 needs a new receipt.` Confirm the resulting transcript shows the placeholder and that the summary describes the receipt request.

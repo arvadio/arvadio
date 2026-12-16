@@ -22,6 +22,14 @@ workflow = RunnableLambda(checklist)
 
 Verify the Python component independently from the browser.
 
+**pip environment**
+
+```bash
+python -c "from main import workflow; print(workflow.invoke('Schema migration'))"
+```
+
+**uv environment**
+
 ```bash
 uv run python -c "from main import workflow; print(workflow.invoke('Schema migration'))"
 ```
@@ -44,11 +52,19 @@ arvadio.serve(
 
 ## 3. Run and compare
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
 ```
 
-For pip environments, run `arvadio run app.py`. The default address is http://127.0.0.1:8501. Compare both starters. Only the migration should add a rollback check. Stop with Ctrl+C.
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
+```
+
+For pip environments, run `arvadio run app.py --no-share`. The default address is http://127.0.0.1:8501. Compare both starters. Only the migration should add a rollback check. Stop with Ctrl+C.
 
 ## 4. Replace the workflow
 

@@ -8,6 +8,8 @@ from os import PathLike
 from pathlib import Path
 from typing import Any
 
+from .policy import Principal, Production, current_principal, oidc_identity
+
 
 @dataclass(frozen=True, slots=True)
 class UploadedFile:
@@ -20,13 +22,25 @@ class UploadedFile:
         return BytesIO(self.data)
 
 
-__version__ = "0.8.0"
-__all__ = ["UploadedFile", "__version__", "create_app", "serve"]
+__version__ = "0.9.0"
+__all__ = [
+    "Principal",
+    "Production",
+    "UploadedFile",
+    "__version__",
+    "create_app",
+    "current_principal",
+    "oidc_identity",
+    "serve",
+]
 
 
 def create_app(
     agent: Any,
     *,
+    production: Production | None = None,
+    brand: str = "Arvadio",
+    logo: str = "./logo.png",
     title: str = "Arvadio",
     db: Any = None,
     history: str = "auto",
@@ -171,10 +185,41 @@ def create_app(
         raise ValueError(
             "Supply a running background event loop with a compiled graph."
         )
+    if (
+        not isinstance(brand, str)
+        or not brand.strip()
+        or not isinstance(logo, str)
+        or not re.fullmatch(r"(?:\./|/)[a-zA-Z0-9_/-]+\.(?:svg|png|webp|jpg)", logo)
+        or logo.startswith("//")
+    ):
+        raise ValueError("Use a brand name and a local logo path.")
+    if production is not None:
+        from langgraph.checkpoint.memory import InMemorySaver
+
+        if (
+            not isinstance(production, Production)
+            or db is not None
+            or debug
+            or not storage
+            or str(storage).endswith(".json")
+            or str(storage) == ":memory:"
+        ):
+            raise ValueError(
+                "Production requires a Production policy and persistent SQLite storage. Disable personal imports and debug mode."
+            )
+        if is_graph and (
+            not agent.checkpointer or isinstance(agent.checkpointer, InMemorySaver)
+        ):
+            raise ValueError("Production graphs require a durable checkpointer.")
+        if file_mapper and production.scan is None:
+            raise ValueError("Production document handling requires a scan hook.")
     from .server import application
 
     return application(
         agent,
+        production,
+        brand,
+        logo,
         title,
         description,
         threads,

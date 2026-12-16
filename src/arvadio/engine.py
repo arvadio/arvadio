@@ -1,9 +1,12 @@
 """Thread lifecycle and checkpoint reconciliation, independent of the HTTP layer."""
 
+import json
 import logging
 from contextlib import ExitStack
-from threading import Thread
-from time import monotonic
+from contextvars import copy_context
+from hashlib import sha256
+from threading import Event, Thread
+from time import monotonic, time
 from uuid import uuid4
 
 from filelock import Timeout
@@ -23,6 +26,7 @@ from .adapters import (
     visible,
 )
 from .feedback import diagnosis, diagnostics
+from .policy import current_principal
 from .store import JSONStore, Store
 
 log = logging.getLogger("arvadio")
@@ -42,6 +46,7 @@ class Manager:
         agent,
         path=":memory:",
         *,
+        production=None,
         names=None,
         stream=True,
         stream_nodes=None,
@@ -61,6 +66,8 @@ class Manager:
         context=None,
         history_mapper=None,
     ):
+        self.production = production
+        self.draining = False
         self.agent = agent
         self.graph = isinstance(agent, Pregel)
         self.saved = self.graph and bool(agent.checkpointer)
@@ -128,7 +135,7 @@ class Manager:
                 if lease is not None:
                     try:
                         with lease:
-                            row = self.store.get(owner, tid)
+                            return self.view(owner, tid, leased=True)
                     except Timeout:
                         row["remote"] = True
                         return row, (), False
@@ -163,8 +170,19 @@ class Manager:
                 row["replay"] = self.replay_point(snap)
             return row, waiting, pending
 
+    def reconcile(self):
+        if isinstance(self.store, Store):
+            with self.store.lock:
+                rows = self.store.db.execute(
+                    "SELECT owner,id FROM chats WHERE json_extract(data,'$.status')='running'"
+                ).fetchall()
+            for key in rows:
+                self.view(*key)
+
     def cancel(self, owner, tid, execution):
         with self.store.lock:
+            if isinstance(self.store, Store):
+                self.store.request_stop(owner, tid, execution)
             if (
                 self.store.get(owner, tid)["execution"] == execution
                 and (owner, tid) in self.active
@@ -181,7 +199,11 @@ class Manager:
         answers=None,
         regenerate=False,
         files=(),
+        request_key=None,
+        digest=None,
     ):
+        if self.draining:
+            raise SubmissionError("Server is draining. Retry after restart.")
         if files and (
             not self.file_mapper or answers is not None or regenerate or prompt is None
         ):
@@ -228,6 +250,20 @@ class Manager:
                         )
                 prompt = row["history"][-2][1]
                 row["history"] = row["history"][:-2]
+            version = (
+                self.production.graph_version if self.production else "development"
+            )
+            if self.production and row.get("graph_version", version) != version:
+                raise SubmissionError(
+                    "Graph version changed. Migrate this conversation before continuing."
+                )
+            if (
+                self.production
+                and waiting
+                and time() - row.get("waiting_since", 0)
+                > self.production.approval_seconds
+            ):
+                raise SubmissionError("Approval expired. Request a new review.")
             if replay:
                 data = None
             elif waiting:
@@ -263,10 +299,33 @@ class Manager:
             )
             execution = uuid4().hex
             stop = RunControl()
-            self.live_history[key] = (row["history"], prompt)
+            tenant = (
+                sha256(current_principal().tenant.encode()).hexdigest()
+                if self.production
+                else owner
+            )
+            decision = (
+                sha256(json.dumps(answers, sort_keys=True).encode()).hexdigest()
+                if answers
+                else None
+            )
+            extra = {}
+            if isinstance(self.store, Store):
+                extra["admission"] = (
+                    tenant,
+                    self.production.tenant_limit if self.production else self.limit,
+                    request_key,
+                    digest,
+                    decision,
+                    self.max_workers,
+                    self.limit,
+                    self.rate,
+                )
             self.errors.pop(key, None)
             self.store.update(
                 *key,
+                **extra,
+                graph_version=version,
                 status="running",
                 execution=execution,
                 events=[],
@@ -278,14 +337,30 @@ class Manager:
                 before=before,
                 continuation=prompt is None,
             )
+            self.live_history[key] = (row["history"], prompt)
             self.active[key] = stop
+            if len(self.requests) > 1024:
+                self.requests = {
+                    o: v for o, v in self.requests.items() if v[-1] > now - 60
+                }
             self.requests[owner] = times + [now]
             worker_guard = guard.pop_all()
             worker = Thread(
-                target=self.run,
-                args=(key, execution, data, row, stop, replay, worker_guard, files),
+                target=copy_context().run,
+                args=(
+                    self.run,
+                    key,
+                    execution,
+                    data,
+                    row,
+                    stop,
+                    replay,
+                    worker_guard,
+                    files,
+                ),
                 daemon=True,
             )
+            worker.execution = execution
             try:
                 worker.start()
             except RuntimeError:
@@ -302,13 +377,61 @@ class Manager:
 
     def run(self, key, execution, data, row, stop, replay, guard, files):
         _owner, tid = key
+        finished = Event()
+        expired = Event()
+        started = monotonic()
+
+        def monitor():
+            while not finished.wait(0.5):
+                if (
+                    self.production
+                    and monotonic() - started >= self.production.timeout_seconds
+                ):
+                    expired.set()
+                    stop.request_drain("Run deadline reached")
+                    return
+                if isinstance(self.store, Store):
+                    try:
+                        if self.store.heartbeat(*key, execution):
+                            stop.request_drain("Cancellation requested")
+                            return
+                    except Exception:  # noqa: BLE001 - isolate operator callbacks and fail closed
+                        stop.request_drain("Storage unavailable")
+                        return
+
+        if self.production or (
+            isinstance(self.store, Store) and self.store.path != ":memory:"
+        ):
+            Thread(target=monitor, daemon=True).start()
 
         def update(**changes):
+            if expired.is_set() and "status" in changes:
+                changes.update(
+                    status="timed_out",
+                    hint="Run deadline exceeded. Check side effects before retrying.",
+                    error_code="NET01",
+                )
             self.store.update(*key, **changes)
+            if self.production and self.production.observe and "status" in changes:
+                try:
+                    self.production.observe(
+                        {
+                            "run": execution,
+                            "owner": _owner,
+                            "status": changes["status"],
+                            "seconds": monotonic() - started,
+                            "thread": tid,
+                            "usage": activity.usage.copy(),
+                        }
+                    )
+                except Exception:  # noqa: BLE001 - isolate operator callbacks and fail closed
+                    log.warning("Observer unavailable")
 
         activity = Activity(
             lambda events: update(events=events), self.names, self.details, self.redact
         )
+        if self.production:
+            activity.configure(self.production, current_principal())
         config = {
             "configurable": {"thread_id": tid},
             "metadata": {"thread_id": tid},
@@ -331,6 +454,8 @@ class Manager:
         info = {"thread_id": tid, "execution_id": execution}
         log.info("Started workflow", extra=info)
         try:
+            if self.production:
+                config["recursion_limit"] = self.production.recursion_limit
             if files and self.graph:
                 data = self.file_mapper(data["messages"][0].content, files)
             elif self.input_mapper and isinstance(data, dict):
@@ -476,6 +601,7 @@ class Manager:
                 partial=partial,
             )
         finally:
+            finished.set()
             with self.store.lock:
                 self.active.pop(key, None)
                 self.live_history.pop(key, None)

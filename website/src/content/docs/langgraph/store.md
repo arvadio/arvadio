@@ -46,8 +46,16 @@ arvadio.serve(app, title="Team glossary", suggestions=["SLA"])
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Ask for `SLA` in two different chats. Both resolve the same term without sharing message histories.

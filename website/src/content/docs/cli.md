@@ -6,7 +6,7 @@ Run a Python file with project-specific server settings.
 
 ## Run the example
 
-From the project directory, run `uv run arvadio run app.py --port 8700 --no-browser` and open http://127.0.0.1:8700.
+From the project directory, run `uv run arvadio run app.py --no-share --port 8700 --no-browser` and open http://127.0.0.1:8700.
 
 ```python title="app.py"
 import arvadio
@@ -18,7 +18,7 @@ arvadio.serve(lambda prompt: "Server is ready.", title="Local app")
 
 | Command or flag | Effect |
 | --- | --- |
-| arvadio run app.py | Start the script and open a browser on supported desktops |
+| arvadio run app.py --no-share | Start the script and open a browser on supported desktops |
 | --port 8700 | Select an available port |
 | --debug | Show local stack locations for startup and run failures. See [error codes](/errors/). |
 | --no-browser | Print the URL without opening it |
@@ -37,7 +37,7 @@ Save defaults in arvadio.toml beside the script. CLI flags override file setting
 
 ## Share a running app
 
-With a regular browser-history app, `uv run arvadio run app.py` starts three access routes. Keep the terminal running while others use the app.
+**Version 0.9 Alpha defaults to localhost.** Version 0.8.0 opens links automatically unless you use `--no-share`. In both versions use `uv run arvadio run app.py --share` to request all three routes. Keep the terminal running while others use the app.
 
 | Terminal row | Who can open it |
 | --- | --- |
@@ -54,10 +54,14 @@ Use `uv run arvadio run app.py --no-share` for private work. To keep this settin
 share = false
 ```
 
-Personal database history and debug mode stay local. CI and explicit host settings skip automatic tunnels. `--share` explicitly requests both links. `--network` alone retains LAN-only mode for trusted networks without a share code. Avoid explicit public binds for private apps.
+Personal database history and debug mode stay local. In 0.9, invitation links expire after one hour or when the process stops. `--share` explicitly requests both links. `--network` alone retains LAN-only mode for trusted networks with an invitation code in 0.9. Avoid explicit public binds for private apps.
 
 ### When the tunnel is unavailable
 
 Arvadio looks for `cloudflared` on PATH. On supported Linux, macOS and Windows machines it can download a pinned Cloudflare release on first use, verify its SHA-256 and cache the executable under `~/.arvadio/bin`. If installation fails, [install cloudflared](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/) and restart. Check outbound network access and Cloudflare’s Quick Tunnel configuration restrictions. Local chat works even if sharing fails.
 
 [Quick Tunnels](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/trycloudflare/) are temporary and do not support SSE. The client polls for updates every half second during a remote reply. Local and network connections use SSE. See [deployment](/deployment/) for persistent services.
+
+## Configuration precedence
+
+The launcher reads the `[server]` section in `arvadio.toml` beside the script. It accepts integer `port` and boolean `open_browser`, `network` and `share`. CLI options override file defaults. The CLI sets `ARVADIO_HOST`, `ARVADIO_PORT`, `ARVADIO_BROWSER`, `ARVADIO_SHARE` and `ARVADIO_DEBUG` for the launched script. Direct Python launches can supply those variables without the CLI. Use 1 for enabled and 0 for disabled switches. Explicit host, port, browser and sharing arguments in `serve` take priority. Debug and personal history restrict network access. Configure `network = false` and `share = false` together for private development. Use `create_app` for the strict HTTPS profile.

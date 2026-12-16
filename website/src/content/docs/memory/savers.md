@@ -42,8 +42,16 @@ arvadio.serve(app, db=conn, title="Shift handover", storage=".arvadio/shift.sqli
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Enter an update, stop the server and restart it from the same working directory. Open the original thread and add another note. Verify both updates appear.

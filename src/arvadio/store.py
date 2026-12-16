@@ -11,6 +11,10 @@ from uuid import uuid4
 from filelock import FileLock
 
 
+class CapacityError(ValueError):
+    pass
+
+
 class ConversationUnavailable(PermissionError):
     """The conversation was removed or is unavailable to this profile."""
 
@@ -39,6 +43,26 @@ class Store:
             Path(path).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.lock = RLock()
         self.db = sqlite3.connect(path, check_same_thread=False)
+        if path != ":memory:":
+            self.db.execute("PRAGMA journal_mode=WAL")
+        self.db.executescript("""
+            CREATE TABLE IF NOT EXISTS arv_schema (revision INTEGER PRIMARY KEY);
+            INSERT OR IGNORE INTO arv_schema VALUES(1);
+            CREATE TABLE IF NOT EXISTS arv_runs (
+                owner TEXT, tid TEXT, execution TEXT PRIMARY KEY, request_key TEXT, digest TEXT,
+                tenant TEXT, status TEXT, version TEXT, started REAL, heartbeat REAL,
+                finished REAL, stopping INTEGER DEFAULT 0, decision TEXT,
+                UNIQUE(owner,tid,request_key));
+            CREATE INDEX IF NOT EXISTS arv_state ON arv_runs(status,tenant);
+            CREATE INDEX IF NOT EXISTS arv_rate ON arv_runs(owner,started);
+            CREATE TABLE IF NOT EXISTS arv_frames (
+                owner TEXT, tid TEXT, execution TEXT, seq INTEGER, payload TEXT,
+                PRIMARY KEY(owner,tid,execution,seq));
+        """)
+        if self.db.execute("SELECT MAX(revision) FROM arv_schema").fetchone()[0] != 1:
+            raise ValueError(
+                "Unsupported metadata version. Use a compatible Arvadio build."
+            )
         self.db.execute(
             "CREATE TABLE IF NOT EXISTS chats(owner TEXT,id TEXT,updated REAL,data TEXT,PRIMARY KEY(owner,id))"
         )
@@ -110,19 +134,148 @@ class Store:
                 )
             return json.loads(row[0])
 
-    def update(self, owner, tid, **fields):
+    def lookup(self, owner, tid, request_key):
+        if request_key:
+            with self.lock:
+                return self.db.execute(
+                    "SELECT execution,digest FROM arv_runs WHERE owner=? AND tid=? AND request_key=?",
+                    (owner, tid, request_key),
+                ).fetchone()
+
+    def frames(self, owner, tid, execution, cursor):
+        with self.lock:
+            return self.db.execute(
+                "SELECT seq,payload FROM arv_frames WHERE owner=? AND tid=? AND execution=? AND seq>? ORDER BY seq LIMIT 16",
+                (owner, tid, execution, cursor),
+            ).fetchall()
+
+    def request_stop(self, owner, tid, execution):
         with self.lock, self.db:
+            self.db.execute(
+                "UPDATE arv_runs SET stopping=1 WHERE owner=? AND tid=? AND execution=? AND status='running'",
+                (owner, tid, execution),
+            )
+
+    def heartbeat(self, owner, tid, execution):
+        with self.lock, self.db:
+            result = self.db.execute(
+                "UPDATE arv_runs SET heartbeat=? WHERE owner=? AND tid=? AND execution=? AND status='running' RETURNING stopping",
+                (time(), owner, tid, execution),
+            ).fetchone()
+            return not result or bool(result[0])
+
+    def runs(self, owner, tid):
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT execution,status,version,started,finished,stopping,decision FROM arv_runs WHERE owner=? AND tid=? ORDER BY started",
+                (owner, tid),
+            )
+            cols = [c[0] for c in rows.description]
+            return [dict(zip(cols, row, strict=True)) for row in rows]
+
+    def update(self, owner, tid, *, admission=None, **fields):
+        with self.lock, self.db:
+            self.db.execute("BEGIN IMMEDIATE")
             data = self.get(owner, tid)
-            data.update(fields, updated=time())
+            now = time()
+            execution = fields.get("execution", data["execution"])
+            if admission:
+                (
+                    tenant,
+                    limit,
+                    request_key,
+                    digest,
+                    decision,
+                    global_limit,
+                    user_limit,
+                    rate,
+                ) = admission
+                active = self.db.execute(
+                    "SELECT count(*),count(CASE WHEN tenant=? THEN 1 END),count(CASE WHEN owner=? THEN 1 END) FROM arv_runs WHERE status='running'",
+                    (tenant, owner),
+                ).fetchone()
+                if (
+                    active[0] >= global_limit
+                    or active[1] >= limit
+                    or active[2] >= user_limit
+                ):
+                    raise CapacityError(
+                        "Concurrent run limit reached. Try again shortly."
+                    )
+                if (
+                    self.db.execute(
+                        "SELECT count(*) FROM arv_runs WHERE owner=? AND started>?",
+                        (owner, now - 60),
+                    ).fetchone()[0]
+                    >= rate
+                ):
+                    raise CapacityError("Too many requests. Try again in a minute.")
+                self.db.execute(
+                    "INSERT INTO arv_runs(owner,tid,execution,request_key,digest,tenant,status,version,started,heartbeat,decision) VALUES(?,?,?,?,?,?,'running',?,?,?,?)",
+                    (
+                        owner,
+                        tid,
+                        execution,
+                        request_key,
+                        digest,
+                        tenant,
+                        fields["graph_version"],
+                        now,
+                        now,
+                        decision,
+                    ),
+                )
+                data["seq"] = 0
+            elif execution and data["status"] == "running":
+                if "status" in fields and fields["status"] != "running":
+                    self.db.execute(
+                        "UPDATE arv_runs SET status=?,finished=? WHERE owner=? AND tid=? AND execution=?",
+                        (fields["status"], now, owner, tid, execution),
+                    )
+                    if fields["status"] == "waiting":
+                        fields["waiting_since"] = now
+                payload = {}
+                if "events" in fields:
+                    payload["events"] = [
+                        e
+                        for e in fields["events"]
+                        if e["type"] in ("tool", "agent", "progress")
+                    ]
+                if "partial" in fields and fields.get("status", "running") == "running":
+                    old = data["partial"]
+                    text = fields["partial"]
+                    payload.update(
+                        {"delta": text[len(old) :]}
+                        if text.startswith(old)
+                        else {"replace": text}
+                    )
+                if payload:
+                    seq = data["seq"] = data.get("seq", 0) + 1
+                    self.db.execute(
+                        "INSERT INTO arv_frames VALUES(?,?,?,?,?)",
+                        (owner, tid, execution, seq, json.dumps(payload)),
+                    )
+                    self.db.execute(
+                        "DELETE FROM arv_frames WHERE owner=? AND tid=? AND execution=? AND seq<=?",
+                        (owner, tid, execution, seq - 128),
+                    )
+            data.update(fields, updated=now)
             self.db.execute(
                 "UPDATE chats SET updated=?,data=? WHERE owner=? AND id=?",
-                (time(), json.dumps(data), owner, tid),
+                (now, json.dumps(data), owner, tid),
             )
 
     def delete(self, owner, tid):
         with self.lock, self.db:
+            self.db.execute("BEGIN IMMEDIATE")
             if self.get(owner, tid)["status"] == "running":
                 raise ValueError("Stop the task before deleting.")
+            self.db.execute(
+                "DELETE FROM arv_frames WHERE owner=? AND tid=?", (owner, tid)
+            )
+            self.db.execute(
+                "DELETE FROM arv_runs WHERE owner=? AND tid=?", (owner, tid)
+            )
             self.db.execute("INSERT OR IGNORE INTO hidden_threads VALUES(?)", (tid,))
             self.db.execute("DELETE FROM chats WHERE owner=? AND id=?", (owner, tid))
 

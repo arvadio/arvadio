@@ -151,9 +151,12 @@ class LinkAccess:
             if (
                 not local
                 and scope["path"].startswith("/api/")
-                and not secrets.compare_digest(
-                    req.headers.get("x-arvadio-share", "").encode(),
-                    self.links.secret.encode(),
+                and (
+                    self.links.closed
+                    or not secrets.compare_digest(
+                        req.headers.get("x-arvadio-share", "").encode(),
+                        self.links.secret.encode(),
+                    )
                 )
             ):
                 return await JSONResponse(

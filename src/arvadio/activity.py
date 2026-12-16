@@ -28,6 +28,34 @@ class Activity(BaseCallbackHandler):
         self.lock = RLock()
         self.events = {}
         self.parents = {}
+        self.policy = None
+        self.usage = {"tools": 0, "models": 0, "input_tokens": 0, "output_tokens": 0}
+
+    def configure(self, policy, user):
+        self.policy = policy
+        self.user = user
+        self.raise_error = True
+
+    def charge(self, kind, name):
+        with self.lock:
+            if self.policy:
+                limit = (
+                    self.policy.max_tools
+                    if kind == "tools"
+                    else self.policy.max_model_calls
+                )
+                if (
+                    self.usage[kind] >= limit
+                    or self.usage["input_tokens"] + self.usage["output_tokens"]
+                    >= self.policy.max_tokens
+                ):
+                    raise RuntimeError("Run budget reached")
+                if kind == "tools" and (
+                    not name
+                    or self.policy.authorize(self.user, "tool:" + name) is not True
+                ):
+                    raise RuntimeError("Tool permission required")
+            self.usage[kind] += 1
 
     def start(
         self, kind, name, run_id, parent_run_id=None, metadata=None, detail=None, **kw
@@ -81,6 +109,7 @@ class Activity(BaseCallbackHandler):
         self.end(run_id, "waiting" if isinstance(error, GraphInterrupt) else "failed")
 
     def on_tool_start(self, serialized, input_str, *, name=None, **kw):
+        self.charge("tools", name or (serialized or {}).get("name"))
         self.start(
             "tool", name or (serialized or {}).get("name"), detail=input_str, **kw
         )
@@ -91,10 +120,23 @@ class Activity(BaseCallbackHandler):
     on_tool_error = on_chain_error
 
     def on_llm_start(self, serialized, prompts, *, name=None, **kw):
+        self.charge("models", name)
         self.start("model", name or "Generating reply", **kw)
 
     on_chat_model_start = on_llm_start
-    on_llm_end = on_chain_end
+
+    def on_llm_end(self, response, *, run_id, **kw):
+        with self.lock:
+            for batch in getattr(response, "generations", []):
+                for item in batch:
+                    usage = (
+                        getattr(getattr(item, "message", None), "usage_metadata", None)
+                        or {}
+                    )
+                    for k in ("input_tokens", "output_tokens"):
+                        self.usage[k] += usage.get(k, 0)
+        self.end(run_id)
+
     on_llm_error = on_chain_error
 
     def on_custom_event(self, name, data, *, run_id, **kw):

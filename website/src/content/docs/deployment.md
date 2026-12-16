@@ -2,6 +2,8 @@
 title: Run and deploy
 description: Run Arvadio locally or mount its FastAPI app on an ASGI server. Configure sharing, storage and deployment safeguards.
 ---
+**Local development only.** Before exposing any service read [single-host deployment](/production/), [coordination limits](/distributed/) and [operations](/operations/).
+
 For a single local process, run `uv run python app.py` and visit http://127.0.0.1:8800. Send a message to check that your server and browser can communicate.
 
 ```python title="app.py"
@@ -15,8 +17,16 @@ arvadio.serve(health_reply, port=8800, open_browser=False, share=False)
 
 The wheel bundles the React application. FastAPI serves static files, JSON endpoints and a server-sent event stream. Uvicorn starts with the Python process.
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py --port 8501 --no-browser
+arvadio run app.py --no-share --port 8501 --no-browser
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share --port 8501 --no-browser
 ```
 
 Use `arvadio.toml` beside your script to save launch settings.
@@ -37,10 +47,18 @@ import arvadio
 api = arvadio.create_app(agent=app, title="Assistant")
 ```
 
+**pip environment**
+
+```bash
+uvicorn server:api --host 127.0.0.1 --port 8501
+```
+
+**uv environment**
+
 ```bash
 uv run uvicorn server:api --host 127.0.0.1 --port 8501
 ```
 
-Serve at the origin root. Preserve the public host and scheme, disable buffering on `/api/events`, allow long reads and use `/health` for readiness. Use one worker for in-process sessions and cancellation. An external saver persists checkpoints but does not distribute running jobs. Limit request bodies and concurrency at your ingress.
+Use the origin root on 0.8. The 0.9 client also supports a mounted prefix with a trailing slash. Preserve the public host and scheme, disable buffering on `/api/events`, allow long reads and use `/health` for liveness and `/ready` for 0.9 readiness. Use one worker for in-process sessions and cancellation. An external saver persists checkpoints but does not distribute running jobs. Limit request bodies and concurrency at your ingress.
 
 Use `--network` only on a trusted LAN. Place authentication, TLS, per-user authorization and rate controls in front of public deployments. Browser cookies separate sidebars but do not authenticate users. Never forward a personal history server. Keep model credentials in the backend.

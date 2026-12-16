@@ -40,7 +40,7 @@ from main import graph
 arvadio.serve(graph, title="Welcome", placeholder="Enter your name")
 ```
 
-Run `uv run arvadio run app.py --no-share`. Enter `Mina`. Arvadio supplies the user message and displays `Hello, Mina!`.
+Run `uv run arvadio run app.py --no-share` (pip users can run `arvadio run app.py --no-share`). Enter `Mina`. Arvadio supplies the user message and displays `Hello, Mina!`.
 
 ## 3. Try a small change
 

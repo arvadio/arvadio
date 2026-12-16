@@ -8,7 +8,13 @@ hero:
 ---
 import { CardGrid, LinkCard } from '@astrojs/starlight/components'
 
-## Start with one small project
+**Start here** · [Install Arvadio](/installation/) → [Five-minute offline quickstart](/quickstart/). PyPI 0.8.0 opens sharing links unless you use `--no-share`. The 0.9 Alpha source defaults to private launches.
+
+## Choose your next step
+
+[Existing Python project](/reference/) · [Production and login](/production/) · [Client delivery](/clients/) · [Status and migration](/versions/)
+
+## Learn with one small project
 
 <CardGrid>
 <LinkCard title="First LangChain app" description="Connect a prompt, a practice model and a parser. Translate a greeting without an API key." href="/first-chain/" />
@@ -29,7 +35,7 @@ from main import app
 arvadio.serve(app, title="Support desk")
 ```
 
-[Install Arvadio](/installation/), then run `uv run arvadio run app.py`. The Python package includes the browser client.
+[Install Arvadio](/installation/), then run `uv run arvadio run app.py --no-share`. The Python package includes the browser client.
 
 ## Find your integration
 

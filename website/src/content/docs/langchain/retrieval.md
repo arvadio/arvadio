@@ -53,8 +53,16 @@ arvadio.serve(retriever, output_mapper=excerpts, title="Policy search")
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Enter `shipping`, then `warranty`. The first answer contains a source and a policy. The second says there is no match.

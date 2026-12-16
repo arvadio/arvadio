@@ -1,0 +1,50 @@
+---
+title: Operate and recover a deployment
+description: Run health checks, recover interrupted work, validate backups and interpret Arvadio workload measurements.
+---
+## Establish a baseline
+
+This private test service lets you confirm that a writable metadata file survives a restart. Use Python 3.12 with the [0.9 source build](/versions/).
+
+```python title="app.py"
+import arvadio
+
+def check(question):
+    return "Application path reached."
+
+arvadio.serve(check, storage="pilot.sqlite", share=False)
+```
+
+Run `arvadio run app.py --no-share`. Check `curl -f http://127.0.0.1:8501/health` and `curl -f http://127.0.0.1:8501/ready`. Send a message and restart. Liveness checks the process. Readiness reads metadata and runs the optional operator probe. Test model availability, write access, storage capacity and identity separately.
+
+## Triage by symptom
+
+| Symptom | Operator action |
+| --- | --- |
+| No incremental output | Inspect SSE response timing, disable proxy buffering and check timeouts. Reconnect with the last applied event ID. |
+| 429 or rising cost | Stop new admissions, inspect provider quotas and usage by tenant, cap model output and tool calls. Retry only repeatable operations with bounded exponential backoff and jitter. |
+| Database unavailable | Withdraw readiness at the gateway, check permissions and free space, verify backups and restore before resuming writes. |
+| Stuck or interrupted run | Ask for cancellation. After the deadline, isolate the worker, inspect external effects and reconcile the latest checkpoint before replay. |
+| Stale approval | Verify reviewer role, execution ID, graph version and decision age. Obtain a fresh proposal. Do not override expiry by editing metadata. |
+| Suspected unauthorized access | Suspend affected routes and sessions, preserve minimal evidence, rotate credentials and involve the incident owner. Follow [private reporting](https://github.com/arvadio/arvadio/blob/main/SECURITY.md). |
+
+## Back up and recover
+
+Drain traffic and stop writes. Back up metadata, saver, tool ledger, documents and authorization configuration at one consistent boundary. Use SQLite's backup API or `sqlite3 pilot.sqlite ".backup 'snapshot.sqlite'"`. Copying a live database file alone can miss WAL records. Encrypt backups and restrict restore privileges.
+
+Restore to a separate directory. Run `PRAGMA integrity_check`, compare row counts, test two identities and resume one harmless approval. Verify deleted items remain deleted. Measure the age of the snapshot and recovery duration against the client's agreed objectives. Rehearse before schema changes. On rollback restore matching application, checkpoint and database versions together.
+
+## Observe service quality
+
+The synchronous `Production.observe` callback receives owner hash, thread, execution, elapsed seconds, terminal status and reported usage. Export aggregates through your telemetry service. Track active workers, rejection rate, time to first event, completion latency, interrupted jobs, database errors and spend separately. Keep user IDs and prompts out of metric labels. The service owner should page on persistent readiness failure and investigate rising errors before adding capacity.
+
+## Reproduce the local benchmark
+
+Run `python scripts/workload.py` and `python scripts/workload.py --count 1000` in the checkout. [Raw measurements](https://github.com/arvadio/arvadio/blob/main/docs/evidence/local-0.9.jsonl) used Linux x86-64, five logical CPUs, Python 3.12.14, local SQLite WAL, two managers in one process and 32-byte inputs. The simulated provider waited on a common start gate and then slept 100 ms. Threads were created before timing. Latency includes waiting for the admission loop. No HTTP clients, external models or billable calls were involved.
+
+| Offered | Completed | Rejected | p50 / p95 / p99 ms | Peak RSS KiB |
+| --- | --- | --- | --- | --- |
+| 100 | 100 | 0 | 1053 / 1435 / 1482 | 77488 |
+| 1000 | 100 | 900 | 962 / 1082 / 1107 | 77836 |
+
+Each admitted run returned its own expected result. The capacity was explicitly raised to 100. This is a short admission experiment. It does not measure 1,000 active runs, independent replicas, sustained availability or provider cost. A first stress attempt with rollback journaling and timed thread creation exceeded the harness deadline. Remeasure on the target storage and workload.

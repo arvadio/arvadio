@@ -50,8 +50,16 @@ arvadio.serve(
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Send `Replacement approved. Shipment date unknown.` Check that the reply mentions the replacement and leaves the shipping date open.

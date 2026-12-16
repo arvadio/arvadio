@@ -301,11 +301,16 @@ function Room({
     fail("");
     try {
       const target = id || (await api<{ id: string }>("chats", "POST")).id;
-      await api("run", "POST", {
-        id: target,
-        execution: row?.execution || "",
-        ...data,
-      });
+      await api(
+        "run",
+        "POST",
+        {
+          id: target,
+          execution: row?.execution || "",
+          ...data,
+        },
+        config.idempotency,
+      );
       if (!mounted.current) return;
       if (!id) onChange(target);
       else await load();
@@ -387,10 +392,17 @@ function Room({
   return (
     <AssistantRuntimeProvider runtime={runtime}>
       <T.Root className="room">
+        <span role="status" className="sr-only" aria-live="polite">
+          {busy
+            ? "Generating reply"
+            : row?.status === "completed"
+              ? "Reply ready"
+              : ""}
+        </span>
         {!id ? (
           <section className="welcome">
             <div className="intro-mark">
-              <img src="/logo.png" alt="" width="54" height="54" />
+              <img src={config.logo} alt="" width="54" height="54" />
             </div>
             <h1>{config.title}</h1>
             <p>{config.description || "What can I help with?"}</p>
@@ -445,7 +457,9 @@ function Room({
                 )}
                 {row && !busy && (
                   <>
-                    {row.status === "failed" && (
+                    {["failed", "timed_out", "interrupted"].includes(
+                      row.status,
+                    ) && (
                       <div role="alert" className="failure">
                         <CircleAlert size={18} />
                         <div>
@@ -578,6 +592,7 @@ function App() {
       .then((c) => {
         configure(c);
         document.title = c.title;
+        document.querySelector("link[rel=icon]")?.setAttribute("href", c.logo);
         document.documentElement.style.setProperty("--accent", c.accent);
         void refresh(true, true);
       })
@@ -646,8 +661,8 @@ function App() {
           <div className="veil" onClick={() => toggle(false)} />
           <aside>
             <div className="brand">
-              <img src="/logo.png" alt="" />
-              Arvadio
+              <img src={config.logo} alt="" />
+              {config.brand}
               <button
                 className="tool ml-auto"
                 onClick={() => toggle(false)}

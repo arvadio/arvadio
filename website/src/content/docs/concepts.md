@@ -6,7 +6,7 @@ Follow a message from the composer to a Python function and back to the browser.
 
 ## Run the example
 
-After the [quickstart](/quickstart/), save each guide’s app.py block and run `uv run arvadio run app.py`. Send `New   York`. The answer is `new york`.
+After the [quickstart](/quickstart/), save each guide’s app.py block and run `uv run arvadio run app.py --no-share`. Send `New   York`. The answer is `new york`.
 
 ```python title="app.py"
 import arvadio

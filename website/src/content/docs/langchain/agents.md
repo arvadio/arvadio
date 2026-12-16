@@ -61,8 +61,16 @@ arvadio.serve(
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Ask `Where is order A104?`. Expand **Activity** to verify that order_status ran. Then ask `What about B225?` in the same thread. The second lookup should report delivery.

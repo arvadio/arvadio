@@ -45,8 +45,16 @@ arvadio.serve(catalog, input_mapper=str, history_mapper=history,
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Enter `CB-104`, then `ST 208`. Check that the out-of-stock result stays distinct from an unknown SKU.

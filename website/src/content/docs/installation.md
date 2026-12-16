@@ -4,35 +4,30 @@ description: Install Python dependencies with pip or uv and verify the CLI.
 ---
 Use Python 3.11–3.14. The wheel includes the React client. Node.js is required only when developing the frontend.
 
-## Install the current build
+## Install the published version
 
-The first PyPI release is pending. Use the GitHub commands today. Choose one package manager and run commands inside your project. Git must be installed.
+**0.8.0 opens temporary links by default.** Use `--no-share` for private development. The 0.9 Alpha features described in [the migration guide](/versions/) require a source checkout until release.
 
-### pip
+### pip and venv
 
 ```bash
-python -m pip install "arvadio @ git+https://github.com/arvadio/arvadio.git@main"
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install arvadio==0.8.0
 arvadio --version
 ```
+
+On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1`. Expect `arvadio 0.8.0`.
 
 ### uv
 
 ```bash
-uv add "arvadio @ git+https://github.com/arvadio/arvadio.git@main"
+uv init --bare
+uv add arvadio==0.8.0
 uv run arvadio --version
 ```
 
-## PyPI release commands
-
-After Arvadio is published on PyPI, install the release with either command.
-
-```bash
-pip install arvadio
-```
-
-```bash
-uv add arvadio
-```
+Skip `uv init` in an existing project. The unpinned commands `pip install arvadio` and `uv add arvadio` select the latest compatible release.
 
 ## Choose optional dependencies
 
@@ -43,10 +38,10 @@ uv add arvadio
 | `agents,sqlite` | Agents with durable personal history |
 
 ```bash
-uv add "arvadio[agents,sqlite] @ git+https://github.com/arvadio/arvadio.git@main"
+uv add "arvadio[agents,sqlite]==0.8.0"
 ```
 
-Install your [model provider](/providers/) separately. For deployment, pin a reviewed Git commit instead of main and check in your lockfile.
+With pip use `python -m pip install 'arvadio[agents,sqlite]==0.8.0'`. Install your [model provider](/providers/) separately. For deployment, pin a reviewed Git commit instead of main and check in your lockfile.
 
 ## Verify your environment
 
@@ -59,6 +54,6 @@ def check(prompt):
 arvadio.serve(check, title="Connection check")
 ```
 
-Run `arvadio run app.py` or `uv run arvadio run app.py`. Send a message. The returned version should match the CLI. If it differs, use `python -m arvadio.cli --version` in the same environment.
+Run `arvadio run app.py --no-share` or `uv run arvadio run app.py --no-share`. Send a message. The returned version should match the CLI. If it differs, use `python -m arvadio.cli --version` in the same environment.
 
 [Build your first project](/quickstart/) · [Installation errors](/errors/#startup)

@@ -60,8 +60,16 @@ arvadio.serve(chain, title="Policy assistant", suggestions=["How long do returns
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Ask about the returns window. Then ask about a warranty. The second reply should acknowledge that the policy lacks evidence.

@@ -10,6 +10,16 @@ A customer attaches a returns policy and asks “Can I return an unopened item a
 
 Follow [installation](/installation/) and [choose your model](/providers/). Add the PDF reader, splitters, LangChain and NumPy. This setup uses OpenAI as one example. You can choose different chat and embedding providers.
 
+**pip environment**
+
+```bash
+python -m pip install pypdf langchain langchain-text-splitters numpy langchain-openai
+export CHAT_MODEL=openai:gpt-4.1-mini
+export EMBEDDING_MODEL=openai:text-embedding-3-small
+```
+
+**uv environment**
+
 ```bash
 uv add pypdf langchain langchain-text-splitters numpy langchain-openai
 export CHAT_MODEL=openai:gpt-4.1-mini

@@ -42,7 +42,7 @@ arvadio.serve(app, db=conn, title="My Chatbot", stream_nodes=["chat"])
 
 ## 3. Resume a thread
 
-Run `uv run arvadio run app.py`. Select an earlier title in the sidebar and send a follow-up. Arvadio passes the original thread ID to the graph. Omit `stream_nodes` if your graph uses different node names. The refresh control discovers threads created outside the app.
+Run `uv run arvadio run app.py --no-share`. Select an earlier title in the sidebar and send a follow-up. Arvadio passes the original thread ID to the graph. Omit `stream_nodes` if your graph uses different node names. The refresh control discovers threads created outside the app.
 
 ## Pick a history mode
 

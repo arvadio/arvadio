@@ -44,8 +44,16 @@ arvadio.serve(app, title="Draft review", agent_names={"policy": "Policy check"})
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Submit `Guaranteed next-day delivery`. Expect a review request and a policy check in Activity.

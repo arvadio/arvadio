@@ -47,8 +47,16 @@ arvadio.serve(app, title="Delivery estimates", suggestions=["Standard", "Express
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Select **Express**. The result should be 1–2 business days. Open **Activity** to see the tool call and its progress label.

@@ -4,7 +4,7 @@ Use Python 3.11–3.14. In an empty folder containing these two Python files, ru
 
 ```bash
 uv init --bare
-uv add "arvadio @ git+https://github.com/arvadio/arvadio.git@main" pypdf langchain langchain-openai langchain-text-splitters numpy
+uv add "arvadio==0.8.0" pypdf langchain langchain-openai langchain-text-splitters numpy
 export CHAT_MODEL=openai:gpt-4.1-mini
 export EMBEDDING_MODEL=openai:text-embedding-3-small
 uv run arvadio run app.py --no-share

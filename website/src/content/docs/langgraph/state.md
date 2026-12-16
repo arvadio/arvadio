@@ -74,8 +74,16 @@ arvadio.serve(
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Enter `Please correct my invoice`, then `My parcel is missing`. Expect Billing followed by Support.

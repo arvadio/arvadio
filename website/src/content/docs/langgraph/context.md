@@ -49,8 +49,16 @@ arvadio.serve(app, context=Policy(days=30), title="Return window",
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Enter `30` and `31` to check both sides of the policy boundary.

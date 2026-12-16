@@ -45,8 +45,16 @@ arvadio.serve(triage, output_mapper=present, title="Ticket triage")
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Send `The same invoice was charged twice yesterday.` Expect a Billing card with one priority and a summary. Arvadio waits for the completed object before calling present.

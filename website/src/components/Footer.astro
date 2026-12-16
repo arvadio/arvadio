@@ -1,0 +1,15 @@
+---
+import Footer from '@astrojs/starlight/components/Footer.astro'
+const {entry} = Astro.locals.starlightRoute
+const files = Array.from((entry.body || '').matchAll(/^```(?:python|text) title="(app.py|main.py|policies.txt|server.py)"\n/gm), m=>m[1])
+---
+{files.length>0 && entry.id && entry.id!=='index' && <aside aria-label="Example files" class="downloads">
+ <strong>Example files</strong>
+ {files.map(name=><a download={name} href={'/samples/'+entry.id+'/'+name}>{name}</a>)}
+ <a href="/troubleshooting/">Troubleshoot</a>
+</aside>}
+<Footer/>
+<style>
+.downloads{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem 1rem;border-top:1px solid var(--sl-color-hairline);padding:1rem 0;font-size:.9rem}
+.downloads a{color:var(--sl-color-text-accent)}
+</style>

@@ -11,6 +11,19 @@ Arvadio turns a LangChain runnable or LangGraph workflow into a streaming chat a
 
 [Documentation](https://arvadio.github.io/) · [Installation](https://arvadio.github.io/installation/) · [Try an example](https://arvadio.github.io/examples/) · [API](https://arvadio.github.io/reference/) · [Error codes](https://arvadio.github.io/errors/) · [AI documentation index](https://arvadio.github.io/llms.txt)
 
+## Evaluate the framework
+
+[Apache-2.0 from this development line](LICENSE) · [Notices](THIRD_PARTY_NOTICES.md) · [Brand use](TRADEMARKS.md) · [Security](SECURITY.md) · [Support](SUPPORT.md)
+
+| Need | 0.9 Alpha scope |
+| --- | --- |
+| Run a private chat | Python workflow, bundled React client, FastAPI, streams and saved checkpoints |
+| Integrate a product | [Mounted support service](examples/company/README.md), [identity and deployment](https://arvadio.github.io/production/), [HTTP contract](https://arvadio.github.io/protocol/) |
+| Deliver to a client | [Handover guide](https://arvadio.github.io/clients/), [privacy](PRIVACY.md), [compatibility](COMPATIBILITY.md) |
+| Plan capacity | [Architecture](ARCHITECTURE.md), [runbooks](https://arvadio.github.io/operations/), [roadmap](ROADMAP.md) |
+
+Browser → HTTPS gateway → FastAPI → Arvadio → your workflow → your authorized tools and databases. Arvadio manages conversation metadata and delivery. The application supplies identity, permissions, graph state, provider credentials, billing, retention and recovery procedures. Multi-host orchestration remains experimental design work.
+
 ## Connect an existing project
 
 If `main.py` already exports a compiled graph or chain called `app`, save this as `app.py` next to it.
@@ -21,6 +34,7 @@ from main import app
 
 arvadio.serve(
     app,
+    share=False,
     title="Support desk",
     description="Check a shipment or review a customer request.",
     suggestions=["Track A104", "Check a return"],
@@ -29,21 +43,21 @@ arvadio.serve(
 
 ## Install and run
 
-Use Python 3.11–3.14. The first PyPI release is pending. Install the current version from GitHub with either pip or uv.
+Use Python 3.11–3.14. PyPI currently serves **0.8.0**. That version enables temporary sharing automatically. Use `--no-share` for private work. This branch targets **0.9 Alpha** and changes sharing to opt-in.
 
 ```bash
-python -m pip install "arvadio @ git+https://github.com/arvadio/arvadio.git@main"
-arvadio run app.py
+python -m pip install "arvadio==0.8.0"
+arvadio run app.py --no-share
 ```
 
 ```bash
-uv add "arvadio @ git+https://github.com/arvadio/arvadio.git@main"
-uv run arvadio run app.py
+uv add "arvadio==0.8.0"
+uv run arvadio run app.py --no-share
 ```
 
-Once the release is on PyPI, use `pip install arvadio` or `uv add arvadio`. Add the `agents` extra for LangChain agents, `sqlite` for SQLite checkpoints or both with `arvadio[agents,sqlite]`. Your model provider package is installed separately.
+For an unpinned environment use `pip install arvadio` or `uv add arvadio`. Add the `agents` extra for LangChain agents, `sqlite` for SQLite checkpoints or both with `arvadio[agents,sqlite]`. Your model provider package is installed separately.
 
-**Sharing is active by default for ordinary development runs.** The terminal prints local, trusted LAN and temporary Cloudflare addresses when available. Keep links private. Recipients can invoke models and tools. Use `arvadio run app.py --no-share` for local work. [Sharing and privacy](https://arvadio.github.io/cli/).
+**0.9 development build** · Start privately with `arvadio run app.py --no-share`. Use `--share` only for a temporary demo with trusted recipients. [Sharing and privacy](https://arvadio.github.io/cli/).
 
 New to Python AI apps? Start with [a LangChain translator](https://arvadio.github.io/first-chain/) or [a one-node LangGraph](https://arvadio.github.io/first-graph/). To handle PDFs in `main.py` without paths, see [file uploads and retrieval](https://arvadio.github.io/langchain/uploads/).
 
@@ -117,8 +131,8 @@ Run from the original database directory. Use `history="local"` to discover thre
 
 FastAPI serves the built client and streams responses over server-sent events. Reloading a tab can reconnect to running work. Cooperative stop, human decisions and checkpoint replay depend on the workflow.
 
-- Use `arvadio run app.py --debug` on loopback to see file and function locations. Match the short run ID in the UI with the terminal.
-- Check `/health` for server readiness. Verify the model and persistence layer separately.
+- Use `arvadio run app.py --no-share --debug` on loopback to see file and function locations. Match the short run ID in the UI with the terminal.
+- Check `/health` for liveness and `/ready` for readiness on 0.9. Verify the model and persistence layer separately.
 - For shared deployments, add authentication, authorization, TLS, body limits and access controls. Browser-scoped sidebars do not authenticate users.
 - Use a single worker for in-process jobs and cancellation. Configure durable storage, test restarts and disable proxy buffering for `/api/events`.
 

@@ -6,6 +6,7 @@ import json
 import secrets
 import sqlite3
 import sys
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
@@ -15,12 +16,14 @@ from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from langgraph.checkpoint.memory import InMemorySaver
 from pydantic import BaseModel, Field
+from starlette._utils import get_route_path
 from starlette.concurrency import run_in_threadpool
 
 from .engine import Manager, SubmissionError
 from .feedback import diagnosis, storage_error
 from .migration import HistoryConflict, sync_history
-from .store import ConversationUnavailable
+from .policy import Principal, _current
+from .store import CapacityError, ConversationUnavailable, Store
 from .uploads import BodyLimit, Document, decode
 
 
@@ -40,6 +43,9 @@ class Edit(BaseModel):
 
 def application(
     agent,
+    production,
+    brand,
+    logo,
     title,
     description,
     threads,
@@ -65,9 +71,32 @@ def application(
             else ":memory:"
         )
     )
-    manager = Manager(agent, path, **options)
+    manager = Manager(agent, path, production=production, **options)
     store = manager.store
-    app = FastAPI(title=title, docs_url=None, redoc_url=None, openapi_url=None)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        manager.draining = False
+        await run_in_threadpool(manager.reconcile)
+        try:
+            yield
+        finally:
+            manager.draining = True
+            for _ in range(50):
+                if not manager.active:
+                    break
+                await asyncio.sleep(0.1)
+            for control in list(manager.active.values()):
+                control.request_drain("Server stopping")
+
+    app = FastAPI(
+        title=title,
+        version="1.0.0",
+        lifespan=lifespan,
+        docs_url=None,
+        redoc_url=None,
+        openapi_url="/api/openapi.json",
+    )
     cookie = "arvadio_" + key
     app.state.manager = manager
 
@@ -84,11 +113,18 @@ def application(
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
-        if not request.url.path.startswith("/api/"):
-            return await call_next(request)
+        route = get_route_path(request.scope)
+        if not route.startswith("/api/"):
+            response = await call_next(request)
+            response.headers["Content-Security-Policy"] = (
+                "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"
+            )
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            response.headers["Referrer-Policy"] = "no-referrer"
+            return response
         origin = request.headers.get("origin")
         if (
-            origin and origin != str(request.base_url).rstrip("/")
+            origin and origin != f"{request.url.scheme}://{request.url.netloc}"
         ) or request.headers.get("x-arvadio") != "1":
             return JSONResponse(
                 {"detail": "Open the app using its own address and reload."}, 403
@@ -101,6 +137,26 @@ def application(
             return JSONResponse(
                 {"detail": "Personal history is only available on this computer."}, 403
             )
+        if production:
+            if request.url.scheme != "https":
+                return JSONResponse({"detail": "This service requires HTTPS."}, 403)
+            try:
+                user = await run_in_threadpool(production.authenticate, request)
+            except Exception:  # noqa: BLE001 - isolate operator callbacks and fail closed
+                user = None
+            if not isinstance(user, Principal):
+                return JSONResponse(
+                    {"detail": "Sign in to access this application."}, 401
+                )
+            operation = request.method + " " + route
+            try:
+                allowed = await run_in_threadpool(production.authorize, user, operation)
+            except Exception:  # noqa: BLE001 - isolate operator callbacks and fail closed
+                allowed = False
+            if allowed is not True:
+                return JSONResponse({"detail": "Permission required."}, 403)
+            _current.set(user)
+            request.state.principal = user
         token = request.cookies.get(cookie)
         new = not token
         if not token:
@@ -108,6 +164,9 @@ def application(
         request.state.owner = (
             "local" if personal else hashlib.sha256(token.encode()).hexdigest()
         )
+        if production:
+            request.state.owner = user.owner
+            new = False
         try:
             response = await call_next(request)
         except ConversationUnavailable:
@@ -123,6 +182,8 @@ def application(
             )
         except (sqlite3.Error, PermissionError) as exc:
             return JSONResponse({"detail": storage_error(exc)}, 503)
+        except CapacityError as exc:
+            return JSONResponse({"detail": str(exc)}, 429, headers={"Retry-After": "5"})
         except SubmissionError as exc:
             return JSONResponse({"detail": str(exc)}, 409)
         except Exception as exc:  # noqa: BLE001 - never expose provider details
@@ -146,9 +207,27 @@ def application(
     def health():
         return PlainTextResponse("ok")
 
+    @app.get("/ready")
+    def ready():
+        try:
+            if manager.draining or (
+                production and production.ready and production.ready() is not True
+            ):
+                raise RuntimeError
+            if isinstance(store, Store):
+                with store.lock:
+                    store.db.execute("SELECT 1 FROM chats LIMIT 1").fetchone()
+        except Exception:  # noqa: BLE001 - isolate operator callbacks and fail closed
+            return PlainTextResponse("unavailable", 503)
+        return PlainTextResponse("ready")
+
     @app.get("/api/config")
     def config():
         return {
+            "brand": brand,
+            "logo": logo,
+            "protocol": 1,
+            "idempotency": isinstance(store, Store),
             "title": title,
             "description": description,
             "threads": threads,
@@ -190,10 +269,37 @@ def application(
         store.update(request.state.owner, id, **changes)
         return {"ok": True}
 
+    @app.get("/api/export")
+    def export(request: Request, id: str):
+        owner = request.state.owner
+        row, _, _ = manager.view(owner, id)
+        return {
+            "format": "arvadio-1",
+            "id": id,
+            "title": row["title"],
+            "messages": row["history"],
+            "runs": store.runs(owner, id) if isinstance(store, Store) else [],
+        }
+
     @app.delete("/api/chat")
     def delete(request: Request, id: str):
         try:
-            store.delete(request.state.owner, id)
+            owner = request.state.owner
+            if production and production.purge:
+                from filelock import Timeout
+
+                try:
+                    with store.lock, store.lease(id):
+                        if store.get(owner, id)["status"] == "running":
+                            raise ValueError
+                        production.purge(request.state.principal, id)
+                        store.delete(owner, id)
+                except Timeout:
+                    raise HTTPException(
+                        409, "Stop the response before deleting this chat."
+                    ) from None
+            else:
+                store.delete(owner, id)
         except ValueError:
             raise HTTPException(409, "Stop the response before deleting this chat.")
         return {"ok": True}
@@ -214,19 +320,73 @@ def application(
     @app.post("/api/run")
     def run(request: Request, body: Turn):
         owner = request.state.owner
-        manager.submit(
-            owner,
-            body.id,
-            body.execution,
-            files=decode(body.files),
-            prompt=body.prompt,
-            answers=body.answers,
-            regenerate=body.regenerate,
+        store.get(owner, body.id)
+        request_key = request.headers.get("idempotency-key")
+        if request_key is not None and (
+            not 1 <= len(request_key) <= 128 or not isinstance(store, Store)
+        ):
+            raise HTTPException(
+                422, "Use a 1–128 character idempotency key with SQLite metadata."
+            )
+        digest = (
+            hashlib.sha256(
+                json.dumps(body.model_dump(), sort_keys=True).encode()
+            ).hexdigest()
+            if request_key
+            else None
         )
-        return {"execution": store.get(owner, body.id)["execution"]}
+
+        def duplicate():
+            if request_key and (found := store.lookup(owner, body.id, request_key)):
+                if found[1] != digest:
+                    raise HTTPException(
+                        409,
+                        "This idempotency key was already used for a different request.",
+                    )
+                return {"execution": found[0]}
+
+        if existing := duplicate():
+            return existing
+        if (
+            production
+            and body.answers is not None
+            and production.authorize(request.state.principal, "approve") is not True
+        ):
+            raise HTTPException(403, "Approval permission required.")
+        files = decode(body.files)
+        if (
+            production
+            and files
+            and (
+                not production.scan
+                or not all(
+                    production.scan(request.state.principal, f) is True for f in files
+                )
+            )
+        ):
+            raise HTTPException(422, "The document was not accepted.")
+        try:
+            worker = manager.submit(
+                owner,
+                body.id,
+                body.execution,
+                request_key=request_key,
+                digest=digest,
+                files=files,
+                prompt=body.prompt,
+                answers=body.answers,
+                regenerate=body.regenerate,
+            )
+        except (SubmissionError, sqlite3.IntegrityError):
+            if existing := duplicate():
+                return existing
+            raise
+        return {"execution": worker.execution}
 
     @app.post("/api/stop")
     def stop(request: Request, body: Turn):
+        if store.get(request.state.owner, body.id)["execution"] != body.execution:
+            raise HTTPException(409, "Run changed. Refresh the chat.")
         manager.cancel(request.state.owner, body.id, body.execution)
         return {"ok": True}
 
@@ -235,7 +395,55 @@ def application(
         owner = request.state.owner
         store.get(owner, id)
 
+        try:
+            cursor = int(request.headers.get("last-event-id", "0"))
+            if not 0 <= cursor < 2**63:
+                raise ValueError
+        except ValueError:
+            raise HTTPException(422, "Invalid event cursor.") from None
+
         async def stream():
+            nonlocal cursor
+            if isinstance(store, Store):
+                ticks = 0
+                while True:
+                    row = await run_in_threadpool(store.get, owner, id)
+                    if row["execution"] != execution:
+                        yield 'data: {"done":true}\n\n'
+                        return
+                    frames = await run_in_threadpool(
+                        store.frames, owner, id, execution, cursor
+                    )
+                    if cursor > row.get("seq", 0) or (
+                        frames and frames[0][0] > cursor + 1
+                    ):
+                        cursor = row.get("seq", 0)
+                        payload = json.dumps(
+                            {
+                                "replace": row["partial"],
+                                "resync": True,
+                                "events": [
+                                    e
+                                    for e in row["events"]
+                                    if e["type"] in ("tool", "agent", "progress")
+                                ],
+                            }
+                        )
+                        yield f"id: {cursor}\ndata: {payload}\n\n"
+                    elif frames:
+                        for cursor, payload in frames:
+                            yield f"id: {cursor}\ndata: {payload}\n\n"
+                        continue
+                    if row["status"] != "running":
+                        yield 'data: {"done":true}\n\n'
+                        return
+                    if ticks % 150 == 0:
+                        yield ": connected\n\n"
+                        if (owner, id) not in manager.active:
+                            await run_in_threadpool(manager.view, owner, id)
+                    ticks += 1
+                    await asyncio.sleep(0.06)
+
             sent = ""
             ticks = 0
             previous_events = []

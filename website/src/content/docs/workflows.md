@@ -60,8 +60,16 @@ arvadio.serve(agent=build(), description="Enter a draft for review.")
 
 ## 3. Check the result
 
+**pip environment**
+
 ```bash
-uv run arvadio run app.py
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
 ```
 
 Submit `Publish the June policy update`. Choose Approve and submit `{"edition": 2}`. Try another draft and choose Reject. This workflow records a decision without publishing documents.
