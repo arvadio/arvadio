@@ -29,7 +29,7 @@ export ARVADIO_TEST_CA="$lab/cert.pem"
 for i in 1 2 3 4; do
     role=api
     if [ "$i" -gt 2 ]; then role=worker; fi
-    ARVADIO_ROLE=$role uvicorn fixture:create --factory --app-dir tests/cluster --port 1870$i --host 127.0.0.1 --no-access-log >"$lab/$i.log" 2>&1 &
+    PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}" ARVADIO_ROLE=$role uvicorn fixture:create --factory --app-dir tests/cluster --port 1870$i --host 127.0.0.1 --no-access-log >"$lab/$i.log" 2>&1 &
     pids+=("$!")
 done
 for i in 1 2 3 4; do
@@ -39,12 +39,13 @@ for i in 1 2 3 4; do
     echo "Ready: $role on 1870$i"
     kill -0 "${pids[i-1]}"
 done
-proxy=$(docker run -d --network host -v "$lab:/lab:ro" -v "$PWD/tests/cluster/nginx.conf:/etc/nginx/nginx.conf:ro" nginx:alpine)
+proxy=$(docker run -d --ulimit nofile=16384:16384 --network host -v "$lab:/lab:ro" -v "$PWD/tests/cluster/nginx.conf:/etc/nginx/nginx.conf:ro" nginx:alpine)
 containers+=("$proxy")
 curl -fs --retry 10 --retry-connrefused --cacert "$ARVADIO_TEST_CA" https://127.0.0.1:18700/ready >/dev/null
 echo "Nginx ready. Starting ${USERS:-32} users for ${DURATION:-2h}."
-locust -f tests/cluster/locustfile.py --headless -u "${USERS:-32}" -r 1 -t "${DURATION:-2h}" --stop-timeout 40 -H https://127.0.0.1:18700 --csv "$lab/soak" --only-summary > "$lab/soak.log" 2>&1 &
+locust -f tests/cluster/locustfile.py --headless -u "${USERS:-32}" -r "${SPAWN_RATE:-1}" -t "${DURATION:-2h}" --stop-timeout 40 -H https://127.0.0.1:18700 --csv "$lab/soak" --only-summary > "$lab/soak.log" 2>&1 &
 driver=$!
+echo 'epoch,cgroup_cpu_usec,cgroup_memory_bytes,db_bytes,db_sessions' >"$lab/resources.csv"
 echo 'epoch,api1_kib,api2_kib,worker1_kib,worker2_kib' >"$lab/memory.csv"
 while kill -0 "$driver" 2>/dev/null; do
     printf '%s' "$(date +%s)" >>"$lab/memory.csv"
@@ -55,7 +56,11 @@ while kill -0 "$driver" 2>/dev/null; do
     if [[ -s "$lab/soak_stats.csv" ]]; then
         python scripts/cluster_report.py "$lab" --progress
     fi
-    sleep 15
+    if [[ -r /sys/fs/cgroup/cpu.stat && -r /sys/fs/cgroup/memory.current ]]; then
+        db_sample=$(docker exec "$db" psql -U postgres -At -F, -c "SELECT pg_database_size(current_database()), count(*) FROM pg_stat_activity WHERE datname=current_database()" || echo ',')
+        echo "$(date +%s),$(awk '/^usage_usec /{print $2}' /sys/fs/cgroup/cpu.stat),$(cat /sys/fs/cgroup/memory.current),$db_sample" >>"$lab/resources.csv"
+    fi
+    sleep "${SAMPLE_SECONDS:-15}"
 done
 result=0
 wait "$driver" || result=$?

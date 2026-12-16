@@ -18,7 +18,7 @@ export default defineConfig({
       {label:'LangChain',collapsed:true,items:['langchain/models','langchain/chains','langchain/agents','langchain/tools','langchain/retrieval','langchain/rag','langchain/uploads','langchain/structured-output','langchain/middleware','langchain/fallbacks']},
       {label:'LangGraph',collapsed:true,items:['langgraph/graphs','langgraph/state','langgraph/routing','langgraph/command','langgraph/send','langgraph/subgraphs','langgraph/functional','workflows','langgraph/context','langgraph/store','langgraph/recovery']},
       {label:'Memory and streaming',items:['chat-history','memory/savers','memory/async','streaming']},
-      {label:'Production and operations',collapsed:true,items:['deployment','production','distributed','operations','clients','testing','errors','troubleshooting']},
+      {label:'Production and operations',collapsed:true,items:['deployment','production','distributed','benchmarks','operations','clients','testing','errors','troubleshooting']},
       {label:'Reference',items:['reference','api-internals','runtime','components','diagnostics','protocol','cli','compatibility']},
       {label:'Community',items:[{label:'Contribute to Arvadio',link:'https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md'},{label:'Get help',link:'https://github.com/arvadio/arvadio/blob/main/SUPPORT.md'},{label:'Report a problem',link:'https://github.com/arvadio/arvadio/issues/new/choose'}]},
     ]

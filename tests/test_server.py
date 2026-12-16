@@ -237,3 +237,59 @@ def test_shared_api_and_tunnel_origin():
         headers={"x-arvadio": "1"},
     )
     assert remote.get("/api/config").status_code == 403
+
+
+def test_upstream_outage_and_checkpoint_resume():
+    """Exercise real loopback HTTP failures without sending prompts to a provider."""
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from threading import Thread
+
+    import httpx
+    from langgraph.checkpoint.memory import InMemorySaver
+
+    failures = [429, 503, 200]
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(failures.pop(0))
+            self.end_headers()
+            self.wfile.write(b"restored")
+
+    with HTTPServer(("127.0.0.1", 0), Handler, bind_and_activate=False) as upstream:
+        upstream.server_bind()
+
+        def answer(state):
+            with httpx.Client(timeout=3, trust_env=False) as http:
+                response = http.get(f"http://127.0.0.1:{upstream.server_port}/")
+                return {
+                    "messages": [AIMessage(content=response.raise_for_status().text)]
+                }
+
+        graph = (
+            StateGraph(MessagesState)
+            .add_node("answer", answer)
+            .add_edge(START, "answer")
+        )
+        with client(
+            arvadio.create_app(graph.compile(checkpointer=InMemorySaver()))
+        ) as c:
+            tid = c.post("/api/chats").json()["id"]
+            row, _ = turn(c, tid, prompt="Status?")
+            assert row["status"] == "failed" and row["pending"]
+            upstream.server_activate()
+            thread = Thread(target=upstream.serve_forever, daemon=True)
+            thread.start()
+            try:
+                for _ in range(2):
+                    row, _ = turn(c, tid, row["execution"])
+                    assert row["status"] == "failed" and row["pending"]
+                row, _ = turn(c, tid, row["execution"])
+                assert row["status"] == "completed"
+                assert row["history"] == [
+                    ["user", "Status?"],
+                    ["assistant", "restored"],
+                ]
+                assert not failures
+            finally:
+                upstream.shutdown()
+                thread.join(5)

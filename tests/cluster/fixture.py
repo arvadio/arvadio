@@ -2,6 +2,7 @@
 
 import os
 import time
+from pathlib import Path
 
 import arvadio
 
@@ -15,12 +16,20 @@ def identity(request):
 
 
 def respond(prompt):
+    if os.getenv("MODEL_DIR") and prompt.startswith("model:"):
+        yield from generate(prompt.removeprefix("model:"))
+        return
     for chunk in ("sample ", prompt):
         time.sleep(2 if prompt == "slow" else 0.05)
         yield chunk
 
 
 def create():
+    global generate
+    if os.getenv("MODEL_DIR") and os.environ["ARVADIO_ROLE"] == "worker":
+        from scripts.inference_benchmark import load_model
+
+        generate = load_model(Path(os.environ["MODEL_DIR"]))
     return arvadio.serve(
         respond,
         asgi=True,

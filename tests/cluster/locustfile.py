@@ -1,9 +1,20 @@
 """Exercise the loopback-only fixture, including SSE and the saved transcript."""
 
+import json
 import os
+from pathlib import Path
 from uuid import uuid4
 
 from locust import HttpUser, between, task
+
+references = []
+if os.getenv("MODEL_DIR"):
+    for line in Path(os.environ["INFERENCE_RESULTS"]).read_text().splitlines():
+        row = json.loads(line)
+        if row["method"] == "Arvadio" and row["trial"] > 0:
+            references.append((row["prompt"], row["text"]))
+    if not references:
+        raise ValueError("Run the inference comparison first.")
 
 
 class Reader(HttpUser):
@@ -16,26 +27,33 @@ class Reader(HttpUser):
     @task
     def ask(self):
         created = self.client.post("/api/chats", timeout=15)
-        if not created.ok:
+        if created.status_code != 200:
             return
         tid = created.json()["id"]
         key = uuid4().hex
+        prompt, expected = key, "sample " + key
+        inference = (
+            references and int(key[:8], 16) % int(os.getenv("MODEL_EVERY", "20")) == 0
+        )
+        if inference:
+            question, expected = references[int(key[-8:], 16) % len(references)]
+            prompt = "model:" + question
         run = self.client.post(
             "/api/run",
-            json={"id": tid, "execution": "", "prompt": key},
+            json={"id": tid, "execution": "", "prompt": prompt},
             headers={"Idempotency-Key": key},
             timeout=15,
         )
-        if not run.ok:
+        if run.status_code != 200:
             return
         with self.client.get(
             "/api/events",
             params={"id": tid, **run.json()},
-            name="SSE",
+            name="SSE-model" if inference else "SSE",
             catch_response=True,
             timeout=45,
         ) as response:
-            if not response.ok or '"done":true' not in response.text:
+            if response.status_code != 200 or '"done":true' not in response.text:
                 response.failure("Missing terminal event")
                 return
         with self.client.get(
@@ -45,13 +63,13 @@ class Reader(HttpUser):
             catch_response=True,
             timeout=15,
         ) as response:
-            if not response.ok or response.json().get("history") != [
-                ["user", key],
-                ["assistant", "sample " + key],
+            if response.status_code != 200 or response.json().get("history") != [
+                ["user", prompt],
+                ["assistant", expected],
             ]:
                 status = (
                     response.json().get("status")
-                    if response.ok
+                    if response.status_code == 200
                     else response.status_code
                 )
                 response.failure(f"Transcript check failed ({status})")
