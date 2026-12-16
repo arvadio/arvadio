@@ -73,7 +73,7 @@ jobs:
           PY
           arvadio --version
           python -m pytest
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: distributions
           path: dist/
