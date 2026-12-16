@@ -1,5 +1,6 @@
 ---
 title: "Retrieval-augmented generation"
+description: Build a LangChain RAG app with document splitting, embeddings, vector search and a Python chat interface.
 ---
 Read a local policy file, split it into sections, rank the sections with embeddings and answer using the best matches. The index lives in memory for this small project.
 

@@ -1,5 +1,6 @@
 ---
 title: Customize the chat
+description: Customize an Arvadio chat app with welcome text, starter prompts, accent colors and a tailored message composer.
 ---
 Change the welcome screen, create starter prompts and style the composer. Send **Outline a report** to see the prompt rendered under a Markdown heading.
 

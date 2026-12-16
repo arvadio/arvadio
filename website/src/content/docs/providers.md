@@ -1,5 +1,6 @@
 ---
 title: Choose a model provider
+description: Connect Arvadio to hosted or local models through LangChain, including OpenAI, Anthropic, Gemini, Groq and Ollama.
 ---
 Use a model integration that fits your project’s data policy, latency budget and required features. If you already have a configured model, import that object directly.
 

@@ -1,5 +1,6 @@
 ---
 title: "Cross-thread memory"
+description: Share a glossary across LangGraph conversations while keeping thread checkpoints separate.
 ---
 Keep a project glossary available across conversations. A store holds approved definitions while a checkpointer keeps the messages of each chat.
 

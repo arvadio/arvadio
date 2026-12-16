@@ -1,5 +1,6 @@
 ---
 title: "Interrupts and human approval"
+description: Pause a LangGraph workflow for human review, collect decisions in Arvadio and resume from a checkpoint.
 ---
 An editor checks a proposed publication before assigning an edition number. Both decisions are saved in the same graph run.
 

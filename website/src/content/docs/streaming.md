@@ -1,5 +1,6 @@
 ---
 title: "Streaming and recovery"
+description: Stream only the final LangGraph response in Arvadio and keep intermediate workflow messages out of chat.
 ---
 Turn a technical incident timeline into a customer update. Show only tokens from the final writing node while retaining earlier updates in the current thread.
 

@@ -1,5 +1,6 @@
 ---
 title: "Prompts, chains and parsers"
+description: Build a LangChain prompt pipeline that rewrites release notes for customers and connect it to Arvadio.
 ---
 Turn release notes written for engineers into a customer announcement. A prompt template supplies the audience and a parser converts model output to text.
 

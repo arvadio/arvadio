@@ -1,5 +1,6 @@
 ---
 title: "Runtime context"
+description: Pass a return policy to LangGraph through runtime context and connect the workflow to Arvadio.
 ---
 Supply the business policy for one deployment without asking the model or customer to choose a return window.
 

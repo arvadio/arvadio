@@ -1,5 +1,6 @@
 ---
 title: "Typed tools and progress"
+description: Call a LangChain tool from a graph to look up delivery estimates and show the result in Arvadio.
 ---
 Return a delivery estimate from an approved service-level table. The graph calls a tool deterministically, so a model cannot choose an unsupported service.
 

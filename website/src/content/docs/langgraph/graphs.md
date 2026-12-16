@@ -1,5 +1,6 @@
 ---
 title: "State graphs and messages"
+description: Compile a LangGraph workflow with conversation memory and connect it to Arvadio for team shift handovers.
 ---
 Keep a running handover for an operations team. Each message adds a note. The graph reconstructs the checklist from earlier user messages in the same thread.
 

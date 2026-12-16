@@ -51,3 +51,11 @@ GitHub uses OpenID Connect for this workflow. No PyPI API token or repository se
 Set matching versions in `pyproject.toml` and `src/arvadio/__init__.py`, update the changelog and merge into main. Run **Publish to PyPI** on main with the exact new version and check **Upload to the real PyPI**. Approve the deployment if prompted. This rebuilds and tests the selected revision before uploading. Ordinary pushes and tags never publish.
 
 Verify the files on [PyPI](https://pypi.org/project/arvadio/) and install the exact release in a fresh environment, for example `python -m pip install arvadio==0.8.0`. PyPI does not allow reusing uploaded filenames. Increment the version for any replacement release.
+
+## Google Search Console and AI documentation
+
+Add the URL-prefix property `https://arvadio.github.io/` in [Google Search Console](https://search.google.com/search-console/). Choose HTML file verification. Save Google's exact verification file under `website/public/` in this repository, commit and publish the site. Confirm the file opens at the root URL, then click **Verify**. Keep it in the source tree because each deploy replaces generated files. Alternatively set `GOOGLE_SITE_VERIFICATION` to the HTML tag's content value on every documentation build.
+
+In **Sitemaps**, submit `sitemap-index.xml`. In **URL inspection**, test the live homepage and request indexing. Monitor the Pages and Performance reports for indexing errors and searches for Arvadio.
+
+The website build creates `llms.txt`, `llms-full.txt` and per-page Markdown from published guides. Run `python scripts/check_site.py` after building to check the sitemap, structured data and AI exports. These files help readers and retrieval tools access current examples. Crawling, indexing and model training depend on each provider.

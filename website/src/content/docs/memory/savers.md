@@ -1,5 +1,6 @@
 ---
 title: "Checkpointers and stores"
+description: Save LangGraph conversations across restarts with SQLite and learn how to choose a checkpointer.
 ---
 Preserve a shift handover through a process restart using the same message reducer and a durable database.
 

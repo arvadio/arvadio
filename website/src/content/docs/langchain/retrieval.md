@@ -1,5 +1,6 @@
 ---
 title: "Retrievers and documents"
+description: Retrieve handbook passages and show their sources in Arvadio using a LangChain retriever.
 ---
 Provide searchable handbook excerpts with their source names. The same display function accepts documents from an existing vector-store retriever.
 

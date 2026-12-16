@@ -1,5 +1,6 @@
 ---
 title: "Nested graphs"
+description: Reuse a LangGraph subgraph for compliance checks and control which messages reach the chat interface.
 ---
 Reuse a compliance check across support workflows. The child inspects a draft and the parent retains the conversation.
 

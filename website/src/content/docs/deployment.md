@@ -1,5 +1,6 @@
 ---
 title: Run and deploy
+description: Run Arvadio locally or mount its FastAPI app on an ASGI server. Configure sharing, storage and deployment safeguards.
 ---
 For a single local process, run `uv run python app.py` and visit http://127.0.0.1:8800. Send a message to check that your server and browser can communicate.
 

@@ -1,5 +1,6 @@
 ---
 title: "Agents and tool calls"
+description: Give a LangChain agent an order lookup tool and display progress and replies in an Arvadio chat interface.
 ---
 Build a fulfillment assistant that looks up an order before answering. LangChain selects the tool, LangGraph retains context, and Arvadio shows the exchange and tool activity.
 

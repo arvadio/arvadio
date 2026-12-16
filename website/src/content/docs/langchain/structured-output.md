@@ -1,5 +1,6 @@
 ---
 title: "Structured output"
+description: Turn a help request into structured Pydantic data and format the result as a readable support triage card.
 ---
 Convert a free-form help request into a triage card. A Pydantic schema constrains the route and urgency, and the display function selects the public fields.
 

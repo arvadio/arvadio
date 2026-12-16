@@ -1,5 +1,6 @@
 ---
 title: Python API
+description: Explore arvadio.serve, arvadio.create_app and UploadedFile with Python examples for chat, storage, callbacks and uploads.
 ---
 ## Minimal call
 

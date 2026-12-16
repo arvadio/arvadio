@@ -1,5 +1,6 @@
 ---
 title: "Models and messages"
+description: Connect a LangChain chat model to Arvadio and generate support email drafts from operator notes.
 ---
 A support operator needs a second draft of an email. The model receives the operator’s notes and a fixed instruction to preserve facts and avoid commitments.
 

@@ -7,7 +7,7 @@
 
 Arvadio turns a LangChain runnable or LangGraph workflow into a streaming chat application. Keep your model, tools and checkpointer in Python. Add a separate entry file for the interface. The Python package ships with the compiled React client.
 
-[Documentation](https://arvadio.github.io/) · [Installation](https://arvadio.github.io/installation/) · [Try an example](https://arvadio.github.io/examples/) · [API](https://arvadio.github.io/reference/) · [Error codes](https://arvadio.github.io/errors/)
+[Documentation](https://arvadio.github.io/) · [Installation](https://arvadio.github.io/installation/) · [Try an example](https://arvadio.github.io/examples/) · [API](https://arvadio.github.io/reference/) · [Error codes](https://arvadio.github.io/errors/) · [AI documentation index](https://arvadio.github.io/llms.txt)
 
 ## Connect an existing project
 

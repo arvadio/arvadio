@@ -1,5 +1,6 @@
 ---
 title: Build your first app
+description: Build your first Arvadio chat app with a Python release checklist workflow. Run it locally without a model API key.
 ---
 Create a small LangChain workflow that prepares a release checklist from a change request. It works without an API key. Follow [installation](/installation/) first.
 

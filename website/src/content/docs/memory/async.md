@@ -1,5 +1,6 @@
 ---
 title: "Async database resources"
+description: Keep an asynchronous SQLite checkpointer on its own event loop while serving a LangGraph app with Arvadio.
 ---
 Keep an async SQLite saver on its original event loop. The service initializes the graph once, handles requests and closes the connection at shutdown.
 

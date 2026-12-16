@@ -1,5 +1,6 @@
 ---
 title: Troubleshooting
+description: Diagnose Arvadio startup issues, missing conversations and interrupted replies with practical troubleshooting steps.
 ---
 If the reply shows a code such as MODEL02 or DATA01, start with the [error reference](/errors/).
 

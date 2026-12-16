@@ -1,5 +1,6 @@
 ---
 title: "Dynamic routing with Command"
+description: Route billing and shipping questions with LangGraph Command and update state in the same step.
 ---
 Dispatch customer requests to a billing or shipping queue in one step. Command records the chosen route and selects the next node together.
 

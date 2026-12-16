@@ -1,5 +1,6 @@
 ---
 title: "Agent middleware"
+description: Apply LangChain middleware before a model call to remove customer identifiers from a support drafting workflow.
 ---
 Keep a customer reference out of a draft sent to an external model. A before-model hook updates the user message using the original message ID.
 

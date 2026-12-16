@@ -1,0 +1,44 @@
+---
+import Head from '@astrojs/starlight/components/Head.astro'
+import { version } from '../../package.json'
+
+const { entry, head } = Astro.locals.starlightRoute
+const { title, description } = entry.data
+const path = Astro.url.pathname
+const home = path === '/'
+const missing = /^\/404(?:\.html|\/)?$/.test(path)
+const root = Astro.site!.href
+const url = new URL(path, root).href
+const image = new URL('workspace.png', root).href
+const markdown = new URL('markdown/' + (home ? 'index' : path.slice(1,-1)) + '.md', root).href
+const verification = import.meta.env.GOOGLE_SITE_VERIFICATION
+if (home) {
+  for (const item of head) {
+    if (item.tag === 'title') item.content = 'Arvadio – Python Chat UI for LangChain and LangGraph'
+    if (item.attrs?.property === 'og:type') item.attrs.content = 'website'
+  }
+}
+const website = { '@type': 'WebSite', '@id': root+'#website', name: 'Arvadio', url: root, inLanguage: 'en' }
+const project = {
+  '@type': 'SoftwareSourceCode', '@id': root+'#project', name: 'Arvadio',
+  codeRepository: 'https://github.com/arvadio/arvadio', programmingLanguage: 'Python',
+  version, url: root, description, image
+}
+const page = {
+  '@type': home ? 'WebPage' : 'TechArticle', '@id': url+'#page', url,
+  name: title, headline: title, description, inLanguage: 'en', image,
+  isPartOf: { '@id': website['@id'] }, about: { '@id': project['@id'] }
+}
+const data = { '@context': 'https://schema.org', '@graph': home ? [website, project, page] : [page] }
+---
+<Head />
+{missing ? <meta name="robots" content="noindex" /> : <>
+  {home && verification && <meta name="google-site-verification" content={verification} />}
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+  <meta property="og:image" content={image} />
+  <meta property="og:image:alt" content="Arvadio chat interface for Python workflows" />
+  <meta name="twitter:image" content={image} />
+  <link rel="alternate" type="text/markdown" href={markdown} title="Markdown version" />
+  <link rel="alternate" type="text/plain" href={root+'llms.txt'} title="Arvadio documentation index for AI assistants" />
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(data).replaceAll('<', '\\u003c')} />
+</>}

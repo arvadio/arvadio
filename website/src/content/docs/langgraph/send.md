@@ -1,5 +1,6 @@
 ---
 title: "Fan-out with Send"
+description: Use LangGraph Send to check multiple inventory items in parallel and combine the results in Arvadio.
 ---
 Check an arbitrary list of SKUs in parallel. Each worker sees one SKU and returns a single record for the reducer.
 

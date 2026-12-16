@@ -1,5 +1,6 @@
 ---
 title: "Functional API"
+description: Build an inventory lookup with the LangGraph Functional API and run it in an Arvadio chat window.
 ---
 Use tasks to normalize vendor part numbers before searching an inventory catalog.
 

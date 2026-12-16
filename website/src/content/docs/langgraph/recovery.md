@@ -1,5 +1,6 @@
 ---
 title: "Checkpoint recovery and replay"
+description: Replay a saved LangGraph draft step in Arvadio and learn which operations are safe to repeat.
 ---
 Replay a repeatable final draft step from the saved user input without duplicating an external write.
 
