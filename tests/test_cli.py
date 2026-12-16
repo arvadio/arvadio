@@ -23,7 +23,7 @@ def cli(*args):
 
 
 def test_commands(tmp_path):
-    assert "Arvadio  v" in cli().stdout and "The freedom to build." in cli().stdout
+    assert "Arvadio  v" in cli().stdout and "Build beyond the prototype." in cli().stdout
     assert arvadio.__version__ in cli("--version").stdout
     assert "docs" in cli("--help").stdout
     assert cli("run", "missing.py").returncode == 2

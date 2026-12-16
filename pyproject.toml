@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "arvadio"
 version = "0.8.0"
-description = "Interactive LangChain and LangGraph applications with streaming chat, tool activity, human approval and checkpoint recovery."
+description = "Python application framework for building streaming conversational interfaces on LangChain and LangGraph workflows."
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
 authors = [

@@ -164,7 +164,7 @@ def settings(path):
 def main():
     parser = argparse.ArgumentParser(
         prog="arvadio",
-        description="The freedom to build. By Aditya Sarode.",
+        description="Build beyond the prototype. By Aditya Sarode.",
     )
     parser.add_argument("--version", action="version", version="arvadio " + __version__)
     commands = parser.add_subparsers(dest="command")

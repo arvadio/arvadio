@@ -1,4 +1,4 @@
-"""The freedom to build."""
+"""Build beyond the prototype."""
 
 from asyncio import AbstractEventLoop
 from collections.abc import Callable, Iterable

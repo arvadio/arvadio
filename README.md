@@ -1,6 +1,8 @@
-![Arvadio — The freedom to build.](https://raw.githubusercontent.com/arvadio/arvadio/main/website/public/banner.svg)
+![Arvadio — Build beyond the prototype.](https://raw.githubusercontent.com/arvadio/arvadio/main/website/public/arvadio-banner.png)
 
-# Arvadio
+# Arvadio — Build beyond the prototype.
+
+**Alpha** · APIs and operational behavior may change. Review access controls, persistence and execution limits before sharing.
 
 [![Tests](https://github.com/arvadio/arvadio/actions/workflows/check.yml/badge.svg)](https://github.com/arvadio/arvadio/actions/workflows/check.yml)
 ![Python 3.11–3.14](https://img.shields.io/badge/python-3.11%E2%80%933.14-7854e8)

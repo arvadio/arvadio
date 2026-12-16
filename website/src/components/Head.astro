@@ -9,12 +9,12 @@ const home = path === '/'
 const missing = /^\/404(?:\.html|\/)?$/.test(path)
 const root = Astro.site!.href
 const url = new URL(path, root).href
-const image = new URL('workspace.png', root).href
+const image = new URL('arvadio-social.png', root).href
 const markdown = new URL('markdown/' + (home ? 'index' : path.slice(1,-1)) + '.md', root).href
 const verification = import.meta.env.GOOGLE_SITE_VERIFICATION
 if (home) {
   for (const item of head) {
-    if (item.tag === 'title') item.content = 'Arvadio – Python Chat UI for LangChain and LangGraph'
+    if (item.tag === 'title') item.content = 'Arvadio - Build beyond the prototype.'
     if (item.attrs?.property === 'og:type') item.attrs.content = 'website'
   }
 }
@@ -36,7 +36,12 @@ const data = { '@context': 'https://schema.org', '@graph': home ? [website, proj
   {home && verification && <meta name="google-site-verification" content={verification} />}
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
   <meta property="og:image" content={image} />
-  <meta property="og:image:alt" content="Arvadio chat interface for Python workflows" />
+  <meta property="og:image:width" content="1280" />
+  <meta property="og:image:height" content="640" />
+  <meta property="og:image:type" content="image/png" />
+  <meta name="twitter:title" content={title} />
+  <meta name="twitter:description" content={description} />
+  <meta property="og:image:alt" content="Arvadio - Build beyond the prototype." />
   <meta name="twitter:image" content={image} />
   <link rel="alternate" type="text/markdown" href={markdown} title="Markdown version" />
   <link rel="alternate" type="text/plain" href={root+'llms.txt'} title="Arvadio documentation index for AI assistants" />

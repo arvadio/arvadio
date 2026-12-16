@@ -8,7 +8,7 @@ const version = JSON.parse(readFileSync('package.json', 'utf8')).version
 const docs = 'src/content/docs'
 const intro = `# Arvadio
 
-> Arvadio is a Python chat UI for LangChain and LangGraph. These are the official guides for version ${version}.
+> Arvadio — Build beyond the prototype. A Python framework for conversational AI with LangChain and LangGraph. These are the official guides for version ${version}.
 
 Use Python 3.11–3.14. Check the installed version with arvadio --version.
 Keep the workflow in main.py and import it from app.py. For an existing compiled graph named app, use:

@@ -10,7 +10,7 @@ from rich.text import Text
 
 from . import __version__
 
-TAGLINE = "The freedom to build."
+TAGLINE = "Build beyond the prototype."
 
 
 def banner(animate=False):
