@@ -53,7 +53,7 @@ while kill -0 "$driver" 2>/dev/null; do
     done
     echo >>"$lab/memory.csv"
     if [[ -s "$lab/soak_stats.csv" ]]; then
-        awk -F, -v stamp="$(date -u +%FT%TZ)" '$2=="Aggregated" {printf "%s requests=%s failures=%s p95_ms=%s p99_ms=%s\n",stamp,$3,$4,$16,$18}' "$lab/soak_stats.csv"
+        python scripts/cluster_report.py "$lab" --progress
     fi
     sleep 15
 done

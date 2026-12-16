@@ -2,7 +2,25 @@
 
 import csv
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
+
+
+def progress(folder):
+    """Read percentiles by name. Locust can rewrite the CSV between samples."""
+    with (folder / "soak_stats.csv").open(newline="") as stream:
+        for row in csv.DictReader(stream):
+            if row.get("Name") != "Aggregated":
+                continue
+            fields = ("Request Count", "Failure Count", "95%", "99%")
+            if not all(row.get(field) for field in fields):
+                return
+            stamp = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+            print(
+                f"{stamp} requests={row['Request Count']} failures={row['Failure Count']} "
+                f"p95_ms={row['95%']} p99_ms={row['99%']}"
+            )
+            return
 
 
 def summarize(folder):
@@ -33,4 +51,5 @@ def summarize(folder):
 
 
 if __name__ == "__main__":
-    summarize(Path(sys.argv[1]))
+    report = progress if "--progress" in sys.argv else summarize
+    report(Path(sys.argv[1]))
