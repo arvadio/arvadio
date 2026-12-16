@@ -2,7 +2,7 @@
 title: Worker coordination and limits
 description: Understand single-host execution, shared SQLite metadata, cancellation, recovery and the limits of independent replicas.
 ---
-**0.9 Alpha.** One application worker is the recommended starting point. Independent hosts and network filesystems are unsupported. A remote LangGraph saver alone cannot coordinate workers.
+**0.9.0.** One application worker is the recommended starting point. Independent hosts and network filesystems are unsupported. A remote LangGraph saver alone cannot coordinate workers.
 
 ## Observe disconnect and stop
 

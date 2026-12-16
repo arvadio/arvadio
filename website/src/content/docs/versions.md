@@ -1,11 +1,11 @@
 ---
 title: Versions and migration
-description: Compare the published Arvadio 0.8.0 package with the 0.9 Alpha source tree and migrate sharing and persistence.
+description: Compare the published Arvadio 0.8.0 package with the 0.9.0 source tree and migrate sharing and persistence.
 ---
 | Channel | Installation | Behavior |
 | --- | --- | --- |
 | [0.8.0 on PyPI](https://pypi.org/project/arvadio/0.8.0/) | `pip install arvadio==0.8.0` or `uv add arvadio==0.8.0` | Sharing enabled by default. Pass `--no-share`. [Archived 0.8 guides](/releases/0.8.0.txt) |
-| [0.9 Alpha source](https://github.com/arvadio/arvadio) | In a reviewed checkout, run `python -m pip install -e '.[agents,sqlite,oidc]'` or `uv pip install -e '.[agents,sqlite,oidc]'` | Private launch by default, strict ASGI profile, SQLite run ledger and replay. Unreleased. |
+| [0.9.0 source](https://github.com/arvadio/arvadio) | In a reviewed checkout, run `python -m pip install -e '.[agents,sqlite,oidc]'` or `uv pip install -e '.[agents,sqlite,oidc]'` | Private launch by default, strict ASGI profile, SQLite run ledger and replay. Unreleased. |
 
 Use a separate virtual environment for each version. Record the output of `git rev-parse HEAD` for source builds. Check `arvadio --version` before adopting a new API.
 

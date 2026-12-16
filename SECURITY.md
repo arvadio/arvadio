@@ -2,7 +2,7 @@
 
 Send private reports to hello@adityasarode.com, the project author address in pyproject.toml. Include affected versions, deployment mode, dates and a sanitized description of the impact. Keep customer data, credentials and live systems out of reports. Do not use public issues for confidential reports. Coordinate publication after maintainers have assessed impact and prepared mitigation.
 
-The latest published Alpha is the active maintenance line. No guaranteed response time or backport window exists. The release maintainer coordinates triage, fix review, notification and release notes. If the mailbox is unavailable, request a private contact from the repository owner without describing the issue.
+The latest published version is the active maintenance line. No guaranteed response time or backport window exists. The release maintainer coordinates triage, fix review, notification and release notes. If the mailbox is unavailable, request a private contact from the repository owner without describing the issue.
 
 ## Trust boundaries
 

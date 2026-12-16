@@ -2,7 +2,7 @@
 
 # Arvadio — Build beyond the prototype.
 
-**Alpha** · APIs and operational behavior may change. Review access controls, persistence and execution limits before sharing.
+**0.9.0 · Single-host deployments** · APIs and operational behavior may change. Review access controls, persistence and execution limits before sharing.
 
 [![Tests](https://github.com/arvadio/arvadio/actions/workflows/check.yml/badge.svg)](https://github.com/arvadio/arvadio/actions/workflows/check.yml)
 ![Python 3.11–3.14](https://img.shields.io/badge/python-3.11%E2%80%933.14-7854e8)
@@ -15,7 +15,7 @@ Arvadio turns a LangChain runnable or LangGraph workflow into a streaming chat a
 
 [Apache-2.0 from this development line](LICENSE) · [Notices](THIRD_PARTY_NOTICES.md) · [Brand use](TRADEMARKS.md) · [Security](SECURITY.md) · [Support](SUPPORT.md)
 
-| Need | 0.9 Alpha scope |
+| Need | 0.9.0 scope |
 | --- | --- |
 | Run a private chat | Python workflow, bundled React client, FastAPI, streams and saved checkpoints |
 | Integrate a product | [Mounted support service](examples/company/README.md), [identity and deployment](https://arvadio.github.io/production/), [HTTP contract](https://arvadio.github.io/protocol/) |
@@ -43,21 +43,21 @@ arvadio.serve(
 
 ## Install and run
 
-Use Python 3.11–3.14. PyPI currently serves **0.8.0**. That version enables temporary sharing automatically. Use `--no-share` for private work. This branch targets **0.9 Alpha** and changes sharing to opt-in.
+Use Python 3.11–3.14. Version 0.9.0 makes sharing opt-in. On 0.8.0 use `--no-share` to prevent automatic sharing.
 
 ```bash
-python -m pip install "arvadio==0.8.0"
+python -m pip install arvadio
 arvadio run app.py --no-share
 ```
 
 ```bash
-uv add "arvadio==0.8.0"
+uv add arvadio
 uv run arvadio run app.py --no-share
 ```
 
 For an unpinned environment use `pip install arvadio` or `uv add arvadio`. Add the `agents` extra for LangChain agents, `sqlite` for SQLite checkpoints or both with `arvadio[agents,sqlite]`. Your model provider package is installed separately.
 
-**0.9 development build** · Start privately with `arvadio run app.py --no-share`. Use `--share` only for a temporary demo with trusted recipients. [Sharing and privacy](https://arvadio.github.io/cli/).
+**0.9.0** · Start privately with `arvadio run app.py --no-share`. Use `--share` only for a temporary demo with trusted recipients. [Sharing and privacy](https://arvadio.github.io/cli/).
 
 New to Python AI apps? Start with [a LangChain translator](https://arvadio.github.io/first-chain/) or [a one-node LangGraph](https://arvadio.github.io/first-graph/). To handle PDFs in `main.py` without paths, see [file uploads and retrieval](https://arvadio.github.io/langchain/uploads/).
 

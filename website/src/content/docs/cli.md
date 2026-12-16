@@ -37,7 +37,7 @@ Save defaults in arvadio.toml beside the script. CLI flags override file setting
 
 ## Share a running app
 
-**Version 0.9 Alpha defaults to localhost.** Version 0.8.0 opens links automatically unless you use `--no-share`. In both versions use `uv run arvadio run app.py --share` to request all three routes. Keep the terminal running while others use the app.
+**Version 0.9.0 defaults to localhost.** Version 0.8.0 opens links automatically unless you use `--no-share`. In both versions use `uv run arvadio run app.py --share` to request all three routes. Keep the terminal running while others use the app.
 
 | Terminal row | Who can open it |
 | --- | --- |

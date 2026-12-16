@@ -48,3 +48,20 @@ Run `python scripts/workload.py` and `python scripts/workload.py --count 1000` i
 | 1000 | 100 | 900 | 962 / 1082 / 1107 | 77836 |
 
 Each admitted run returned its own expected result. The capacity was explicitly raised to 100. This is a short admission experiment. It does not measure 1,000 active runs, independent replicas, sustained availability or provider cost. A first stress attempt with rollback journaling and timed thread creation exceeded the harness deadline. Remeasure on the target storage and workload.
+
+## Send run metrics and traces to OpenTelemetry
+
+Install the telemetry extra and the SDK in the service environment. Use `pip install 'arvadio[telemetry]' opentelemetry-sdk` or `uv add 'arvadio[telemetry]' opentelemetry-sdk` with version 0.9.0. For a source build, replace the first dependency with `'.[telemetry]'`.
+
+With the host's tracer and meter providers configured, attach the observer to the [production policy](/production/) before creating the app.
+
+```python
+from dataclasses import replace
+from arvadio.telemetry import observer
+
+policy = replace(policy, observe=observer())
+```
+
+Configure exporters at process startup and flush them during shutdown. Without providers the OpenTelemetry API uses no-op instruments. Enable INFO on `arvadio.runs` for JSON outcome logs. This hook replaces an existing observer, so compose callbacks if you also need an audit trail.
+
+Chart `arvadio.run.duration` in seconds and `arvadio.run.outcomes` by `arvadio.status`. Inspect failed and timed-out outcomes separately. Compare `arvadio.run.reported` with `arvadio.run.models` before relying on token totals. Missing provider reports can cause undercounting. Reconcile with provider invoices for billing. Each span represents an execution segment, including a pause or resume. The observer excludes prompts, identities, run IDs and thread IDs.

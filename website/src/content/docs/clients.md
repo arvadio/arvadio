@@ -24,7 +24,7 @@ Run `arvadio run app.py --no-share`. Confirm the sidebar, title and accent. For 
 
 ## License and attribution
 
-The 0.9 development line uses [Apache-2.0](https://github.com/arvadio/arvadio/blob/main/LICENSE). Redistribution and modification are permitted subject to license terms. Include the license and applicable notices, identify modified files and preserve relevant attribution. Review the [component inventory](https://github.com/arvadio/arvadio/blob/main/THIRD_PARTY_NOTICES.md) and model terms separately. Brand endorsement rights are separate. Do not assume retroactive terms for the 0.8.0 package. Seek legal review for contractual use.
+The 0.9 line uses [Apache-2.0](https://github.com/arvadio/arvadio/blob/main/LICENSE). Redistribution and modification are permitted subject to license terms. Include the license and applicable notices, identify modified files and preserve relevant attribution. Review the [component inventory](https://github.com/arvadio/arvadio/blob/main/THIRD_PARTY_NOTICES.md) and model terms separately. Brand endorsement rights are separate. Do not assume retroactive terms for the 0.8.0 package. Seek legal review for contractual use.
 
 ## Estimate and hand over
 

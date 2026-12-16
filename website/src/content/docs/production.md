@@ -2,7 +2,7 @@
 title: Deploy on one host
 description: Connect a FastAPI service to an identity provider, protect a mounted chat app and verify storage and readiness.
 ---
-**0.9 Alpha · source checkout required.** Evaluate this profile in staging. The class named `Production` enables stricter validation. Deployers remain responsible for their threat model, service objectives and release decision.
+**0.9.0 · source checkout required.** Evaluate this profile in staging. The class named `Production` enables stricter validation. Deployers remain responsible for their threat model, service objectives and release decision.
 
 ## Choose a profile
 

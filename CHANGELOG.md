@@ -1,4 +1,4 @@
-# Arvadio 0.9.0 Alpha — unreleased
+# Arvadio 0.9.0
 
 - First explicitly Apache-2.0 licensed line. Review NOTICE and third-party notices before redistribution. Earlier packages remain unchanged.
 - Breaking default change. Development sharing is opt-in. Use --share for temporary links. LAN invites expire after one hour.

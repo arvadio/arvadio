@@ -1,4 +1,4 @@
-# Customer support reference · Arvadio 0.9 Alpha
+# Customer support reference · Arvadio 0.9.0
 
 A FastAPI product owns a mounted LangGraph assistant, a customer-scoped SQLite lookup, a simulated refund ledger and a human review interrupt. The ledger has a unique key per tenant, customer and order. No provider receives money. Use a transactional outbox and reconcile the provider record before retrying a real payment.
 

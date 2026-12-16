@@ -6,9 +6,30 @@ hero:
   title: Build beyond the prototype.
   tagline: A Python application framework for conversational AI with LangChain and LangGraph. Connect existing workflows to a React interface and stream responses with FastAPI.
 ---
-import { CardGrid, LinkCard } from '@astrojs/starlight/components'
+import { CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components'
 
-**Start here** · [Install Arvadio](/installation/) → [Five-minute offline quickstart](/quickstart/). PyPI 0.8.0 opens sharing links unless you use `--no-share`. The 0.9 Alpha source defaults to private launches.
+## Install Arvadio
+
+<Tabs syncKey="package-manager">
+<TabItem label="pip">
+
+```bash
+pip install arvadio
+```
+
+</TabItem>
+<TabItem label="uv">
+
+```bash
+uv add arvadio
+```
+
+</TabItem>
+</Tabs>
+
+[Five-minute offline quickstart](/quickstart/) · [Installation options](/installation/) · [Upgrade guide](/versions/)
+
+Version 0.9.0 starts privately. On 0.8.0, use `--no-share` to disable automatic sharing.
 
 ## Choose your next step
 
