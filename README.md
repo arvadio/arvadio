@@ -1,4 +1,10 @@
-![Arvadio — Build beyond the prototype.](https://raw.githubusercontent.com/arvadio/arvadio/main/website/public/arvadio-banner.png)
+<p align="center">
+  <img
+    src="https://raw.githubusercontent.com/arvadio/arvadio/main/website/public/arvadio-banner.png"
+    alt="Arvadio — Build beyond the prototype."
+    width="100%"
+  />
+</p>
 
 # Arvadio
 
