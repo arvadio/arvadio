@@ -31,7 +31,7 @@ distro==1.9.0
     # via langsmith
 fastapi==0.168.1
     # via arvadio (pyproject.toml)
-filelock==3.32.7
+filelock==4.5.2
     # via arvadio (pyproject.toml)
 h11==0.16.0
     # via
