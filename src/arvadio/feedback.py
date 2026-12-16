@@ -70,6 +70,11 @@ def diagnosis(exc):
             "Check the response schema. Return an assistant message from the graph or map the runnable’s completed result to text.",
         )
     status = getattr(exc, "status_code", None)
+    if status in (400, 422) and "tool_use_failed" in str(exc):
+        return (
+            "MODEL04",
+            "The provider rejected a tool call (tool_use_failed). Check the tool schema. For display tools use arvadio.invoke_ui in the final graph node.",
+        )
     if status in (400, 413, 422):
         return (
             "MODEL04",

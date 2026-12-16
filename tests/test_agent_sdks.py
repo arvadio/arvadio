@@ -82,3 +82,93 @@ def test_openai_agents():
         chat(lambda: Agent(name="Lookup", model=Local()), "openai_agents")
         == "record found"
     )
+
+
+def test_groq_ui_rejection_retries_only_model():
+    import json
+
+    import httpx
+
+    pytest.importorskip("langchain_groq")
+    from langchain_groq import ChatGroq
+    from langgraph.graph import START, MessagesState, StateGraph
+
+    requests = []
+    calls = []
+
+    def respond(request):
+        body = json.loads(request.content)
+        requests.append(body)
+        if "tools" in body:
+            return httpx.Response(
+                400,
+                json={
+                    "error": {
+                        "code": "tool_use_failed",
+                        "type": "invalid_request_error",
+                        "message": "Failed to call a function. Please adjust your prompt.",
+                        "failed_generation": "private-value",
+                    }
+                },
+            )
+        payload = {
+            "id": "chatcmpl-test",
+            "created": 1,
+            "model": body["model"],
+            "object": "chat.completion",
+            "choices": [
+                {
+                    "index": 0,
+                    "message": {"role": "assistant", "content": "A text answer."},
+                    "finish_reason": "stop",
+                }
+            ],
+        }
+        if body.get("stream"):
+            payload["object"] = "chat.completion.chunk"
+            item = payload["choices"][0]
+            item["delta"] = item.pop("message")
+            return httpx.Response(
+                200,
+                text="data: " + json.dumps(payload) + "\n\ndata: [DONE]\n\n",
+                headers={"Content-Type": "text/event-stream"},
+            )
+        return httpx.Response(200, json=payload)
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as http:
+        model = ChatGroq(
+            model="openai/gpt-oss-20b",
+            api_key="offline",
+            http_client=http,
+            max_retries=0,
+        )
+
+        def node(state):
+            calls.append(1)
+            return {"messages": [arvadio.invoke_ui(model, state["messages"])]}
+
+        graph = (
+            StateGraph(MessagesState)
+            .add_node("chat", node)
+            .add_edge(START, "chat")
+            .compile()
+        )
+        app = arvadio.create_app(graph, generative_ui="components")
+        with TestClient(
+            app, headers={"X-Arvadio": "1", "X-Arvadio-UI": "1.0"}
+        ) as client:
+            tid = client.post("/api/chats").json()["id"]
+            response = client.post(
+                "/api/run",
+                json={"id": tid, "execution": "", "prompt": "loan calculator"},
+            )
+            client.get(
+                "/api/events", params={"id": tid, **response.json()}
+            ).raise_for_status()
+            row = client.get("/api/chat", params={"id": tid}).json()
+            assert row["status"] == "completed", row
+            assert row["history"][-1] == ["assistant", "A text answer."]
+            assert "UI01" in json.dumps(row["events"])
+            assert "private-value" not in json.dumps(row)
+            assert calls == [1]
+            assert [bool(body.get("tools")) for body in requests] == [True, False]

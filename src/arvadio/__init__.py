@@ -8,6 +8,7 @@ from os import PathLike
 from pathlib import Path
 from typing import Any, Literal
 
+from ._ui.model import get_tools, invoke_ui
 from .policy import Principal, Production, current_principal, oidc_identity
 
 
@@ -23,6 +24,7 @@ class UploadedFile:
 
 
 __version__ = "0.10.0.dev0"
+tools = get_tools()
 __all__ = [
     "Principal",
     "Production",
@@ -30,8 +32,11 @@ __all__ = [
     "__version__",
     "create_app",
     "current_principal",
+    "get_tools",
+    "invoke_ui",
     "oidc_identity",
     "serve",
+    "tools",
 ]
 
 
@@ -306,9 +311,9 @@ def create_app(
 
         from ._ui.model import direct
 
-        if not direct(agent) and ui_model is None:
+        if not direct(agent) and not is_graph and ui_model is None:
             warnings.warn(
-                "This agent controls its own model calls. Keeping text responses. Pass a tool-capable ui_model for a separate rendering call on interactive requests.",
+                "This agent controls its own model calls. Return an AIMessage with Arvadio UI tools or keep text responses. See https://arvadio.github.io/interactive/",
                 UserWarning,
                 stacklevel=2,
             )

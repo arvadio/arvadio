@@ -67,3 +67,28 @@ arvadio.serve(agent=app, history="local", thread_ids=list_my_thread_ids)
 ```
 
 This interface requires a compatible LangGraph saver. An arbitrary database URL or non-LangGraph table needs an application adapter. Missing checkpoints, overwritten files and expired memory sessions cannot be recovered from the sidebar.
+
+## Private LAN
+
+`db=conn` imports personal history across all local browsers. Arvadio prevents exposing that catalog on a network interface. You can retain the SQLite checkpointer and use a separate browser index.
+
+1. Stop the app. Back up the checkpoint database and existing Arvadio index. Keep the original local entry point for personal history.
+2. Keep the graph compiled with its existing durable saver in `main.py`. Create a second entry point named `lan.py` and omit `db`, `thread_ids` and `history="local"`.
+
+```python
+import arvadio
+from main import app
+
+arvadio.serve(
+    app,
+    title="Team assistant",
+    history="browser",
+    storage=".arvadio/lan-index.sqlite",
+    share=False,
+)
+```
+
+3. Start with `arvadio run lan.py --host 0.0.0.0 --no-share`. Use the full Network link on a trusted private network. Leave debug mode off. The invitation expires after an hour. A restart issues a new link.
+4. Send a test message, restart with the same paths and reopen the new link in the same browser profile at the same address. The profile's chat should return. A fresh browser starts with its own empty list.
+
+The checkpoint saver holds graph state. The new SQLite index associates chats with browser cookies. Clearing cookies loses that association. Existing personal chats stay private and are not automatically assigned to LAN users. For sensitive data, use separate databases, HTTPS and [authenticated deployment](/production/). Browser separation alone does not establish a person's identity. To move old threads to named accounts, verify ownership and implement an explicit migration in your application.

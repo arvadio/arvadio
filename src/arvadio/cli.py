@@ -83,7 +83,7 @@ def start(agent, host, port, open_browser, options):
     if host != "127.0.0.1":
         if options.get("db") is not None or options.get("history") == "local":
             raise ValueError(
-                "Personal database history requires 127.0.0.1. Use browser history for shared apps."
+                "Personal database history requires 127.0.0.1. Remove db= and use history='browser' with separate storage for LAN access. See https://arvadio.github.io/chat-history/#private-lan"
             )
         options["history"] = "browser"
     if os.environ.get("ARVADIO_DEBUG") == "1":
@@ -136,6 +136,7 @@ def start(agent, host, port, open_browser, options):
                 personal=options.get("db") is not None
                 or options.get("history") == "local",
                 debug=options.get("debug", False),
+                ui=options.get("generative_ui", "off"),
             )
             if links:
                 expiry = threading.Timer(3600, links.close)
@@ -200,13 +201,29 @@ def main():
         help="Create LAN and temporary Cloudflare links. Use --no-share for local only.",
     )
     run.add_argument("--no-browser", action="store_true")
-    commands.add_parser("docs", help="Open the documentation")
+    docs = commands.add_parser("docs", help="Open the documentation")
+    docs.add_argument(
+        "topic",
+        nargs="?",
+        choices=(
+            "cli",
+            "errors",
+            "interactive",
+            "chat-history",
+            "first-graph",
+            "installation",
+        ),
+    )
     args, extra = parser.parse_known_args()
     if extra:
         parser.error("Unknown arguments")
     if args.command == "docs":
         print(DOCS)
-        open_url(DOCS)
+        print(f"Server flags (--host, --share, --debug)  {DOCS}cli/")
+        print(f"Error codes  {DOCS}errors/")
+        print(f"Graph UI tools  {DOCS}first-graph/#interactive-tools")
+        print(f"LAN history  {DOCS}chat-history/#private-lan")
+        open_url(DOCS + (args.topic + "/" if args.topic else ""))
         return
     if not args.command:
         welcome()
@@ -269,6 +286,8 @@ def main():
             hint = (
                 "Check the app imports, environment settings and agent configuration."
             )
+        if code == "RUN01":
+            code = "CFG01"
         frame = next(
             (f for f in reversed(frames) if Path(f.filename).parent == path.parent),
             last,

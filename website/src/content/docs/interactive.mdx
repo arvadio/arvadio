@@ -61,6 +61,10 @@ The client sends its supported version. A local English keyword filter selects r
 
 ## Keep your existing graph
 
+For a single pass, [bind the tools inside your graph](/first-graph/#interactive-tools). Pass the complete AIMessage from the final node. Use `arvadio.invoke_ui(llm, state["messages"], mode="components")` for managed fallback, or `llm.bind_tools(arvadio.get_tools(mode="full"))` for manual routing. Display tools are never business actions.
+
+### Optional second model
+
 An already compiled graph owns its model calls. To ask a separate model to visualize the result, pass `ui_model` explicitly. Your graph continues to answer even when the visualization fails.
 
 ```python

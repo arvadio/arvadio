@@ -10,7 +10,7 @@ from time import monotonic, time
 from uuid import uuid4
 
 from filelock import Timeout
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage, AIMessageChunk, HumanMessage
 from langgraph.errors import GraphDrained
 from langgraph.pregel import Pregel
 from langgraph.runtime import RunControl
@@ -512,6 +512,23 @@ class Manager:
                 update(partial=content)
                 last_write = now
 
+        from ._ui import model as widgets
+
+        def progress(note, status="completed"):
+            rid = uuid4().hex
+            activity.start("progress", note, rid)
+            activity.end(rid, status)
+
+        sandbox = bool(ui_prompt and isolated)
+        ui_handled = False
+        token = widgets.runtime.set(
+            (
+                self.registry if ui_prompt else widgets.disabled,
+                sandbox,
+                progress,
+                self.debug,
+            )
+        )
         results = []
         ui = None
         limited = False
@@ -523,16 +540,17 @@ class Manager:
             if self.production:
                 config["recursion_limit"] = self.production.recursion_limit
             if ui_prompt:
-                from ._ui import model
-
                 isolated = isolated and any(
                     k in ui_prompt.lower()
                     for k in ("simulation", "motion", "mini-app", "animate")
                 )
-                if model.relevant(ui_prompt, self.registry) and self.registry.allowed(
-                    isolated
-                ):
-                    ui = model
+                if widgets.prebound(self.agent):
+                    isolated = sandbox
+                    ui = widgets
+                elif widgets.relevant(
+                    ui_prompt, self.registry
+                ) and self.registry.allowed(isolated):
+                    ui = widgets
             if files and self.graph:
                 data = self.file_mapper(data["messages"][0].content, files)
             elif self.input_mapper and isinstance(data, dict):
@@ -552,6 +570,7 @@ class Manager:
                         msg, meta = part
                         if (
                             isinstance(msg, AIMessage)
+                            and not widgets.ui_call(msg)
                             and visible(msg)
                             and (
                                 not self.stream_nodes
@@ -584,6 +603,25 @@ class Manager:
                     and not self.history_mapper
                 ):
                     limited = reached_limit(final_state["messages"][-1])
+                if (
+                    ui_prompt
+                    and isinstance(final_state, dict)
+                    and messages
+                    and messages[-1][0] == "assistant"
+                ):
+                    for reply in reversed(final_state.get("messages", []) or []):
+                        if isinstance(reply, HumanMessage):
+                            break
+                        if isinstance(reply, AIMessage):
+                            ui_handled = widgets.render_message(
+                                reply,
+                                self.registry,
+                                sandbox,
+                                execution,
+                                len(messages) - 1 + (0 if self.saved else len(history)),
+                                results,
+                            )
+                            break
                 if not self.saved:
                     history = history + messages
                 status = (
@@ -619,17 +657,41 @@ class Manager:
                         len(history) + 1,
                         results,
                         stop,
+                        fallback=(self.agent, data),
                     )
                     if prepared
                     else runnable_stream(self.agent, data, config, self.output_mapper)
                 )
+                aggregate = None
                 for chunk in chunks:
+                    if ui_prompt and isinstance(chunk, AIMessage):
+                        if isinstance(aggregate, AIMessageChunk) and isinstance(
+                            chunk, AIMessageChunk
+                        ):
+                            aggregate += chunk
+                        else:
+                            aggregate = chunk
                     limited = limited or reached_limit(chunk)
-                    partial += visible(chunk)
+                    partial += (
+                        str(chunk.text)
+                        if isinstance(chunk, AIMessage) and widgets.ui_call(chunk)
+                        else visible(chunk)
+                    )
                     if self.stream:
                         publish_partial(partial)
                     if stop.drain_requested:
                         break
+                if aggregate is not None:
+                    ui_handled = widgets.render_message(
+                        aggregate,
+                        self.registry,
+                        sandbox,
+                        execution,
+                        len(history) + 1,
+                        results,
+                    )
+                    if ui_handled and not partial:
+                        partial = visible(aggregate)
                 if not partial and not stop.drain_requested:
                     raise OutputError("Unsupported output")
                 messages = history + [["user", prompt], ["assistant", partial]]
@@ -641,6 +703,7 @@ class Manager:
                 and status == "completed"
                 and not stop.drain_requested
                 and not results
+                and not ui_handled
                 and not ui.direct(self.agent)
                 and self.registry.model is not None
             ):
@@ -663,9 +726,8 @@ class Manager:
                             stop,
                         ):
                             pass
-                except Exception:  # noqa: BLE001 - optional rendering must preserve a successful workflow
-                    log.warning("Optional interactive rendering unavailable")
-                    results.append(None)
+                except Exception as exc:  # noqa: BLE001 - optional rendering must preserve a successful workflow
+                    widgets.report(exc)
             if stop.drain_requested:
                 status = "cancelled"
             if status == "completed" and not row["titled"] and messages:
@@ -705,16 +767,13 @@ class Manager:
                     event = {
                         "schema_version": "1.0",
                         "message_id": "m" + execution,
-                        "component_id": item["spec"]["id"] if item else "fallback",
+                        "component_id": item["spec"]["id"],
                     }
-                    if item:
-                        items.append(item)
-                        additions["ui_event"] = [
-                            {**event, "type": "ui.create", "spec": item["spec"]},
-                            {**event, "type": "ui.complete"},
-                        ]
-                    else:
-                        additions["ui_event"] = [{**event, "type": "ui.error"}]
+                    items.append(item)
+                    additions["ui_event"] = [
+                        {**event, "type": "ui.create", "spec": item["spec"]},
+                        {**event, "type": "ui.complete"},
+                    ]
                 additions["surfaces"] = items[-24:]
             update(
                 **additions,
@@ -735,6 +794,7 @@ class Manager:
             ):
                 code = "TOOL01"
                 hint = "A tool failed. Check its inputs and service permissions. Verify whether it changed anything before you retry."
+            progress(f"{code} · {type(exc).__name__} · {hint}", "failed")
             detail = diagnostics(exc) if self.debug else ""
             log.error(
                 "%s · Run %s · %s%s",
@@ -754,6 +814,7 @@ class Manager:
                 partial=partial,
             )
         finally:
+            widgets.runtime.reset(token)
             finished.set()
             with self.store.lock:
                 if self.active.get(key) is stop:

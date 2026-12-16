@@ -26,7 +26,15 @@ generative UI and the new agent adapters require a source build and are absent f
 
 - [PyPI ${version} Python signatures and defaults](${root}releases/${version}/signatures.md)
 - [PyPI ${version} OpenAPI contract](${root}releases/${version}/openapi.json)
-- [Development branch signatures](${root}signatures.md)
+- [Development branch signatures including generative_ui, ui_model, get_tools and invoke_ui](${root}signatures.md)
+- [LangGraph UI binding and fallback](${root}markdown/first-graph.md)
+- [Configuration and runtime errors](${root}markdown/errors.md)
+
+For interactive UI install from GitHub main in a separate environment:
+python -m pip install -U "arvadio @ git+https://github.com/arvadio/arvadio.git@main"
+Use arvadio.invoke_ui(llm, state["messages"], mode="components") inside the graph.
+Pass the entire AIMessage through state and serve the graph with generative_ui="components".
+The separate ui_model is optional. For manual binding use llm.bind_tools(arvadio.get_tools(mode="full")) and match the server mode.
 
 ## Start a local app without an API key
 

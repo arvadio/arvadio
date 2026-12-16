@@ -273,7 +273,8 @@ def test_client_catalog():
         row, _ = run(c, "loan calculator")
         assert "loan_calculator" not in json.dumps(seen)
         assert not row.get("surfaces")
-        assert "could not be displayed" in row["history"][-1][1]
+        assert row["history"][-1][1] == "Explore these sample values."
+        assert any("UI01" in e["label"] for e in row["events"])
         assert c.get("/api/trace?id=" + row["id"]).status_code == 403
 
 

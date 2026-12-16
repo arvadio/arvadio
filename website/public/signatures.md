@@ -82,6 +82,30 @@ serve(
 )
 ```
 
+## arvadio.get_tools
+
+Return fresh LangChain function definitions for a model you own.
+
+```python
+get_tools(
+    mode: Literal['off', 'components', 'full'] = 'components',
+)
+```
+
+## arvadio.invoke_ui
+
+Call one unbound chat model in a graph node. Retry rejected UI only as text.
+
+```python
+invoke_ui(
+    model,
+    messages,
+    *,
+    mode: Literal['off', 'components', 'full'] = 'components',
+    config=None,
+)
+```
+
 ## arvadio.Production
 
 Explicit fail-closed profile for a TLS-terminated ASGI service.

@@ -83,9 +83,19 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 
 **Chat storage is unavailable.** Verify the database path, free disk space and directory permissions. For SQLite, close outstanding write transactions. Use a worker-compatible connection with `check_same_thread=False`. Preserve the original database and index when diagnosing corruption.
 
+## CFG01
+
+**Startup configuration failed.** Read the filename and configuration hint. If `db=conn` conflicts with `--host 0.0.0.0`, follow [private LAN migration](/chat-history/#private-lan). An unexpected `generative_ui` keyword usually means you installed 0.9.0. Check `arvadio --version` and [install the source build](/first-graph/#interactive-tools).
+
+## UI01
+
+**The model could not produce a usable widget.** Activity shows the exception class, provider status or validation location when available. A Groq `tool_use_failed` response can indicate incorrect arguments. Check the model's tool support, spelling of component types and the [component schema](/ui-component-v1.json). Keep a plain-text answer in the prompt. On a direct model or with `invoke_ui`, Arvadio keeps valid text, or tries once without UI tools when no answer was returned. A second failure surfaces as a model or runtime error. A separate rendering model never replaces a successful graph reply.
+
+For an exception raised inside a manually bound graph, Arvadio cannot retry arbitrary nodes safely. Use [the model helper](/first-graph/#interactive-tools) for recovery at the call site. Local debug logs include stack locations and omit raw provider bodies, credentials and tool inputs.
+
 ## RUN01
 
-**Workflow or startup failure.** Use the file location from local debug mode. Reproduce the input against the underlying graph or runnable. Compare that result with the expected public output.
+**Workflow execution failed.** Use the file location from local debug mode. Reproduce the input against the underlying graph or runnable. Compare that result with the expected public output.
 
 ## Report a reproducible problem
 

@@ -56,7 +56,19 @@ The function receives the latest message. For questions like “When will **that
 
 ![Dispatch answering two shipment questions in the same conversation](https://raw.githubusercontent.com/arvadio/arvadio/main/website/src/assets/dispatch.png)
 
-## Try the interactive source preview
+## Interactive tools on GitHub main
+
+**PyPI 0.9.0 does not accept `generative_ui` or `ui_model`.** Choose one install command in a separate environment for these examples.
+
+```bash
+python -m pip install -U "arvadio @ git+https://github.com/arvadio/arvadio.git@main"
+```
+
+```bash
+uv add "arvadio @ git+https://github.com/arvadio/arvadio.git@main"
+```
+
+In a LangGraph node, return `{"messages": [arvadio.invoke_ui(llm, state["messages"], mode="components")]}`. Serve the compiled graph with `arvadio.serve(app, generative_ui="components")`. The graph's own model can now produce the widget. For manual routing use `llm.bind_tools(arvadio.get_tools(mode="full"))` and match the server mode. [Tool routing and history](https://arvadio.github.io/first-graph/#interactive-tools) · [Source API](https://arvadio.github.io/signatures.md) · [Published API](https://arvadio.github.io/releases/0.9.0/signatures.md)
 
 From a [development checkout](https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md), run `arvadio run examples/interactive.py --no-share`. Ask for a loan calculator, move a slider or submit a sample form. The fixture needs no API key. For your own tool-capable model, use `arvadio.serve(model, generative_ui="components")`. This option is newer than PyPI 0.9.0. [Try the calculator and read the integration guide](https://arvadio.github.io/interactive/).
 

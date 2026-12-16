@@ -88,3 +88,16 @@ Submit a test request, scrape `http://127.0.0.1:9464/metrics` locally and look f
 ## Kubernetes deployment template
 
 The [one-pod manifest](https://github.com/arvadio/arvadio/blob/main/deploy/single-host.yaml) runs the mounted support example. Replace the image with your reviewed build. Supply the `support-oidc` Secret and configure a TLS gateway with the [production settings](/production/). Use a CSI volume supporting `ReadWriteOncePod` and local SQLite locking semantics. Verify permissions, probes and backups in staging. This template has not been validated on a live cluster. Keep one replica. Redis and PostgreSQL coordination across independent hosts are outside this deployment.
+
+
+## PostgreSQL load and recovery exercise
+
+The [distributed setup](/distributed/) was exercised on one Linux machine with PostgreSQL 16, two Uvicorn APIs, two workers and a local Nginx TLS proxy. A 32-user Locust run used a synthetic two-chunk reply and 6–10 seconds between conversations. The first trial used a four-second lease. Five history checks failed in 4,805 requests while workers logged expired claims. After increasing the fixture lease to 30 seconds, a fresh two-hour run completed 26,058 conversations with 130,290 HTTP requests and zero recorded failures.
+
+| Measurement | Median | p95 | p99 |
+| --- | ---: | ---: | ---: |
+| All requests | 45 ms | 590 ms | 1.6 s |
+| Run admission | 64 ms | 330 ms | 740 ms |
+| Complete SSE response | 380 ms | 1.5 s | 3.7 s |
+
+The slowest request took 27.1 seconds. Peak resident memory across 474 samples stayed under 94 MiB per Arvadio process. The load generator shared the test host with other jobs. Two separate synchronous replication drills recovered a queued job in 1.17 and 1.34 seconds after killing the primary and promoting a standby. The first reconnect returned 503. Retrying the identical request recovered the original execution. These results apply to the fixture and local network only. Measure your own model, provider latency, memory, database recovery and multi-host workload before setting targets.

@@ -14,6 +14,8 @@ lines = ["# Arvadio " + arvadio.__version__ + " · Python signatures", ""]
 for item in (
     arvadio.create_app,
     arvadio.serve,
+    arvadio.get_tools,
+    arvadio.invoke_ui,
     arvadio.Production,
     arvadio.Principal,
     arvadio.UploadedFile,

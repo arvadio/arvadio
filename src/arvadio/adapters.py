@@ -69,6 +69,14 @@ def visible(value) -> str:
         if isinstance(value, AIMessage) and (
             value.tool_calls or value.invalid_tool_calls
         ):
+            from ._ui.model import ui_call
+
+            if ui_call(value):
+                if value.text:
+                    return str(value.text)
+                if value.invalid_tool_calls:
+                    return "The model returned invalid tool arguments without a text answer."
+                return "Interactive result"
             return ""
         if isinstance(value.content, list):
             return visible(value.content)

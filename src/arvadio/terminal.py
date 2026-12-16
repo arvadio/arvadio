@@ -40,7 +40,15 @@ def banner(animate=False):
 
 
 def ready(
-    path, url, network, *, personal=False, debug=False, sharing=False, tunnel=False
+    path,
+    url,
+    network,
+    *,
+    personal=False,
+    debug=False,
+    sharing=False,
+    tunnel=False,
+    ui="off",
 ):
     console = Console(highlight=False)
     table = Table.grid(padding=(0, 3), pad_edge=True)
@@ -57,6 +65,14 @@ def ready(
         if personal
         else "Separate browser histories",
     )
+    if ui != "off":
+        table.add_row(
+            "  UI tools",
+            Text(f'{ui} · In graph nodes use arvadio.get_tools(mode="{ui}")'),
+        )
+        table.add_row(
+            "  Guide", Text("https://arvadio.github.io/first-graph/#interactive-tools")
+        )
     if debug:
         table.add_row("  Debug", "Enabled · stack locations visible")
     console.print()

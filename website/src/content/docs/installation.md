@@ -31,6 +31,10 @@ uv run arvadio --version
 
 Skip `uv init` in an existing project. The unpinned commands `pip install arvadio` and `uv add arvadio` select the latest compatible release.
 
+## Need interactive UI tools?
+
+If `generative_ui` raises an unexpected keyword error, check the installed package with `python -c "import arvadio; print(arvadio.__version__, arvadio.__file__)"`. PyPI 0.9.0 predates these features. See the [source installation and graph example](/first-graph/#interactive-tools) for `get_tools`, `invoke_ui`, `ui_model` and the new CLI topics.
+
 ## Choose optional dependencies
 
 | Extra | Use it for |
