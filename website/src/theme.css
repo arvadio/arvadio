@@ -29,3 +29,22 @@ h1,h2,h3{letter-spacing:-.04em}
 .sidebar-content summary{font-size:.94rem}
 .sidebar-content a{line-height:1.45}
 .site-title img{object-fit:contain}
+
+.sl-markdown-content .load-result {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));
+  align-items:center;
+  gap:1rem;
+  background:linear-gradient(110deg,var(--sl-color-accent-low),var(--sl-color-black));
+  border:1px solid var(--sl-color-hairline);
+  border-radius:1rem;
+  padding:1.3rem;
+  font-size:.88rem;
+}
+.sl-markdown-content .load-result > * {margin:0}
+.load-result strong {color:var(--sl-color-text-accent);font-size:1.08rem}
+.load-result b {display:block;font-size:1.45rem;letter-spacing:-.045em;color:var(--sl-color-white)}
+@media(max-width:42rem){
+  .sl-markdown-content .load-result {grid-template-columns:repeat(2,1fr)}
+  .load-result strong {grid-column:1/-1}
+}

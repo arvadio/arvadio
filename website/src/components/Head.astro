@@ -22,8 +22,8 @@ const packageUrl = 'https://pypi.org/project/arvadio/'
 const repository = 'https://github.com/arvadio/arvadio'
 const publisher = { '@id': root+'#organization' }
 const organization = {
-  ...publisher, '@type': 'Organization', name: 'Arvadio', url: root,
-  logo: { '@type': 'ImageObject', url: root+'logo.png', width: 1254, height: 1254 },
+  ...publisher, '@type': 'Organization', name: 'Arvadio', url: root, slogan: 'Build beyond the prototype.',
+  logo: { '@type': 'ImageObject', url: root+'apple-touch-icon.png', width: 180, height: 180 },
   sameAs: ['https://github.com/arvadio']
 }
 const application = {
@@ -33,7 +33,9 @@ const application = {
   operatingSystem: 'Linux, macOS, Windows', softwareRequirements: 'Python >=3.11, <3.15',
   isAccessibleForFree: true, license: 'https://www.apache.org/licenses/LICENSE-2.0',
   offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', url: packageUrl },
-  installationUrl: root+'installation/', image
+  installationUrl: root+'installation/', image,
+  screenshot: ['dispatch-chat.png','review-chat.png','meridian.png'].map(file=>root+file),
+  featureList: ['Streaming chat', 'LangGraph checkpoint recovery', 'Human approvals', 'Interactive charts']
 }
 for (const item of head) {
   if (item.tag === 'link' && item.attrs?.href === '/favicon.png') {
@@ -49,7 +51,7 @@ const project = {
 }
 const page = {
   '@type': home ? 'WebPage' : 'TechArticle', '@id': url+'#page', url,
-  name: title, headline: title, description, inLanguage: 'en', image,
+  name: title, ...(home ? {mainEntity: {'@id': application['@id']}} : {}), headline: title, description, inLanguage: 'en', image,
   isPartOf: { '@id': website['@id'] }, about: { '@id': project['@id'] }
 }
 const trail = {

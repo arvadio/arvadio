@@ -14,6 +14,20 @@ Turn a Python function, LangChain runnable or LangGraph workflow into a chat app
 [![Tests](https://github.com/arvadio/arvadio/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/arvadio/arvadio/actions/workflows/check.yml)
 [Documentation](https://arvadio.github.io/) · [Live example](https://arvadio.github.io/examples/) · [API reference](https://arvadio.github.io/reference/) · [Contribute](https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md)
 
+> **Two-hour load test** · **26,058 conversations** · **130,290 requests** · **0 recorded failures**
+> 32 simulated users on one host with a synthetic reply. Request p95 was 590 ms and complete streaming p95 was 1.5 s. [Workload, earlier failures and limits](https://arvadio.github.io/operations/#postgresql-load-and-recovery-exercise)
+
+## Three projects you can run
+
+[Try the interactive previews](https://arvadio.github.io/) or open the screenshots below. Each one comes from a running Arvadio project using sample records.
+
+| [Dispatch · Track an order](https://arvadio.github.io/examples/#dispatch--order-tracking) | [Customer support · Review a refund](https://arvadio.github.io/support-desk/) |
+| --- | --- |
+| Ask about B225 and check the carrier update. An unknown ID returns a correction prompt. | Pause a $12 shipping refund, restart the app and resume the decision from a SQLite checkpoint. |
+| ![Dispatch tracking three shipments](https://raw.githubusercontent.com/arvadio/arvadio/main/website/public/dispatch-chat.png) | ![A pending refund decision](https://raw.githubusercontent.com/arvadio/arvadio/main/website/public/review-chat.png) |
+
+### Meridian · Explore a year of sales
+
 ![Meridian filtering a year of revenue in an Arvadio chat](https://raw.githubusercontent.com/arvadio/arvadio/main/website/public/meridian.gif)
 
 [Download Meridian](https://arvadio.github.io/meridian.zip) and extract both files. After installation run `arvadio run graph_ui.py` in that folder. Select **Show revenue trends**, filter to December, then ask for a loan calculator. This [offline walkthrough](https://arvadio.github.io/meridian/) uses fixed sample data.

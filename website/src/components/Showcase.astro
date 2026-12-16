@@ -1,0 +1,95 @@
+---
+const demos = [
+  {name:'Dispatch', title:'Shipment tracking', link:'/examples/#dispatch--order-tracking', turns:[
+    ['Where is B225?', 'B225 · In transit', 'Your parcel reached the regional hub. The carrier hasn’t provided a delivery date yet.'],
+    ['Track A104', 'A104 · Packed', 'Your order is packed and waiting for the carrier to pick it up.'],
+    ['Check Z999', 'No shipment found', 'Check the four-character order ID on your receipt. Try A104 to see a packed order.']
+  ]},
+  {name:'Customer support', title:'Refund review', link:'/support-desk/', turns:[
+    ['Review refund A104', 'Duplicate shipping charge', 'Order A104 · $12.00 shipping refund. How would you like to proceed?', 'review'],
+    ['Why pause?', 'A reviewer decides', 'The workflow saves the request before it pauses. You can reopen it later without asking the customer to submit it again.'],
+    ['Does this move money?', 'Simulation only', 'The sample records your choice locally. No payment service is connected.']
+  ]},
+  {name:'Finance', title:'Meridian', link:'/meridian/', turns:[
+    ['Compare loan terms', 'Monthly payment', 'Split $12,000 into equal payments at 0% interest.', 'loan'],
+    ['December sales', '$42,800 in December', 'Sales grew by $4,500 from November’s $38,300. That’s an 11.7% increase.'],
+    ['Annual total', '$350,500 this year', 'December was the strongest month. January was the lowest at $18,400.']
+  ]}
+]
+---
+<section class="showcase" aria-label="Interactive project previews">
+ <div class="switch" role="group" aria-label="Choose a project">
+  {demos.map((d,i)=><button type="button" aria-pressed={i===0?'true':'false'}>{d.name}</button>)}
+ </div>
+ {demos.map((d,i)=><div class="demo" hidden={i!==0}>
+  <div class="bar"><img src="/logo.png" width="24" height="24" alt=""/>{d.title}<small>Sample data</small></div>
+  <div class="thread" aria-live="polite">
+   {d.turns.map(([q,title,body,widget],j)=><div class="turn" hidden={j!==0}>
+    <div class="ask">{q}</div>
+    <strong>{title}</strong><p>{body}</p>
+    {widget==='review' && <div class="review">
+      <button type="button">Approve $12</button><button type="button">Decline</button>
+      <output></output>
+    </div>}
+    {widget==='loan' && <label><output>$1,000 / month · 12 months</output>
+     <input type="range" min="6" max="24" step="6" value="12" aria-label="Term in months"/></label>}
+   </div>)}
+  </div>
+  <div class="options" role="group" aria-label="Try a message">
+   {d.turns.map(([q],j)=><button type="button" aria-pressed={j===0?'true':'false'}>{q}</button>)}
+  </div>
+  <a href={d.link}>Build this in Python →</a>
+ </div>)}
+</section>
+<script>
+for(const root of document.querySelectorAll('.showcase')){
+ function choose(parent:Element, selector:string, target:string){
+  const buttons = parent.querySelectorAll<HTMLButtonElement>(selector+' button')
+  const panels = parent.querySelectorAll<HTMLElement>(target)
+  buttons.forEach((b,i)=>b.onclick=()=>{
+   buttons.forEach((c,j)=>{c.setAttribute('aria-pressed',String(i===j));panels[j].hidden=i!==j})
+   const review=panels[i].querySelector('.review')
+   if(review) {
+    review.querySelector('output')!.textContent=''
+    review.querySelectorAll('button').forEach(b=>b.disabled=false)
+   }
+  })
+ }
+ choose(root,'.switch','.demo')
+ for(const demo of root.querySelectorAll('.demo')) choose(demo,'.options','.turn')
+ const range=root.querySelector('input')!
+ range.oninput=()=>{
+  const payment=(12000/range.valueAsNumber).toLocaleString('en-US',{maximumFractionDigits:2})
+  range.closest('label')!.querySelector('output')!.textContent='$'+payment+' / month · '+range.value+' months'
+ }
+ const review=root.querySelector('.review')!
+ const actions=review.querySelectorAll('button')
+ actions.forEach((b,i)=>b.onclick=()=>{
+  review.querySelector('output')!.textContent=(i?'Declined':'Approved')+' · Simulation only'
+  actions.forEach(c=>c.disabled=true)
+ })
+}
+</script>
+<style>
+.showcase{background:linear-gradient(150deg,#22212b,#121219 70%);border:1px solid #3c384b;color:#faf9ff;border-radius:1.45rem;padding:clamp(.85rem,2vw,1.5rem);box-shadow:0 24px 60px #09061430;font-size:.95rem}
+.switch,.bar,.options,.review{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.switch{background:#100f16;padding:4px;border-radius:14px;flex-wrap:nowrap;gap:0}
+button{cursor:pointer;color:#dedbe9;background:transparent;border:1px solid #474352;border-radius:2rem;font:inherit;font-size:.8rem;line-height:1.4;padding:.46rem .75rem}
+.switch button{flex:1 1 auto;border:0;border-radius:11px;font-weight:600;padding:.6rem .3rem}
+button:hover,button[aria-pressed=true]{background:#332952;border-color:#8e71dd;color:white}
+.switch button[aria-pressed=true],.review button:first-child{background:#d2c1ff;color:#211737}
+.bar{margin:1.25rem 0;font-weight:650}
+small{margin-left:auto;color:#b7b3c7;font-weight:400}
+.thread{min-height:13.5rem}
+.turn[hidden],.demo[hidden]{display:none}
+.ask{width:fit-content;margin:0 0 1.15rem auto;background:#34323e;border-radius:18px 18px 4px 18px;padding:.48rem .95rem}
+strong{font-size:1.08rem}
+p{color:#d2cfdf;margin:.25rem 0 .85rem;line-height:1.55}
+output{display:block;color:#8fe2c4;font-weight:600;font-size:.86rem}
+input{width:100%;accent-color:#b79cff}
+button:disabled{opacity:.55;cursor:default}
+.options{padding:1rem 0;border-top:1px solid #393641}
+a{color:#cebbff;font-weight:600;font-size:.86rem;text-decoration:none}
+a:hover{text-decoration:underline}
+@media(max-width:420px){.switch button{font-size:.74rem}.thread{min-height:13.5rem}}
+</style>

@@ -15,6 +15,10 @@ const intro = `# Arvadio
 - [Official PyPI package](https://pypi.org/project/arvadio/)
 - [Live release metadata](https://pypi.org/pypi/arvadio/json)
 - [Release ${version}](https://pypi.org/project/arvadio/${version}/)
+- [Shipment lookup with LangGraph](${root}markdown/examples.md)
+- [SQLite refund approval and resumption](${root}markdown/support-desk.md)
+- [Interactive finance dashboard](${root}markdown/meridian.md)
+- [Two-hour synthetic load test and limitations](${root}markdown/operations.md)
 - [Installation](${root}markdown/installation.md)
 - [Runnable offline quickstart](${root}markdown/quickstart.md)
 
@@ -94,6 +98,8 @@ for (const file of readdirSync(docs, { recursive: true }).sort()) {
       return line.replace(/^```(\w+) title="([^"]+)"$/, '**$2**\n\n```$1')
     }
     if (fenced) return line
+    if (slug === 'index' && (line.includes('class="load-result"') || line === '</div>')) return ''
+    if (slug === 'index' && /^  <(strong|span)>/.test(line)) return line.replace(/<[^>]+>/g, '')
     if (/^(import .* from |<\/?(?:CardGrid|Tabs|TabItem)\b|<(?:Dispatch|LoanDemo)\s*\/>)/.test(line)) return ''
     return line.replace(/^<LinkCard title="([^"]+)" description="([^"]+)" href="([^"]+)" \/>$/, '- [$1]($3): $2')
       .replaceAll('](/', '](' + root)
@@ -102,7 +108,7 @@ for (const file of readdirSync(docs, { recursive: true }).sort()) {
   mkdirSync(dirname('dist/' + path), {recursive:true})
   writeFileSync('dist/' + path, guide)
   full.push(guide)
-  if (['quickstart','meridian','first-graph','chat-history','cli','errors'].includes(slug)) assistant.push(guide)
+  if (['quickstart','examples','support-desk','meridian','first-graph','chat-history','cli','errors'].includes(slug)) assistant.push(guide)
 }
 const index = [...groups].map(([name, links]) => '## ' + name + '\n\n' + links.join('\n'))
 const offline = assistant.join('\n---\n\n')
@@ -113,7 +119,7 @@ writeFileSync('dist/llms-full.txt', full.join('\n---\n\n'))
 
 // Package the brand artwork at browser and search icon sizes.
 const { default: sharp } = await import('sharp')
-const icon = size => sharp('public/logo.png').resize(size, size).png().toBuffer()
+const icon = size => sharp('public/logo.png').resize(size, size).flatten({background:'#130e28'}).png().toBuffer()
 writeFileSync('dist/favicon.png', await icon(96))
 writeFileSync('dist/apple-touch-icon.png', await icon(180))
 // ICO directory with PNG-encoded entries for clients requesting /favicon.ico.

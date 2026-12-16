@@ -7,6 +7,10 @@
 - [Official PyPI package](https://pypi.org/project/arvadio/)
 - [Live release metadata](https://pypi.org/pypi/arvadio/json)
 - [Release 0.10.1](https://pypi.org/project/arvadio/0.10.1/)
+- [Shipment lookup with LangGraph](https://arvadio.github.io/markdown/examples.md)
+- [SQLite refund approval and resumption](https://arvadio.github.io/markdown/support-desk.md)
+- [Interactive finance dashboard](https://arvadio.github.io/markdown/meridian.md)
+- [Two-hour synthetic load test and limitations](https://arvadio.github.io/markdown/operations.md)
 - [Installation](https://arvadio.github.io/markdown/installation.md)
 - [Runnable offline quickstart](https://arvadio.github.io/markdown/quickstart.md)
 
@@ -570,6 +574,127 @@ Include the error code, run ID, Arvadio and Python versions, and a small example
 
 ---
 
+# Project examples
+
+Source: https://arvadio.github.io/examples/
+
+Run three Python projects with LangGraph and Arvadio. Look up orders, pause for refund approval and explore revenue with a filterable chart.
+
+## Customer support · Review a duplicate charge
+
+[Build the local support desk](https://arvadio.github.io/support-desk/) and enter “a $12 refund for duplicate shipping on order A104”. The graph waits for a decision. Choose **Reject** and submit to see **Declined**. Try the same request again and restart the server before deciding to test checkpoint recovery.
+
+![Order review paused for an approval in the local SQLite example](https://arvadio.github.io/review-chat.png)
+
+## Meridian · Interactive finance workspace
+
+[Download the two-file LangGraph example](https://arvadio.github.io/meridian.zip) and [follow the walkthrough](https://arvadio.github.io/meridian/). Try a revenue chart, a loan payment or an investment projection. All three work with sample data offline.
+
+![Filtering a year of revenue to December](https://arvadio.github.io/meridian.gif)
+
+## Dispatch · Order tracking
+
+A support team needs a reliable answer to “Where is my order?” This workflow looks up an ID in a catalog and returns the recorded status. No model account is required.
+
+Pick an ID below. This browser preview uses fixed sample records. Choose **Z999** to see how a missing order is handled.
+
+
+
+The preview above uses local sample records. Here is the same catalog in the running Python app.
+
+![Dispatch answering questions about A104, B225 and C310](https://arvadio.github.io/dispatch-chat.png)
+
+[Download both Python files and setup instructions](https://arvadio.github.io/dispatch.zip)
+
+## 1. Build the LangGraph workflow
+
+After [installation](https://arvadio.github.io/installation/), create a directory containing these two files. The lookup node extracts an ID, checks for a match and returns a single assistant message.
+
+**main.py**
+
+```python
+"""Read-only tracking workflow with a small local shipment catalog."""
+import re
+
+from langgraph.graph import START, MessagesState, StateGraph
+
+SHIPMENTS = {
+    "A104": ("Packed", "Awaiting carrier pickup"),
+    "B225": ("In transit", "Arrived at the regional hub"),
+    "C310": ("Delivered", "Signed for at reception"),
+}
+
+
+def lookup(state: MessagesState):
+    question = state["messages"][-1].text.upper()
+    match = re.search(r"\b[A-Z][0-9]{3}\b", question)
+    if not match:
+        answer = "Enter the four-character order ID, for example A104."
+    elif match[0] not in SHIPMENTS:
+        answer = "No shipment found. Check the ID on the order receipt."
+    else:
+        status, note = SHIPMENTS[match[0]]
+        answer = f"**{match[0]} · {status}**\n\n{note}."
+    return {"messages": [("assistant", answer)]}
+
+
+builder = StateGraph(MessagesState)
+builder.add_node("lookup", lookup)
+builder.add_edge(START, "lookup")
+app = builder.compile()
+```
+
+## 2. Connect Arvadio
+
+Import the compiled graph. Set the page title, starter prompts and composer placeholder here. You can change them without changing the lookup.
+
+**app.py**
+
+```python
+import arvadio
+from main import app
+
+arvadio.serve(
+    app,
+    title="Dispatch",
+    description="Check a shipment using the order ID on your receipt.",
+    placeholder="Where is my order?",
+    suggestions=["Track A104", "Find B225", "Check C310"],
+)
+```
+
+## 3. Run the project
+
+**pip environment**
+
+```bash
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
+```
+
+Ask **Where is B225?** and compare the answer to the preview. Try a missing ID and a message with no ID. The graph handles these cases separately.
+
+## 4. Connect a real order service
+
+Replace SHIPMENTS with a read-only repository method. Obtain customer identity from trusted authentication, restrict every query to that customer and return only fields approved for display. An order number alone cannot establish ownership. Test the missing-order and access-denied cases with the same public response.
+
+## More projects
+
+
+- [Support agent](https://arvadio.github.io/langchain/agents/): Use a tool-calling model to resolve shipping questions.
+- [Policy assistant](https://arvadio.github.io/langchain/rag/): Split, index and retrieve a handbook before answering.
+- [Shift handover](https://arvadio.github.io/memory/savers/): Keep a running checklist across server restarts.
+- [Editorial review](https://arvadio.github.io/workflows/): Pause a draft and collect a human decision.
+- [Incident updates](https://arvadio.github.io/streaming/): Stream only the public response from a writing node.
+- [Batch inventory](https://arvadio.github.io/langgraph/send/): Dispatch work dynamically with LangGraph Send.
+
+---
+
 # Your first LangGraph app
 
 Source: https://arvadio.github.io/first-graph/
@@ -867,3 +992,81 @@ arvadio.serve(app, title="Support desk")
 A plain function sees the latest message. For free-form questions like “Where is B225?”, try [the LangGraph shipment example](https://arvadio.github.io/examples/). For follow-up questions that refer to earlier messages, add a [checkpointer](https://arvadio.github.io/memory/savers/). Before using real customer data, check that the signed-in customer can access each requested order.
 
 [Build a LangChain workflow](https://arvadio.github.io/first-chain/) · [Build a graph](https://arvadio.github.io/first-graph/) · [Troubleshoot startup](https://arvadio.github.io/troubleshooting/)
+
+---
+
+# Build a support desk with approvals
+
+Source: https://arvadio.github.io/support-desk/
+
+Follow a test refund through LangGraph state, checkpoint recovery, role checks and an idempotent ledger.
+
+**20 minutes · Python 3.12 · no paid API**. First learn the interrupt locally. Then use the mounted reference to test login, reboot and repeated decisions.
+
+## Save a decision across restarts
+
+Install `python -m pip install "arvadio[sqlite]==0.10.1"` or `uv add "arvadio[sqlite]==0.10.1"`. Save both files in an empty folder.
+
+**main.py**
+
+```python
+import sqlite3
+from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.graph import START, MessagesState, StateGraph
+from langgraph.types import interrupt
+
+conn = sqlite3.connect("support.sqlite", check_same_thread=False)
+
+def review(state):
+    request = state["messages"][-1].content
+    answer = interrupt({"question": f"Approve {request}?",
+                        "choices": ["Approve", "Reject"]})
+    return {"messages": [("assistant", "Approved" if answer == "Approve" else "Declined")]}
+
+graph = (StateGraph(MessagesState).add_node("review", review)
+         .add_edge(START, "review").compile(checkpointer=SqliteSaver(conn)))
+```
+
+**app.py**
+
+```python
+from main import graph
+import arvadio
+
+arvadio.serve(graph, share=False, storage="sidebar.sqlite", title="Order review")
+```
+
+Run `arvadio run app.py --no-share` or `uv run arvadio run app.py --no-share`. Type `Return A104`, stop with Ctrl+C at the decision, restart on the same port and reopen the chat in the same browser. Choose **Reject**. Expect **Declined**. Send another request to continue the same thread.
+
+```text
+Human message → review node → checkpoint holds pending question
+Restart → load same thread → decision → review reruns → assistant reply
+```
+
+![A pending shipping refund in the local Order review app](https://arvadio.github.io/review-chat.png)
+
+LangGraph re-enters the node when you resume. Put irreversible operations after the interrupt and use a business key. This local demo has no identity check and performs no refund.
+
+## Exercise the mounted project
+
+[Download the standalone support desk](https://arvadio.github.io/support-desk.zip) and extract it into an empty directory. Open the folder containing `compose.yaml`. These tests run against the installed package with a simulated identity. You can skip Docker and the login provider for this step.
+
+```bash
+uv venv
+uv pip install "arvadio[sqlite,oidc]==0.10.1" pytest httpx
+uv run --no-sync python -m pytest tests/test_company.py tests/test_operations.py
+```
+
+With pip, activate a virtual environment, run `python -m pip install "arvadio[sqlite,oidc]==0.10.1" pytest httpx` then `python -m pytest tests/test_company.py tests/test_operations.py`. See the included README for the Docker setup and gateway configuration.
+
+The test identity owns A104. The workflow reads only that tenant and customer, pauses for a manager, then writes a simulated refund once. The same owner needs both roles. Independent supervisor delegation requires a separate domain approval service. No payment API is called. The database record is the source of truth for this demonstration. Real payments require provider idempotency keys, an outbox and reconciliation.
+
+![Harbor support asking for a decision on a simulated 1200-cent refund.](https://arvadio.github.io/support-review.png)
+
+For deployment use [the HTTPS guide](https://arvadio.github.io/production/). If a restart loses a chat, compare the two database paths and identity before trying again. [Troubleshoot history](https://arvadio.github.io/troubleshooting/). Stop the app before removing your test folder.
+
+## Three examples to try
+
+1. Create a ticket with a distinctive subject and reopen it after refreshing.
+2. Restart using the same database and check that the thread ID stays stable.
+3. Run the supplied isolation test with two identities before moving beyond localhost.

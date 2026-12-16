@@ -1,12 +1,22 @@
 ---
 title: Arvadio - Build beyond the prototype.
-description: Arvadio turns Python functions, LangChain agents and LangGraph workflows into chat apps with streaming replies, saved conversations and human approvals.
+description: Build chat apps in Python with Arvadio, LangChain and LangGraph. Try order tracking, human approval and interactive finance examples with a bundled React UI.
 template: splash
 hero:
   title: Build beyond the prototype.
   tagline: Turn a Python function, LangChain agent or LangGraph workflow into a chat app. Arvadio streams replies, saves conversations and lets people approve the next step.
 ---
 import { CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components'
+
+<div class="load-result">
+  <strong>Two-hour load test</strong>
+  <span><b>26,058</b> conversations</span>
+  <span><b>130,290</b> requests</span>
+  <span><b>0</b> recorded failures</span>
+  <span><b>590 ms</b> request p95</span>
+</div>
+
+32 simulated users on one host with synthetic replies. Complete streaming responses took 1.5 seconds at p95. [See the setup, earlier failures and recovery results](/operations/#postgresql-load-and-recovery-exercise).
 
 ## Install Arvadio
 
@@ -31,11 +41,39 @@ uv add arvadio
 
 The [arvadio package on PyPI](https://pypi.org/project/arvadio/) includes the React interface and FastAPI server. Version 0.10.1 starts privately. On 0.8.0, use `--no-share` to disable automatic sharing.
 
-## Explore an interactive answer
+## See what you can build
+
+These screenshots come from local Arvadio apps running on sample data. Pick a workflow to see its Python code.
+
+<Tabs>
+<TabItem label="Order tracking">
+
+### Dispatch · Answer from a record
+
+[Run Dispatch](/examples/#dispatch--order-tracking) and ask “Where is B225?” The graph finds the order ID and returns the carrier update. Try Z999 to see how it handles an unknown shipment.
+
+[![Dispatch returning three different shipment statuses in one chat](/dispatch-chat.png)](/dispatch-chat.png)
+
+</TabItem>
+<TabItem label="Customer support">
+
+### Order review · Wait for a person
+
+[Build the refund workflow](/support-desk/) and submit a duplicate shipping charge for review. Restart while the decision is pending, reopen the thread and choose Reject. The local example records the decision without moving money.
+
+[![A support reviewer choosing whether to approve a twelve dollar shipping refund](/review-chat.png)](/review-chat.png)
+
+</TabItem>
+<TabItem label="Finance">
+
+### Meridian · Explore the numbers
 
 [Run Meridian locally](/meridian/) to chart a year of sales, filter the table and compare loan terms. The sample works offline after installation.
 
-![Meridian showing a monthly chart and three key figures](/meridian.png)
+[![Meridian showing a monthly chart and three key figures](/meridian.png)](/meridian.png)
+
+</TabItem>
+</Tabs>
 
 ## Choose your next step
 
