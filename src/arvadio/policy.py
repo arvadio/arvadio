@@ -63,7 +63,22 @@ class Production:
     observe: Callable[[dict], None] | None = None
     purge: Callable[[Principal, str], None] | None = None
 
+    resolve: Callable[[str, str], Principal | None] | None = None
+    worker_mode: str = "both"
+    lease_seconds: int = 15
+    max_attempts: int = 1
+
     def __post_init__(self):
+        if (
+            self.worker_mode not in ("api", "worker", "both")
+            or type(self.lease_seconds) is not int
+            or self.lease_seconds < 3
+            or type(self.max_attempts) is not int
+            or not 1 <= self.max_attempts <= 5
+        ):
+            raise ValueError(
+                "Use worker_mode api, worker or both, lease_seconds >= 3 and max_attempts 1–5."
+            )
         if (
             not callable(self.authenticate)
             or not callable(self.authorize)
@@ -87,7 +102,7 @@ class Production:
             raise ValueError("Use positive integer deployment limits.")
         if any(
             h is not None and not callable(h)
-            for h in (self.scan, self.ready, self.observe, self.purge)
+            for h in (self.scan, self.ready, self.observe, self.purge, self.resolve)
         ):
             raise TypeError("Deployment hooks must be callable.")
 

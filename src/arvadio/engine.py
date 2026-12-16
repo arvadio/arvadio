@@ -71,7 +71,12 @@ class Manager:
         self.agent = agent
         self.graph = isinstance(agent, Pregel)
         self.saved = self.graph and bool(agent.checkpointer)
-        self.store = JSONStore(path) if str(path).endswith(".json") else Store(path)
+        if str(path).startswith(("postgresql://", "postgres://")):
+            from ._postgres import Postgres
+
+            self.store = Postgres(path, production)
+        else:
+            self.store = JSONStore(path) if str(path).endswith(".json") else Store(path)
         self.names, self.stream, self.title_model = names or {}, stream, title_model
         self.details, self.redact, self.debug = details, redact, debug
         self.limit, self.max_chars, self.rate = limit, max_chars, rate
@@ -127,6 +132,12 @@ class Manager:
     def view(self, owner, tid, *, leased=False):
         with self.store.lock:
             row = self.store.get(owner, tid)
+            if self.store.distributed and row["status"] == "running":
+                if self.saved:
+                    snap = self.state(tid)
+                    if snap:
+                        row["history"] = self.messages(snap.values)
+                return row, (), False
             if (owner, tid) in self.active and row["status"] == "running":
                 row["history"], row["draft"] = self.live_history[owner, tid]
                 return row, (), False
@@ -157,6 +168,10 @@ class Manager:
                     else "interrupted"
                 )
             if status != row["status"]:
+                if self.store.distributed and not leased:
+                    # Re-read under the admission lock before persisting checkpoint state.
+                    with self.store.lease(tid):
+                        return self.view(owner, tid, leased=True)
                 self.store.update(
                     owner,
                     tid,
@@ -171,6 +186,8 @@ class Manager:
             return row, waiting, pending
 
     def reconcile(self):
+        if self.store.distributed:
+            return
         if isinstance(self.store, Store):
             with self.store.lock:
                 rows = self.store.db.execute(
@@ -226,7 +243,11 @@ class Manager:
             if len(self.active) >= self.max_workers:
                 raise SubmissionError("All workers are busy. Try again shortly.")
             row, waiting, pending = self.view(*key, leased=True)
-            if key in self.active or row["execution"] != expected:
+            if (
+                row["status"] == "running"
+                or key in self.active
+                or row["execution"] != expected
+            ):
                 raise SubmissionError(
                     "This task has already changed. Refresh the conversation."
                 )
@@ -323,6 +344,21 @@ class Manager:
                     self.limit,
                     self.rate,
                 )
+            if self.store.distributed:
+                from ._ui.capabilities import client_types
+
+                user = current_principal()
+                extra["job"] = {
+                    "tenant": user.tenant,
+                    "subject": user.subject,
+                    "prompt": prompt,
+                    "answers": answers,
+                    "ui": ui_client,
+                    "isolated": isolated,
+                    "types": sorted(client_types.get())
+                    if client_types.get() is not None
+                    else None,
+                }
             self.errors.pop(key, None)
             self.store.update(
                 *key,
@@ -339,6 +375,10 @@ class Manager:
                 before=before,
                 continuation=prompt is None,
             )
+            if self.store.distributed:
+                from types import SimpleNamespace
+
+                return SimpleNamespace(execution=execution)
             self.live_history[key] = (row["history"], prompt)
             self.active[key] = stop
             if len(self.requests) > 1024:
@@ -369,7 +409,8 @@ class Manager:
                 worker.start()
             except RuntimeError:
                 worker_guard.close()
-                self.active.pop(key, None)
+                if self.active.get(key) is stop:
+                    self.active.pop(key, None)
                 self.live_history.pop(key, None)
                 self.store.update(
                     *key,
@@ -391,6 +432,7 @@ class Manager:
         files,
         ui_prompt=None,
         isolated=False,
+        fence=None,
     ):
         _owner, tid = key
         finished = Event()
@@ -408,7 +450,9 @@ class Manager:
                     return
                 if isinstance(self.store, Store):
                     try:
-                        if self.store.heartbeat(*key, execution):
+                        if self.store.heartbeat(
+                            *key, execution, *([fence] if fence else [])
+                        ):
                             stop.request_drain("Cancellation requested")
                             return
                     except Exception:  # noqa: BLE001 - isolate operator callbacks and fail closed
@@ -429,6 +473,8 @@ class Manager:
                 )
             if "status" in changes and isinstance(self.store, Store):
                 changes["usage"] = activity.usage.copy()
+            if fence:
+                changes["fence"] = fence
             self.store.update(*key, **changes)
             if self.production and self.production.observe and "status" in changes:
                 try:
@@ -710,6 +756,7 @@ class Manager:
         finally:
             finished.set()
             with self.store.lock:
-                self.active.pop(key, None)
+                if self.active.get(key) is stop:
+                    self.active.pop(key, None)
                 self.live_history.pop(key, None)
                 guard.close()

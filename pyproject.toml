@@ -39,6 +39,7 @@ Repository = "https://github.com/arvadio/arvadio"
 Homepage = "https://arvadio.github.io/"
 
 [project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.2,<4", "langgraph-checkpoint-postgres>=3,<4"]
 telemetry = ["opentelemetry-api>=1.30,<2"]
 oidc = ["PyJWT[crypto]>=2.10,<3"]
 sqlite = ["langgraph-checkpoint-sqlite>=3.2,<4"]

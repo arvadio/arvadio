@@ -11,7 +11,7 @@ from .schema import OPS, walk
 
 log = logging.getLogger("arvadio.ui")
 INTENT = re.compile(
-    r"\b(?:animate|motion|charts?|graphs?|plots?|trends?|dashboards?|calculat(?:or|e)|investment|mortgage|emi|loans?|tables?|compare|comparison|maps?|forms?|survey|interactive|slider|timeline|checklist|itinerary|planner|document|artifact|diagram|simulation|visuali[sz]\w*|mini[- ]?app|budget|gallery|ui|widget)\b",
+    r"\b(?:animate|motion|charts?|histograms?|heatmaps?|candlesticks?|graphs?|plots?|trends?|dashboards?|calculat(?:or|e)|investment|mortgage|emi|loans?|tables?|compare|comparison|maps?|forms?|survey|interactive|slider|timeline|checklist|itinerary|planner|document|artifact|diagram|simulation|visuali[sz]\w*|mini[- ]?app|budget|gallery|ui|widget)\b",
     re.IGNORECASE,
 )
 
@@ -54,7 +54,7 @@ def tool(allowed):
     ]
     if "chart" in allowed:
         hints.append(
-            "chart: kind bar|line|area|pie|scatter, xKey,yKey and data array of records. table: data."
+            "chart: kind bar|line|area|pie|scatter|histogram|heatmap|candlestick, xKey,yKey and data records. Histogram bins yKey. Heatmap adds intensity. Candlestick adds open,low,high to yKey close. table: data."
             if "table" in allowed
             else "chart: xKey,yKey,data"
         )
@@ -114,7 +114,7 @@ def select(prompt, allowed, registry):
             {"math", "kpi", "number", "slider", "column", "row"},
         ),
         (
-            r"dashboard|analytics|table|plot|chart|graph|sales|trend",
+            r"dashboard|histogram|heatmap|candlestick|analytics|table|plot|chart|graph|sales|trend",
             {"chart", "table", "column", "row", "grid", "kpi", "card", "tabs"},
         ),
         (

@@ -1,0 +1,54 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Private Multi-AZ PostgreSQL writer for an Arvadio staging environment
+Parameters:
+  Vpc:
+    Type: AWS::EC2::VPC::Id
+  PrivateSubnets:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Choose private subnets in at least two availability zones
+  RuntimeSecurityGroup:
+    Type: AWS::EC2::SecurityGroup::Id
+  InstanceClass:
+    Type: String
+    Default: db.t4g.medium
+Resources:
+  SubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Arvadio private subnets
+      SubnetIds: {Ref: PrivateSubnets}
+  DatabaseAccess:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: PostgreSQL access from application workloads
+      VpcId: {Ref: Vpc}
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: {Ref: RuntimeSecurityGroup}
+  Database:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      Engine: postgres
+      EngineVersion: '16'
+      DBName: arvadio
+      DBInstanceClass: {Ref: InstanceClass}
+      DBSubnetGroupName: {Ref: SubnetGroup}
+      VPCSecurityGroups: [{Ref: DatabaseAccess}]
+      MasterUsername: dbadmin
+      ManageMasterUserPassword: true
+      PubliclyAccessible: false
+      AllocatedStorage: '50'
+      StorageType: gp3
+      StorageEncrypted: true
+      MultiAZ: true
+      AutoMinorVersionUpgrade: true
+      BackupRetentionPeriod: 14
+      CopyTagsToSnapshot: true
+      DeletionProtection: true
+Outputs:
+  Writer:
+    Value: {Fn::GetAtt: [Database, Endpoint.Address]}

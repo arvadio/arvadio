@@ -1,9 +1,10 @@
 # 0.10.0.dev0 · Source preview
 
+- Add PostgreSQL job coordination, split API and worker processes, failover drills and a Locust workload. See [deployment requirements](https://arvadio.github.io/distributed/).
 - Enable model-selected controls with `generative_ui="components"`. Ordinary chat remains the default. `full` adds a restricted path animation on compatible browsers. No arbitrary JavaScript runtime is included.
 - Add versioned response events, revision-checked field persistence, confirmed form submissions and a separate opt-in rendering model for workflows that control their own model calls.
 - Try `examples/interactive.py` and `examples/analytics.py`. See [interactive responses](https://arvadio.github.io/interactive/) for the model contract and measurement conditions.
-- Add a same-origin widget, a React hook example, theme settings, an ASGI return option and final-text adapter contracts. The coordinator remains single-host.
+- Add a same-origin widget, a React hook example, theme settings, an ASGI return option and final-text adapter contracts.
 
 # Arvadio 0.9.0
 

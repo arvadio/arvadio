@@ -52,6 +52,11 @@ with sync_playwright() as pw:
     page.get_by_role("button", name="Stop preview").click()
     assert not frame.count()
     assert len(requests) == 6
+    for kind in ("histogram", "heatmap", "candlestick"):
+        send(kind + " chart")
+        page.get_by_role("img", name=kind.title() + " example").locator(
+            "svg path"
+        ).first.wait_for(state="attached")
     assert not errors, errors
     print(
         "Verified local calculations, reload, keyboard control, filtering, confirmed form and motion preview."

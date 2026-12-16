@@ -301,3 +301,15 @@ def test_clipped_and_cyclic_formulas():
     spec["props"] = {"expression": [1] * 33}
     with pytest.raises(ValueError):
         validate(spec, KINDS, {}, {})
+
+
+@pytest.mark.parametrize("kind", ["histogram", "heatmap", "candlestick"])
+def test_advanced_chart(kind):
+    spec = {"id": "sample", "schema_version": "1.0", **sample(kind)}
+    validate(spec, KINDS, {}, {})
+    broken = spec["props"]["data"][0]
+    broken[
+        {"heatmap": "intensity", "candlestick": "high", "histogram": "close"}[kind]
+    ] = "missing"
+    with pytest.raises(ValueError):
+        validate(spec, KINDS, {}, {})

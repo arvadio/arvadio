@@ -102,3 +102,9 @@ For a hosted app, start with [one host behind HTTPS](https://arvadio.github.io/p
 [Report a problem](https://github.com/arvadio/arvadio/blob/main/SUPPORT.md) or [send a private security report](https://github.com/arvadio/arvadio/blob/main/SECURITY.md). To improve an example, fix a bug or change the interface, [choose a contributor setup](https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md).
 
 [Changelog](https://github.com/arvadio/arvadio/blob/main/CHANGELOG.md) · [Apache-2.0](https://github.com/arvadio/arvadio/blob/main/LICENSE) · [Third-party notices](https://github.com/arvadio/arvadio/blob/main/THIRD_PARTY_NOTICES.md) · [Brand use](https://github.com/arvadio/arvadio/blob/main/TRADEMARKS.md)
+
+## Run API replicas and workers
+
+The source tree includes a PostgreSQL queue for authenticated ASGI deployments. Install with `pip install '.[postgres,oidc]'` from a checkout. The [runbook service](examples/cluster/service.py) shows how to authenticate a request and check membership again when a worker picks it up. Use one dedicated database per application and a shared durable saver for graph state.
+
+Read the [cluster guide](https://arvadio.github.io/distributed/) before scaling out. It covers retry safety, the Kubernetes template and the local failover and load experiments. This feature is absent from the 0.9.0 wheel.

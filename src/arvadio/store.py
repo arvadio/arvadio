@@ -37,6 +37,8 @@ def new_row(tid):
 
 
 class Store:
+    distributed = False
+
     def __init__(self, path):
         self.path = path
         if path != ":memory:":
@@ -77,6 +79,11 @@ class Store:
         self.db.execute(
             "CREATE INDEX IF NOT EXISTS chat_recency ON chats(owner,updated DESC)"
         )
+
+    timestamp = staticmethod(time)
+
+    def begin_write(self):
+        self.db.execute("BEGIN IMMEDIATE")
 
     def lease(self, tid):
         if self.path == ":memory:":
@@ -156,7 +163,7 @@ class Store:
         from ._ui.events import verify
 
         with self.lock, self.db:
-            self.db.execute("BEGIN IMMEDIATE")
+            self.begin_write()
             row = self.get(owner, tid)
             item = verify(row, event, registry)
             item["state"] = event.payload
@@ -228,9 +235,9 @@ class Store:
         self, owner, tid, *, admission=None, usage=None, ui_event=None, **fields
     ):
         with self.lock, self.db:
-            self.db.execute("BEGIN IMMEDIATE")
+            self.begin_write()
             data = self.get(owner, tid)
-            now = time()
+            now = self.timestamp()
             execution = fields.get("execution", data["execution"])
             if admission:
                 (
@@ -287,7 +294,7 @@ class Store:
                     )
                     if usage is not None:
                         self.db.execute(
-                            "INSERT OR REPLACE INTO arv_usage VALUES(?,?,?,?,?,?)",
+                            "INSERT INTO arv_usage VALUES(?,?,?,?,?,?) ON CONFLICT(execution) DO UPDATE SET models=excluded.models,tools=excluded.tools,input_tokens=excluded.input_tokens,output_tokens=excluded.output_tokens,reported=excluded.reported",
                             (
                                 execution,
                                 usage["models"],
@@ -349,7 +356,7 @@ class Store:
 
     def delete(self, owner, tid):
         with self.lock, self.db:
-            self.db.execute("BEGIN IMMEDIATE")
+            self.begin_write()
             if self.get(owner, tid)["status"] == "running":
                 raise ValueError("Stop the task before deleting.")
             self.db.execute(
@@ -362,12 +369,17 @@ class Store:
             self.db.execute(
                 "DELETE FROM arv_runs WHERE owner=? AND tid=?", (owner, tid)
             )
-            self.db.execute("INSERT OR IGNORE INTO hidden_threads VALUES(?)", (tid,))
+            self.db.execute(
+                "INSERT INTO hidden_threads VALUES(?) ON CONFLICT(id) DO NOTHING",
+                (tid,),
+            )
             self.db.execute("DELETE FROM chats WHERE owner=? AND id=?", (owner, tid))
 
 
 class JSONStore:
     """Small single-process alternative with atomic file replacement."""
+
+    distributed = False
 
     def __init__(self, path):
         self.path = Path(path)

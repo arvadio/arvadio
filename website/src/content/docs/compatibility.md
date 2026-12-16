@@ -80,5 +80,21 @@ For a stateful third-party agent, pass a zero-argument factory so two conversati
 | `arvadio.serve(build_crew, adapter="crewai")` | `await crew.kickoff_async(inputs={"prompt": text})` | `result.raw` |
 | `arvadio.serve(build_team, adapter="autogen")` | `await team.run(task=text)` | Last message content |
 | `arvadio.serve(build_agent, adapter="pydantic_ai")` | `await agent.run(text)` | `result.output` |
+| `arvadio.serve(build_agent, adapter="pydantic_ai_stream")` | `run_stream(text)` and `stream_text(delta=True)` | Text chunks |
+| `arvadio.serve(build_query_engine, adapter="llama_index")` | `await engine.aquery(text)` | `result.response` |
+| `arvadio.serve(build_agent, adapter="openai_agents")` | `await Runner.run(agent, input=text)` | `result.final_output` |
 
-These adapters expect a final string and are tested with contract fixtures. They do not transfer native checkpoints, tool traces, incremental tokens or approval workflows. Check the installed framework's API before deploying. Use a custom callable to handle typed results. For native streaming agents and checkpointed interruptions, use the LangChain and LangGraph integrations.
+For example, run a streaming Pydantic AI assistant offline with `pip install pydantic-ai-slim` and the Arvadio source build.
+
+```python
+import arvadio
+from pydantic_ai import Agent
+from pydantic_ai.models.test import TestModel
+
+def build_agent():
+    return Agent(TestModel(custom_output_text="Your reservation is confirmed."))
+
+arvadio.serve(build_agent, adapter="pydantic_ai_stream")
+```
+
+Use the streaming adapter for plain text only. Pydantic AI delta streaming skips result validators. Choose the final-output adapter when validation must complete before display. Use custom callables for typed results. Native checkpoints, approvals and tool traces remain framework-specific. The SDK tests use local model implementations. CrewAI and AutoGen use contract fixtures.

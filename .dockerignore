@@ -13,3 +13,4 @@
 !deploy/runtime.txt
 **/__pycache__/
 **/*.egg-info/
+!examples/cluster/service.py

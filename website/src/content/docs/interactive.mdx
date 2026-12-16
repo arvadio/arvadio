@@ -94,3 +94,13 @@ In authenticated deployments authorize `ui:render` and each `ui:<type>` independ
 In a [local fixture measurement](/ui-measurements.json), `hello` took six estimated input tokens across all modes. The loan request went from 7 to 221 with components. The motion request used 376 in full mode. These estimates count compact JSON messages and tools with `o200k_base`. Provider formatting, billing and model behavior vary.
 
 Run `python -m scripts.ui_benchmark` from a checkout with the dev extra and `tiktoken` installed. Five requests per case use FastAPI TestClient, one mock model invocation each and no paid inference. Timings include API calls through final state retrieval and exclude browser paint. A returned component count measures validation success. It cannot establish provider accuracy or production throughput.
+
+## Explore distributions and prices
+
+Run `arvadio run examples/interactive.py --no-share` from the source tree. Ask for “histogram chart”, “heatmap chart” or “candlestick chart”. Expand **Chart values** for the underlying records.
+
+- Histogram groups numeric `yKey` samples into equal-width bins. The final interval includes the maximum.
+- Heatmap uses `xKey` and numeric `yKey` for the two axes and a numeric `intensity` for color.
+- Candlestick uses `xKey` for time, `yKey` for close and three additional numbers named `open`, `low` and `high`. The server rejects records with prices outside their low–high range.
+
+The renderer reads data in supplied order. Sort by timestamp before sending a price series.

@@ -15,7 +15,7 @@ create_app(
     assets: dict[str, str] | None = None,
     font: Literal['system', 'inter', 'serif', 'mono'] = 'inter',
     custom_css: str | None = None,
-    adapter: Union[collections.abc.Callable[[Any], Any], Literal['crewai', 'autogen', 'pydantic_ai'], NoneType] = None,
+    adapter: Union[collections.abc.Callable[[Any], Any], Literal['crewai', 'autogen', 'pydantic_ai', 'pydantic_ai_stream', 'llama_index', 'openai_agents'], NoneType] = None,
     production: arvadio.policy.Production | None = None,
     brand: str = 'Arvadio',
     logo: str = './logo.png',
@@ -70,7 +70,7 @@ serve(
     assets: dict[str, str] | None = None,
     font: Literal['system', 'inter', 'serif', 'mono'] = 'inter',
     custom_css: str | None = None,
-    adapter: Union[collections.abc.Callable[[Any], Any], Literal['crewai', 'autogen', 'pydantic_ai'], NoneType] = None,
+    adapter: Union[collections.abc.Callable[[Any], Any], Literal['crewai', 'autogen', 'pydantic_ai', 'pydantic_ai_stream', 'llama_index', 'openai_agents'], NoneType] = None,
     asgi: bool = False,
     production: arvadio.policy.Production | None = None,
     title: str = 'Arvadio',
@@ -102,6 +102,10 @@ Production(
     ready: 'Callable[[], bool] | None' = None,
     observe: 'Callable[[dict], None] | None' = None,
     purge: 'Callable[[Principal, str], None] | None' = None,
+    resolve: 'Callable[[str, str], Principal | None] | None' = None,
+    worker_mode: 'str' = 'both',
+    lease_seconds: 'int' = 15,
+    max_attempts: 'int' = 1,
 )
 ```
 

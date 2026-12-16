@@ -70,7 +70,7 @@ def sample(prompt):
                 },
             ],
         }
-    if "map" in prompt:
+    if "map" in prompt and "heatmap" not in prompt:
         return {
             "type": "map",
             "props": {
@@ -86,6 +86,28 @@ def sample(prompt):
             "type": "document",
             "props": {"label": "Draft", "text": "Our launch is scheduled for Monday."},
         }
+    for kind in ("histogram", "heatmap", "candlestick"):
+        if kind in prompt:
+            return {
+                "type": "chart",
+                "props": {
+                    "label": kind.title() + " example",
+                    "kind": kind,
+                    "xKey": "day",
+                    "yKey": "close",
+                    "data": [
+                        {
+                            "day": day,
+                            "open": 20 + i,
+                            "low": 19 + i,
+                            "high": 24 + i,
+                            "close": 22 + i,
+                            "intensity": i + 1,
+                        }
+                        for i, day in enumerate(("Mon", "Tue", "Wed", "Thu", "Fri"))
+                    ],
+                },
+            }
     if "dashboard" in prompt:
         data = [
             {"month": "Jan", "sales": 42},

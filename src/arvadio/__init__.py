@@ -46,7 +46,14 @@ def create_app(
     font: Literal["system", "inter", "serif", "mono"] = "inter",
     custom_css: str | None = None,
     adapter: Callable[[Any], Any]
-    | Literal["crewai", "autogen", "pydantic_ai"]
+    | Literal[
+        "crewai",
+        "autogen",
+        "pydantic_ai",
+        "pydantic_ai_stream",
+        "llama_index",
+        "openai_agents",
+    ]
     | None = None,
     production: Production | None = None,
     brand: str = "Arvadio",
@@ -189,16 +196,52 @@ def create_app(
         raise ValueError("agent_names must map node names to short labels.")
     if (show_tool_details or redact is not None) and not callable(redact):
         raise ValueError("Provide redact(text) before enabling tool details.")
-    if storage is not None and (
-        not isinstance(storage, (str, PathLike))
-        or not str(storage).strip()
-        or "\x00" in str(storage)
-        or Path(storage).is_dir()
+    distributed = isinstance(storage, str) and storage.startswith(
+        ("postgresql://", "postgres://")
+    )
+    if distributed and (
+        not isinstance(production, Production)
+        or production.resolve is None
+        or file_mapper
+        or allow_regenerate
+    ):
+        raise ValueError(
+            "PostgreSQL requires Production with a resolve(tenant, subject) identity lookup. Disable uploads and regeneration for queued runs."
+        )
+    if (
+        production
+        and isinstance(production, Production)
+        and not distributed
+        and (production.worker_mode != "both" or production.max_attempts != 1)
+    ):
+        raise ValueError(
+            "Distributed workers and automatic retries require PostgreSQL."
+        )
+    if (
+        storage is not None
+        and not distributed
+        and (
+            not isinstance(storage, (str, PathLike))
+            or not str(storage).strip()
+            or "\x00" in str(storage)
+            or Path(storage).is_dir()
+        )
     ):
         raise ValueError("storage must be a SQLite or JSON file path.")
     from langgraph.pregel import Pregel
 
     is_graph = isinstance(agent, Pregel)
+    if (
+        distributed
+        and is_graph
+        and (
+            production.max_attempts > 1
+            or "sqlite" in type(agent.checkpointer).__module__
+        )
+    ):
+        raise ValueError(
+            "Use a shared durable graph checkpointer and max_attempts=1. Reconcile graph interruptions explicitly."
+        )
     if any(
         fn is not None and not callable(fn)
         for fn in (input_mapper, output_mapper, history_mapper)
@@ -250,7 +293,7 @@ def create_app(
             or str(storage) == ":memory:"
         ):
             raise ValueError(
-                "Production requires a Production policy and persistent SQLite storage. Disable personal imports and debug mode."
+                "Production requires a Production policy and persistent SQLite or PostgreSQL storage. Disable personal imports and debug mode."
             )
         if is_graph and (
             not agent.checkpointer or isinstance(agent.checkpointer, InMemorySaver)
@@ -324,7 +367,14 @@ def serve(
     font: Literal["system", "inter", "serif", "mono"] = "inter",
     custom_css: str | None = None,
     adapter: Callable[[Any], Any]
-    | Literal["crewai", "autogen", "pydantic_ai"]
+    | Literal[
+        "crewai",
+        "autogen",
+        "pydantic_ai",
+        "pydantic_ai_stream",
+        "llama_index",
+        "openai_agents",
+    ]
     | None = None,
     asgi: bool = False,
     production: Production | None = None,

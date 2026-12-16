@@ -82,7 +82,9 @@ class Props(Strict):
     max: Number | None = None
     step: Number = Field(default=1, gt=0)
     options: list[Text] = Field(default_factory=list, max_length=40)
-    kind: Literal["bar", "line", "area", "scatter", "pie"] = "bar"
+    kind: Literal[
+        "bar", "line", "area", "scatter", "pie", "histogram", "heatmap", "candlestick"
+    ] = "bar"
     xKey: Name | None = None
     yKey: Name | None = None
     data: list[dict[Name, Value]] = Field(default_factory=list, max_length=300)
@@ -181,6 +183,21 @@ def validate(raw, allowed, aliases, assets):
             or any(p.xKey not in r or type(r.get(p.yKey)) is not float for r in p.data)
         ):
             raise ValueError("Bad series")
+        if (
+            kind == "chart"
+            and p.kind == "heatmap"
+            and any(type(r.get("intensity")) is not float for r in p.data)
+        ):
+            raise ValueError("A heatmap requires numeric intensity")
+        if kind == "chart" and p.kind == "candlestick":
+            for r in p.data:
+                if any(
+                    type(r.get(k)) is not float for k in ("low", "high", "open")
+                ) or not (
+                    r["low"] <= r["open"] <= r["high"]
+                    and r["low"] <= r[p.yKey] <= r["high"]
+                ):
+                    raise ValueError("Invalid price range")
         if p.action and kind not in ("button", "form"):
             raise ValueError("Invalid action")
         if p.min is not None and p.max is not None and p.min > p.max:

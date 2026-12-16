@@ -1,0 +1,170 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: arvadio
+spec:
+  selector:
+    app: arvadio-api
+  ports:
+    - port: 8501
+      targetPort: 8501
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arvadio-api
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: arvadio-api
+  template:
+    metadata:
+      labels:
+        app: arvadio-api
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: arvadio-api
+      containers:
+        - name: arvadio
+          image: registry.example.com/arvadio-runbook:v1
+          ports:
+            - containerPort: 8501
+          envFrom:
+            - secretRef:
+                name: arvadio-runtime
+          env:
+            - name: ARVADIO_ROLE
+              value: api
+            - name: PGSSLROOTCERT
+              value: /etc/arvadio/ca.pem
+          volumeMounts:
+            - name: directory
+              mountPath: /etc/arvadio
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}
+            limits: {cpu: "2", memory: 1Gi}
+          startupProbe:
+            httpGet: {path: /health, port: 8501}
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet: {path: /health, port: 8501}
+            timeoutSeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /ready, port: 8501}
+            timeoutSeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: directory
+          secret:
+            secretName: arvadio-directory
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: arvadio-api
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: arvadio-api
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: arvadio-worker
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: arvadio-worker
+  template:
+    metadata:
+      labels:
+        app: arvadio-worker
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 45
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: arvadio-worker
+      containers:
+        - name: arvadio
+          image: registry.example.com/arvadio-runbook:v1
+          ports:
+            - containerPort: 8501
+          envFrom:
+            - secretRef:
+                name: arvadio-runtime
+          env:
+            - name: ARVADIO_ROLE
+              value: worker
+            - name: PGSSLROOTCERT
+              value: /etc/arvadio/ca.pem
+          volumeMounts:
+            - name: directory
+              mountPath: /etc/arvadio
+              readOnly: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}
+            limits: {cpu: "2", memory: 1Gi}
+          startupProbe:
+            httpGet: {path: /health, port: 8501}
+            periodSeconds: 5
+            failureThreshold: 24
+          livenessProbe:
+            httpGet: {path: /health, port: 8501}
+            timeoutSeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /ready, port: 8501}
+            timeoutSeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: directory
+          secret:
+            secretName: arvadio-directory
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: arvadio-worker
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: arvadio-worker

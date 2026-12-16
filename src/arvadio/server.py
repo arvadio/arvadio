@@ -88,16 +88,27 @@ def application(
     async def lifespan(app):
         manager.draining = False
         await run_in_threadpool(manager.reconcile)
+        coordinator = None
+        if store.distributed and production.worker_mode != "api":
+            from ._postgres import Coordinator
+
+            coordinator = Coordinator(manager)
+            coordinator.start()
         try:
             yield
         finally:
             manager.draining = True
+            if coordinator:
+                coordinator.halt.set()
+                await run_in_threadpool(coordinator.join, 5)
             for _ in range(50):
                 if not manager.active:
                     break
                 await asyncio.sleep(0.1)
             for control in list(manager.active.values()):
                 control.request_drain("Server stopping")
+            if store.distributed and not manager.active:
+                await run_in_threadpool(store.close)
 
     app = FastAPI(
         title=title,
@@ -124,6 +135,12 @@ def application(
     @app.middleware("http")
     async def guard(request: Request, call_next):
         route = get_route_path(request.scope)
+        if (
+            store.distributed
+            and production.worker_mode == "worker"
+            and route not in ("/health", "/ready")
+        ):
+            return PlainTextResponse("Worker only", 404)
         if not route.startswith("/api/"):
             response = await call_next(request)
             response.headers["Content-Security-Policy"] = (
@@ -201,6 +218,21 @@ def application(
         except SubmissionError as exc:
             return JSONResponse({"detail": str(exc)}, 409)
         except Exception as exc:  # noqa: BLE001 - never expose provider details
+            if store.distributed and isinstance(
+                exc,
+                (
+                    ConnectionError,
+                    store.db.driver.OperationalError,
+                    store.db.driver.InterfaceError,
+                ),
+            ):
+                return JSONResponse(
+                    {
+                        "detail": "Storage temporarily unavailable. Reload the conversation and retry with the same request key."
+                    },
+                    503,
+                    headers={"Retry-After": "5"},
+                )
             code, hint = diagnosis(exc)
             if code == "RUN01":
                 hint = "Could not load this conversation. Check the saver connection and message format."
@@ -224,8 +256,10 @@ def application(
     @app.get("/ready")
     def ready():
         try:
-            if manager.draining or (
-                production and production.ready and production.ready() is not True
+            if (
+                manager.draining
+                or (store.distributed and not store.ready())
+                or (production and production.ready and production.ready() is not True)
             ):
                 raise RuntimeError
             if isinstance(store, Store):
@@ -292,7 +326,9 @@ def application(
     def usage(request: Request, after: int = 0):
         """Owner-scoped run counts since a Unix timestamp. Missing usage is unknown."""
         if not isinstance(store, Store):
-            raise HTTPException(422, "Use SQLite metadata to export run usage.")
+            raise HTTPException(
+                422, "Use SQLite or PostgreSQL metadata to export run usage."
+            )
         return {
             "format": "arvadio-usage-1",
             "runs": store.usage(request.state.owner, after),
@@ -408,11 +444,16 @@ def application(
         owner = request.state.owner
         store.get(owner, body.id)
         request_key = request.headers.get("idempotency-key")
+        if store.distributed and not request_key:
+            raise HTTPException(
+                422, "Use an Idempotency-Key for distributed submissions."
+            )
         if request_key is not None and (
             not 1 <= len(request_key) <= 128 or not isinstance(store, Store)
         ):
             raise HTTPException(
-                422, "Use a 1–128 character idempotency key with SQLite metadata."
+                422,
+                "Use a 1–128 character idempotency key with SQLite or PostgreSQL metadata.",
             )
         digest = (
             hashlib.sha256(
