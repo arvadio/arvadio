@@ -10,7 +10,7 @@ from langchain_core.messages import AIMessage
 
 from arvadio import Display
 from arvadio._ui.capabilities import Registry
-from arvadio._ui.model import relevant, select, surface
+from arvadio._ui.model import select, surface
 
 
 def replay(row, correct):
@@ -19,7 +19,12 @@ def replay(row, correct):
         mode="components", tool_schema="simple", drop_table_chart_hints=correct
     )
     prompt = row["prompt"]
-    allowed = select(prompt, reg.allowed(), reg) if relevant(prompt, reg) else ()
+    # Reproduce the original exposure decision, even after routing evolves.
+    allowed = (
+        tuple(row["allowed"])
+        if "allowed" in row
+        else (select(prompt, reg.allowed(), reg) if row["offered"] else ())
+    )
     if bool(allowed) != row["offered"]:
         raise ValueError(f"Routing changed on trial {row['trial']}")
     raw = row["raw"]

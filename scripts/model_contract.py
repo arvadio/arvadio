@@ -31,10 +31,15 @@ CASES = [
 
 
 def main(folder, variant, extended=False):
+    weights = {
+        "0.6B": "d43d836fc5e240df9013733ccd214972c5d21bd9ec47e574e4f1e359cf90aed0",
+        "1.7B": "3763020b62164be3d9c31dc6b15aa042052f5a9da846e991f6c45e0f1a6dced7",
+    }
+    size = "1.7B" if "--large" in sys.argv else "0.6B"
     for name, digest in [
         (
             "model_q4.onnx",
-            "d43d836fc5e240df9013733ccd214972c5d21bd9ec47e574e4f1e359cf90aed0",
+            weights[size],
         ),
         (
             "tokenizer.json",
@@ -45,7 +50,11 @@ def main(folder, variant, extended=False):
             "7c5194eecfd95a4dcbd6b4b502af785d2541fd65a388d1cae7ad43693c67b802",
         ),
     ]:
-        if sha256((folder / name).read_bytes()).hexdigest() != digest:
+        check = sha256()
+        with (folder / name).open("rb") as f:
+            while block := f.read(1024 * 1024):
+                check.update(block)
+        if check.hexdigest() != digest:
             raise ValueError(name)
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = 2
@@ -62,9 +71,21 @@ def main(folder, variant, extended=False):
         from arvadio import Display
 
         registry.display = Display(mode="components", tool_schema=variant)
-    from display_cases import cases
+    from display_cases import cases, followup_cases
 
     dataset = list(cases()) if extended else [(k, p, []) for k, p in CASES] * 3
+    if "--followup" in sys.argv:
+        dataset = list(followup_cases())
+    checkpoint = (
+        Path(sys.argv[sys.argv.index("--resume") + 1])
+        if "--resume" in sys.argv
+        else None
+    )
+    previous = []
+    if checkpoint and checkpoint.exists():
+        previous = [json.loads(line) for line in checkpoint.read_text().splitlines()]
+        if len(previous) > len(dataset):
+            raise ValueError("Checkpoint is longer than the selected evaluation")
     for trial, (expected, prompt, history) in enumerate(dataset):
         allowed = (
             select(prompt, registry.allowed(), registry)
@@ -85,12 +106,20 @@ def main(folder, variant, extended=False):
         tokens = tokenizer.encode(prefix).ids
         record = {
             "trial": trial,
+            "model": "Qwen3-" + size + "-Q4",
+            "variant": variant,
+            "input_sha256": sha256(prefix.encode()).hexdigest(),
             "history": history,
             "expected": expected,
             "prompt": prompt,
             "input_tokens": len(tokens),
             "offered": bool(allowed),
+            "allowed": list(allowed),
         }
+        if trial < len(previous):
+            if not record.items() <= previous[trial].items():
+                raise ValueError(f"Configuration or prompt mismatch at trial {trial}")
+            continue
         past = {
             i.name: np.empty((1, 8, 0, 128), np.float32)
             for i in session.get_inputs()[3:]
@@ -142,7 +171,12 @@ def main(folder, variant, extended=False):
                 record["actual"] = item["spec"]["type"]
             except (ValueError, KeyError, TypeError, AttributeError) as exc:
                 record.update(actual="invalid", exception=type(exc).__name__)
-        print(json.dumps(record, ensure_ascii=False), flush=True)
+        line = json.dumps(record, ensure_ascii=False)
+        if checkpoint:
+            with checkpoint.open("a", encoding="utf-8") as out:
+                print(line, file=out, flush=True)
+        else:
+            print(line, flush=True)
 
 
 if __name__ == "__main__":

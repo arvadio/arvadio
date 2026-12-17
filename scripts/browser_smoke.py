@@ -75,5 +75,36 @@ with sync_playwright() as pl:
     box.press("Enter")
     p.get_by_text("Turn 1 · You said Lost acknowledgment", exact=True).wait_for()
     assert len(admissions) == 2 and len(set(admissions)) == 1, admissions
+    p.unroute("**/api/run")
+    for admitted in (False, True):
+        attempts, executions = [], []
+
+        def gateway(
+            route, *, admitted=admitted, attempts=attempts, executions=executions
+        ):
+            attempts.append(
+                (route.request.headers["idempotency-key"], route.request.post_data)
+            )
+            if admitted or len(attempts) > 1:
+                reply = route.fetch()
+                assert reply.ok
+                executions.append(reply.json()["execution"])
+            if len(attempts) == 1:
+                route.fulfill(status=502, content_type="text/html", body="Bad Gateway")
+            else:
+                route.fulfill(response=reply)
+
+        p.route("**/api/run", gateway)
+        p.get_by_role("button", name="New chat", exact=True).click()
+        prompt = f"Gateway reset admitted {admitted}"
+        box.fill(prompt)
+        box.press("Enter")
+        p.get_by_text(f"Turn 1 · You said {prompt}", exact=True).wait_for()
+        assert len(attempts) == 2 and len(set(attempts)) == 1
+        assert len(executions) == 1 + int(admitted) and len(set(executions)) == 1, (
+            admitted,
+            executions,
+        )
+        p.unroute("**/api/run")
     b.close()
 print("Streaming, refresh, attachment, switching, cancellation and widths passed.")

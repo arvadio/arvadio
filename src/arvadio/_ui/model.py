@@ -33,7 +33,10 @@ def relevant(prompt, registry):
         return config.intent == "always" or prompt.lower().startswith("/ui ")
     return isinstance(prompt, str) and (
         re.search(
-            r"gráfico|gráfica|tabla|formulario|diagramme|tableau|grafik|tabelle|चार्ट|तालिका|图表|表格|グラフ|مخطط|make (it|that) editable",
+            r"\b(?:gráfic[oa]s?|grafic[oi]|tablas?|tabelas?|tabell[ae]|tabel(?:len)?|"
+            r"formul[aá]rios?|formulaires?|formulare?|formulier(?:en)?|modul[oi] per|"
+            r"diagrammes?|tableaux?|grafik(?:en)?|(?:staaf|lijn)?grafiek(?:en)?)\b|"
+            r"चार्ट|तालिका|फ़?ॉर्म|图表|表格|表单|グラフ|表に|フォーム|مخطط|جدول|نموذج|make (it|that) editable",
             prompt,
             re.IGNORECASE,
         )

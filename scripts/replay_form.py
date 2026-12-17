@@ -17,8 +17,7 @@ from playwright.sync_api import sync_playwright
 import arvadio
 
 
-def run(path):
-    record = json.loads(path.read_text().splitlines()[3])
+def run(record, extended):
     assert record["expected"] == "form" and record["actual"] == "form"
     call = json.loads(record["raw"].split("<tool_call>")[1].split("</tool_call>")[0])
     received = []
@@ -76,6 +75,46 @@ def run(path):
                 box.fill(record["prompt"])
                 box.press("Enter")
                 send = page.get_by_role("button", name="Send to assistant")
+                if extended:
+                    expected = {}
+                    for i, field in enumerate(call["arguments"]["fields"]):
+                        control = page.get_by_label(field["label"], exact=True)
+                        kind = field["type"]
+                        assert control.evaluate("el=>el.type") == (
+                            "text" if kind == "input" else kind
+                        )
+                        assert control.evaluate("el=>el.required") == field.get(
+                            "required", False
+                        )
+                        if field.get("required"):
+                            send.click()
+                            assert not control.evaluate("el=>el.checkValidity()")
+                            assert not received
+                        value = {
+                            "checkbox": True,
+                            "date": "2027-05-11",
+                            "input": "Sample",
+                        }[kind]
+                        if kind == "checkbox":
+                            control.check()
+                        else:
+                            control.fill(value)
+                        expected[f"field{i}"] = value
+                    dialog = page.get_by_role("dialog", name="Review values")
+                    send.click()
+                    dialog.get_by_role("button", name="Cancel").click()
+                    assert not received
+                    send.click()
+                    dialog.get_by_role("button", name="Confirm and send").click()
+                    page.get_by_text("Recorded once", exact=True).wait_for()
+                    assert received == [expected], (record["trial"], received)
+                    print(
+                        "Verified recorded controls and one confirmation",
+                        record["trial"],
+                        flush=True,
+                    )
+                    browser.close()
+                    return
                 send.click()
                 city = page.get_by_label("City", exact=True)
                 assert not city.evaluate("(el)=>el.checkValidity()")
@@ -109,4 +148,11 @@ def run(path):
 
 
 if __name__ == "__main__":
-    run(Path(sys.argv[1]))
+    rows = list(map(json.loads, Path(sys.argv[1]).read_text().splitlines()))
+    if "--extended" in sys.argv:
+        forms = [row for row in rows if row["actual"] == "form"]
+        assert len(forms) == 10
+        for row in forms:
+            run(row, True)
+    else:
+        run(rows[3], False)

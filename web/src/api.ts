@@ -95,15 +95,24 @@ export async function api<T>(
     new UnknownAdmission(
       "Submission status unknown. Check the saved thread before sending again.",
     );
-  const r = await send()
-    .catch((err) => {
-      if (key) return send();
-      throw err;
-    })
-    .catch((err) => {
-      if (path === "run") throw unknown();
+  // The proxy may lose a response either side of admission. A keyed run
+  // gets one retry with the original serialized body and key, never a new run.
+  let r: Response;
+  try {
+    const first = await send().catch((err) => {
+      if (key) return undefined;
       throw err;
     });
+    if (!first || (key && path === "run" && first.status === 502)) {
+      if (first?.body) await first.body.cancel();
+      r = await send();
+    } else {
+      r = first;
+    }
+  } catch (err) {
+    if (path === "run") throw unknown();
+    throw err;
+  }
   if (path === "run" && r.status >= 500) throw unknown();
   const json = await r.json().catch(() => {
     if (path === "run") throw unknown();

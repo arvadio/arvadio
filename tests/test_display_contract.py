@@ -269,3 +269,48 @@ def test_table_correction_is_opt_in_and_does_not_touch_actions():
             show({**args, **patch})
     with pytest.raises(ValueError):
         show(args, {"name": "send", "args": {}, "id": "business"})
+
+
+@pytest.mark.parametrize(
+    ("prompt", "expected"),
+    [
+        ("Affiche le formulaire de contact", "form"),
+        ("Erstelle ein Formular zur Anmeldung", "form"),
+        ("नया फ़ॉर्म दिखाओ", "form"),
+        ("連絡先フォームを表示", "form"),
+        ("把清单做成表单", "form"),
+        ("Crie uma tabela de receitas", "table"),
+        ("اعرض جدول المواعيد", "table"),
+        ("Crea un grafico dei costi", "chart"),
+        ("Laat een lijngrafiek zien", "chart"),
+        ("売上を表にまとめる", "table"),
+    ],
+)
+def test_multilingual_tool_available(prompt, expected):
+    from arvadio._ui.model import select
+
+    reg = Registry(
+        "components",
+        {},
+        {},
+        None,
+        None,
+        arvadio.Display(mode="components", tool_schema="simple"),
+    )
+    assert relevant(prompt, reg)
+    tools = definitions(select(prompt, reg.allowed(), reg), reg)
+    assert expected in tools[0]["function"]["parameters"]["properties"]["type"]["enum"]
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "Explain photosynthesis",
+        "What is a formula?",
+        "What does portable mean?",
+        "Bonjour",
+        "How is performance measured?",
+    ],
+)
+def test_plain_conversation_does_not_offer_tools(prompt):
+    assert not relevant(prompt, Registry("components", {}, {}, None, None))

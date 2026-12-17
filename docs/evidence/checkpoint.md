@@ -1,0 +1,38 @@
+# V3 development checkpoint
+
+Release blocked pending final validation and explicit review. Initial target 90%, final target 95% for both selection and first-pass validity. Any duplicate or unauthorized action fails the gate. Hosted providers remain unverified. No API spend.
+
+## Reproduce the matched model comparison
+
+Use the versions and 0.6B checkpoint in [the validation record](v3.md). For the 1.7B model use onnx-community/Qwen3-1.7B-ONNX revision 3231b522c6e703b2f9b3cd8ea27426a1289a02f2. Store onnx/model_q4.onnx at the root of the model directory with tokenizer.json and tokenizer_config.json. Both models use the same tokenizer hashes, Q4 format, greedy decoding, thinking off, 192-token cap, two inference threads and the original 100 scenarios.
+
+```sh
+baseline=$(mktemp -d)
+git archive a522469 src | tar -x -C "$baseline"
+PYTHONPATH="$baseline/src" python scripts/model_contract.py /path/to/qwen17 simple --large --extended --resume qwen17-baseline.jsonl
+python scripts/score_display.py --extended qwen17-baseline.jsonl
+PYTHONPATH="$baseline/src" python scripts/replay_extended.py qwen17-baseline.jsonl
+```
+
+Rerunning the capture command checks each completed prompt, model size, catalog and input digest before continuing. Never concatenate partial runs or compare a different prompt set as a model improvement. A separate 30-case follow-up evaluates updated language routing using `--followup` in place of `--extended`. Its tasks differ from the baseline.
+
+## Observed failure boundaries
+
+The 50 first-pass failures in the original 100 break down as follows.
+
+- 16 requests never received a tool. This is a framework routing failure. The auto keyword matcher missed several language variants. Ten new independent routing examples reproduced missing tools before the change and passed afterwards. This only proves exposure.
+- 6 requests received tools and returned text. The model sometimes wrote pseudo-tool JSON or Markdown instead of issuing a call. Parsing arbitrary text as a trusted action would be unsafe.
+- 9 malformed calls and 2 incomplete or multiple envelopes failed selection. The token budget and provider format are possible contributors. A truncated response must never trigger execution.
+- 9 chart requests selected a table and one selected an unsupported type. The simple schema exposes neighboring types and unrelated fields together. This confounds model ability with framework design.
+- 7 selected the right type but failed validation. Three had redundant table chart hints, four had invalid shapes, forbidden fields or missing required data. The correction recovered only those three tables. No retry may manufacture missing values.
+- 3 of the 10 accepted forms failed the semantic checks. All 10 passed actual Chromium control, cancellation and confirmation tests. Control correctness cannot compensate for missing requirements.
+
+## Endurance investigation
+
+At 19:52:42 and 20:54:39 UTC on 16 December 2026, nginx 1.31.11 logged connection reset while reading headers from API replica 1 then replica 2 on POST /api/run. PostgreSQL retained two empty chats created at those seconds with zero associated runs. No replica restart was observed. This supports failure before durable admission. No packet capture was available to prove why the peer reset.
+
+[NGINX upstream documentation](https://nginx.org/en/docs/http/ngx_http_upstream_module.html#keepalive) describes default upstream reuse since 1.29.7. Reusing an idle connection near Uvicorn's five-second expiry is one hypothesis. The next cluster fixture retires cached connections after two seconds. The original running trial keeps its existing configuration. Do not attribute changes to that mitigation until a matched repeat. Never allow the proxy to blindly replay non-idempotent actions.
+
+The Chromium regression in scripts/browser_smoke.py initially timed out on a synthetic pre-admission 502. The first post-change attempt also uncovered a test callback parameter shadowed by Playwright's request argument. Using keyword-only captured values fixed that test harness bug. Both pre- and post-admission cases passed with the original body and key, two attempts and one distinct execution. This tests the browser recovery path. The existing Locust client still counts every raw 502 as a failure.
+
+Replay the recorded forms with `python scripts/replay_form.py docs/evidence/extended.jsonl --extended`. The integrated suite passed 278 tests locally on Python 3.12 with PostgreSQL 16. See the separate CI run for cross-version results.

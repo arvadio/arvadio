@@ -140,3 +140,49 @@ def cases():
                     template.format(topic=topic, name=name, date=date, a=a, b=b),
                     [],
                 )
+
+
+def followup_cases():
+    """New prompts with different tasks and values. Never used as examples."""
+    for kind, prompts in {
+        "table": [
+            "Fais un tableau des stocks : Lyon 23 et Rennes 14.",
+            "Tabela de devoluções: loja A 3, loja B 8.",
+            "Zeige eine Tabelle mit Stückzahlen für Juli 16 und August 29.",
+            "売上を表にまとめて。大阪は19、京都は31。",
+            "اعرض جدول ساعات العمل. السبت ٤ والأحد ٧.",
+            "Maak een tabel van fouten per versie: v2 7, v3 0.",
+            "Tabella dei costi: affitto 520, energia 65.",
+            "列出库存表格：铅笔 12，书 8。",
+        ],
+        "chart": [
+            "Grafico a barre dei guasti: lunedì 5, martedì 9.",
+            "Maak een lijngrafiek van de temperatuur: 9 uur 18, 10 uur 21.",
+            "Un graphique des durées sous forme de diagramme en barres. Bus 40, train 21.",
+            "売上の棒グラフを作成。1月70、2月65。",
+            "Make a line chart of daily signups. Saturday seven, Sunday ten.",
+            "Haz un gráfico de barras con las horas por tarea: diseño 6, pruebas 12.",
+            "दूध 20 और चाय 10 का बार चार्ट बनाओ।",
+            "以图表展示月收入，一月200，二月310。",
+        ],
+        "form": [
+            "Formulaire avec adresse obligatoire et date facultative.",
+            "Ich brauche ein Formular für die Telefonnummer und ein Rückrufdatum.",
+            "कृपया नाम और उम्र के लिए फ़ॉर्म बनाएँ।",
+            "予約フォームを作って。名前と希望日だけ。",
+            "创建设备借用表单，填写工号和日期。",
+            "أنشئ نموذج طلب إجازة بالاسم والتاريخ.",
+            "Formulário com nome obrigatório e idade opcional.",
+            "Maak een formulier met naam en een selectievakje voor toestemming.",
+        ],
+        "text": [
+            "What does data visualization mean?",
+            "Why are my inventory totals negative?",
+            "Wie funktioniert ein Thermometer?",
+            "明日の打ち合わせの挨拶を書いてください。",
+            "Explique la différence entre une date et une durée.",
+            "I don't have any data yet. Ask what I need before making a chart.",
+        ],
+    }.items():
+        for prompt in prompts:
+            yield kind, prompt, []
