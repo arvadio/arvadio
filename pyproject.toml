@@ -7,7 +7,7 @@ name = "arvadio"
 version = "0.12.0.dev0"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
-description = "A local playground for Python AI agents with LangChain and LangGraph, streaming, approvals and interactive responses."
+description = "AI Agent Development Toolkit for Python. Run agents locally, inspect tool calls and test interactive responses."
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
 authors = [

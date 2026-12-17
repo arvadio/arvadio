@@ -92,7 +92,7 @@ Ask “Show a loan calculator for $12,000 at 5% over two years.” Change `gener
 
 `arvadio.ui` binds the permitted definitions and preserves a validated result in the returned AIMessage metadata. Return the entire message in state. Converting it to `answer.content` loses the widget. On the next turn the provider sees a normal assistant message with no outstanding display tool request. The server checks the component types again before emitting UI events. One valid answer takes one model call.
 
-A rejected schema or malformed arguments can trigger one additional text-only call if no usable text exists. The helper retries only the model. A completed graph or business action is never repeated for rendering. Open Activity for `UI01`. For debugging, run locally with `arvadio run app.py --debug --no-share`. See [UI fallback](/errors/#ui01).
+In 0.11.0 a rejected schema or malformed arguments can trigger one additional text-only call if no usable text exists. In development this requires explicit [retry consent](/interactive/#recovery-and-migration). The helper retries only the model. A completed graph or business action is never repeated for rendering. Open Activity for `UI01`. For debugging, run locally with `arvadio run app.py --debug --no-share`. See [UI fallback](/errors/#ui01).
 
 ### Example with ChatGroq
 

@@ -425,10 +425,12 @@ function Room({
           return;
         }
         try {
+          if (!prompt.trim()) {
+            fail("Add a message describing what to do with the attachments.");
+            return;
+          }
           await run({
-            prompt: prompt.trim()
-              ? prompt
-              : "Summarize the attached documents.",
+            prompt,
             files: await Promise.all(files.map(encode)),
           });
         } catch (e) {

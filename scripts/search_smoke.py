@@ -1,0 +1,51 @@
+"""Exercise the built documentation with a synthetic local-only traceback."""
+
+import shutil
+import sys
+
+from playwright.sync_api import sync_playwright
+
+url = sys.argv[1]
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+    for width in (375, 1280):
+        page = browser.new_page(viewport={"width": width, "height": 780})
+        errors = []
+        requests = []
+        page.on("pageerror", lambda error, errors=errors: errors.append(str(error)))
+        page.on(
+            "request",
+            lambda r, requests=requests: requests.append(r.url + (r.post_data or "")),
+        )
+        page.set_default_timeout(8000)
+        page.goto(url)
+        assert page.title() == "Arvadio — AI Agent Development Toolkit"
+        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+        page.locator("button[data-open-modal]").click()
+        query = page.locator("#starlight__search input").first
+        query.fill("arvadio threds")
+        panel = page.locator(".lookup")
+        panel.locator("a[href='/chat-history/']").first.wait_for()
+        panel.locator("input").uncheck()
+        assert query.input_value() == "arvadio threds"
+        assert not panel.locator("a[href='/chat-history/']").count()
+        panel.locator("input").check()
+        query.evaluate("""input=>{
+          const clipboardData=new DataTransfer();
+          clipboardData.setData('text/plain','Traceback\\nsecret-fixture-42 <script>\\nGroq tool_use_failed /spec/schema_version')
+          input.dispatchEvent(new ClipboardEvent('paste',{clipboardData,bubbles:true,cancelable:true}))
+        }""")
+        panel.locator("a[href='/errors/#ui01']").wait_for()
+        assert "secret-fixture-42" in panel.locator("textarea").input_value()
+        assert "secret-fixture-42" not in panel.inner_text()
+        page.keyboard.press("Escape")
+        page.wait_for_function(
+            "!document.querySelector('site-search dialog').open && !document.querySelector('.lookup textarea').value"
+        )
+        assert not panel.locator("textarea").input_value()
+        assert "secret-fixture-42" not in str(requests) + page.url + page.evaluate(
+            "JSON.stringify([localStorage,sessionStorage])"
+        )
+        assert not errors, errors
+        print(width, "search checks passed")
+        page.close()

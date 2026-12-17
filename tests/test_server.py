@@ -345,3 +345,151 @@ def test_display_validation_is_private_and_side_effect_free():
             )
             assert c.get("/api/chat", params={"id": tid}).json()["history"] == []
     assert not called
+
+
+def test_news_graph_parity(tmp_path):
+    compare_news(tmp_path)
+
+
+def compare_news(tmp_path, generate=None):
+    """Same ChatGroq client, isolated SQLite stores, no outbound requests."""
+    import httpx
+    from langchain_core.messages import HumanMessage
+    from langchain_groq import ChatGroq
+    from langgraph.graph import END
+
+    question = "give me latest news of india today"
+    fixture = [
+        "I'm sorry, ",
+        "but I don't have access to real-time news updates. ",
+        "However, I can help you find reliable news sources.\n\n",
+        "Would you like that?",
+    ]
+    requests = []
+    inputs = []
+    outputs = []
+
+    def respond(request):
+        body = json.loads(request.content)
+        requests.append(body)
+        assert body["stream"] is True
+        events = []
+        pieces = list(generate(body["messages"])) if generate else fixture
+        for i, text in enumerate(pieces):
+            delta = {"content": text}
+            if i == 0:
+                delta["role"] = "assistant"
+            events.append(
+                "data: "
+                + json.dumps(
+                    {
+                        "id": "chatcmpl-test",
+                        "object": "chat.completion.chunk",
+                        "model": body["model"],
+                        "created": 1,
+                        "choices": [
+                            {
+                                "index": 0,
+                                "delta": delta,
+                                "finish_reason": "stop"
+                                if i == len(pieces) - 1
+                                else None,
+                            }
+                        ],
+                    }
+                )
+                + "\n\n"
+            )
+        return httpx.Response(
+            200,
+            text="".join(events) + "data: [DONE]\n\n",
+            headers={"Content-Type": "text/event-stream"},
+        )
+
+    def node(state):
+        inputs.append([(m.type, m.content) for m in state["messages"]])
+        response = model.invoke(state["messages"])
+        outputs.append(response.content)
+        return {"messages": [response]}
+
+    builder = (
+        StateGraph(MessagesState)
+        .add_node("chat", node)
+        .add_edge(START, "chat")
+        .add_edge("chat", END)
+    )
+    with httpx.Client(transport=httpx.MockTransport(respond)) as http:
+        model = ChatGroq(
+            model="openai/gpt-oss-20b", api_key="offline", http_client=http
+        )
+        for existing in (False, True):
+            connections = [
+                sqlite3.connect(
+                    tmp_path / f"{existing}-{i}.db", check_same_thread=False
+                )
+                for i in range(2)
+            ]
+            native, served = [
+                builder.compile(checkpointer=SqliteSaver(c)) for c in connections
+            ]
+            config = {"configurable": {"thread_id": "1"}}
+            if existing:
+                native.update_state(
+                    config,
+                    {"messages": [("user", "Hello"), ("assistant", "Hi!")]},
+                    as_node="chat",
+                )
+                connections[0].backup(connections[1])
+            server = arvadio.create_app(
+                served,
+                db=connections[1],
+                threads=True,
+                stream=True,
+                storage=tmp_path / f"index-{existing}.db",
+            )
+            assert server.state.manager.registry.mode == "off"
+            with client(server) as c:
+                if existing:
+                    tid = c.get("/api/chats?refresh=true").json()[0]["id"]
+                    assert tid == "1"
+                else:
+                    tid = c.post("/api/chats").json()["id"]
+                    config = {"configurable": {"thread_id": tid}}
+                native_text = "".join(
+                    chunk.content
+                    for chunk, _ in native.stream(
+                        {"messages": [HumanMessage(content=question)]},
+                        config=config,
+                        stream_mode="messages",
+                    )
+                )
+                row, chunks = turn(c, tid, prompt=question)
+                expected = ([("human", "Hello"), ("ai", "Hi!")] if existing else []) + [
+                    ("human", question)
+                ]
+                assert inputs[-2:] == [expected, expected]
+                assert requests[-1] == requests[-2]
+                assert "tools" not in requests[-1]
+                assert requests[-1]["messages"] == [
+                    {
+                        "role": "user" if role == "human" else "assistant",
+                        "content": content,
+                    }
+                    for role, content in expected
+                ]
+                assert outputs[-2:] == [native_text] * 2
+                assert row["history"][-1][1] == native_text
+                if not generate:
+                    assert native_text == "".join(fixture)
+                assert (
+                    "".join(event.get("delta", "") for event in chunks) == native_text
+                )
+                for graph in [native, served]:
+                    assert [
+                        (m.type, m.content)
+                        for m in graph.get_state(config).values["messages"]
+                    ] == expected + [("ai", native_text)]
+            for connection in connections:
+                connection.close()
+    assert len(requests) == len(inputs) == len(outputs) == 4
+    return list(zip(requests, outputs, strict=True))

@@ -26,3 +26,65 @@ import SocialIcons from '@astrojs/starlight/components/SocialIcons.astro'
     background: var(--sl-color-gray-6);
   }
 </style>
+<template id="local-search">
+  <section class="lookup" aria-label="Local troubleshooting">
+    <details>
+      <summary>Paste an error or traceback</summary>
+      <textarea rows="4" aria-label="Error or traceback" autocomplete="off" spellcheck="false" placeholder="Processed in this tab. Remove secrets before pasting."></textarea>
+      <button type="button">Clear error</button>
+    </details>
+    <label><input type="checkbox" checked /> Include spelling suggestions</label>
+    <div aria-live="polite"></div>
+  </section>
+</template>
+<script>
+  import catalog from '../catalog.json'
+  import { lookup } from '../lookup.mjs'
+  const dialog = document.querySelector('site-search dialog')!
+  const host = dialog.querySelector('.search-container')
+  if (host) {
+    const template = document.querySelector<HTMLTemplateElement>('#local-search')!
+    host.prepend(template.content.cloneNode(true))
+    const panel=host.querySelector<HTMLElement>('.lookup')!
+    const paste=panel.querySelector('textarea')!
+    const check=panel.querySelector('input')!
+    const output=panel.querySelector('div')!
+    const field=()=>host.querySelector<HTMLInputElement>('#starlight__search input')
+    function update(){
+      output.replaceChildren()
+      const text=paste.value || field()?.value || ''
+      if (!text.trim()) return
+      const {results,tooLong}=lookup(text,catalog,check.checked)
+      if(tooLong){output.textContent='Over 32,768 characters. Paste a shorter excerpt including the final error.'; return}
+      if(!results.length && paste.value) output.textContent='No close match. Try the exception name or error code.'
+      for(const hit of results){
+        const a=document.createElement('a')
+        a.href=hit.href
+        a.textContent=hit.label+(hit.alias?' · Similar to “'+hit.alias+'”':'')
+        output.append(a)
+      }
+    }
+    host.addEventListener('input',update)
+    function clear(){paste.value=''; update()}
+    panel.querySelector('button')!.onclick=()=>{clear();paste.focus()}
+    dialog.addEventListener('close',clear)
+    dialog.querySelector('.dialog-frame')?.addEventListener('keydown', (event)=>{if((event as KeyboardEvent).key==='Escape')clear()})
+    host.addEventListener('paste',(event)=>{
+      const text=(event as ClipboardEvent).clipboardData?.getData('text/plain')
+      if(event.target===field() && text && (/\n|\r/.test(text)||text.length>240)){
+        event.preventDefault()
+        panel.querySelector('details')!.open=true
+        paste.value=text
+        paste.focus()
+        update()
+      }
+    })
+  }
+</script>
+<style>
+  .lookup {padding:.65rem 1rem;font-size:.875rem;max-height:44vh;overflow:auto}
+  .lookup summary,.lookup button {cursor:pointer;color:var(--sl-color-text-accent)}
+  .lookup button {background:none;border:none;padding:.5rem}
+  .lookup textarea {display:block;width:100%;font:inherit}
+  .lookup :global(a) {display:block;padding:.4rem 0;overflow-wrap:anywhere}
+</style>

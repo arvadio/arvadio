@@ -20,7 +20,7 @@ class Display(BaseModel):
     exclude: list[str] = Field(default_factory=list)
     tool_schema: Literal["compact", "typed", "simple"] = "compact"
     drop_table_chart_hints: bool = False
-    instructions: str = Field(default="", max_length=2000)
+    retry_without_ui: bool = False
     intent: Literal["auto", "always", "explicit"] | Callable[[str], bool] = "auto"
     repair: Callable[[dict, str], dict] | None = None
     project: Callable[[str, str], str] | None = None

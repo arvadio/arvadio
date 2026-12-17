@@ -200,7 +200,7 @@ def test_groq_ui_rejection_retries_only_model(provider_stream, server_stream, wr
         )
         app = arvadio.create_app(
             graph if wrapped else model,
-            generative_ui="components",
+            generative_ui=arvadio.Display(mode="components", retry_without_ui=True),
             stream=server_stream,
         )
         with TestClient(
@@ -221,3 +221,6 @@ def test_groq_ui_rejection_retries_only_model(provider_stream, server_stream, wr
             assert "private-value" not in json.dumps(row)
             assert calls == ([1] if wrapped else [])
             assert [bool(body.get("tools")) for body in requests] == [True, False]
+            assert [body["messages"] for body in requests] == [
+                [{"role": "user", "content": "loan calculator"}]
+            ] * 2

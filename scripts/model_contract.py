@@ -14,7 +14,7 @@ from langchain_core.messages import AIMessage
 from tokenizers import Tokenizer
 
 from arvadio._ui.capabilities import Registry
-from arvadio._ui.model import definitions, instructions, relevant, select, surface
+from arvadio._ui.model import definitions, relevant, select, surface
 
 CASES = [
     ("text", "Say hello in one sentence."),
@@ -93,10 +93,6 @@ def main(folder, variant, extended=False):
             else ()
         )
         messages = [*history, {"role": "user", "content": prompt}]
-        if allowed:
-            messages.insert(
-                0, {"role": "system", "content": instructions(registry, allowed)}
-            )
         prefix = template.render(
             messages=messages,
             tools=definitions(allowed, registry) if variant else definitions(allowed),

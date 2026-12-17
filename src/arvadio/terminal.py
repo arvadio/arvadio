@@ -127,6 +127,7 @@ def ready(
             "Full (experimental previews)" if mode == "full" else "Components",
         )
         row("UI guide", "arvadio docs generative-ui")
+        guidance(console, ui)
     if debug:
         row("Debug", "On · developer details enabled")
     issue = "https://github.com/arvadio/arvadio/issues/new?template=bug.yml"
@@ -148,3 +149,53 @@ def shutdown(*, complete=False):
     else:
         _write(console, "Stopping Arvadio…", "bold cyan")
         _write(console, "Closing connections and finishing active work.", "dim")
+
+
+def guidance(console, ui):
+    """Describe only public names in the effective function schemas."""
+    from ._ui.capabilities import Registry
+    from ._ui.model import definitions
+
+    mode = getattr(ui, "mode", ui)
+    if mode == "off":
+        return
+    registry = (
+        ui
+        if isinstance(ui, Registry)
+        else Registry(mode, {}, {}, None, None, None if isinstance(ui, str) else ui)
+    )
+    functions = definitions(registry.allowed(mode == "full"), registry)
+    lines = []
+    for item in functions:
+        fn = item["function"]
+        name = fn["name"]
+        if name == "render_ui":
+            schema = fn["parameters"]
+            props = schema["properties"].get("spec", schema)["properties"]
+            kinds = props["type"]["enum"]
+            lines.append(
+                f"Use {name} when an interactive view helps the user. Choose the simplest suitable type available for this request from {', '.join(kinds)}."
+            )
+        elif name == "create_mini_app":
+            lines.append(f"Use {name} for a point moving along a path in a sandbox.")
+        elif name == "create_custom_app":
+            lines.append(
+                f"Use {name} for custom offline HTML, CSS and JavaScript when simpler tools cannot meet the request. Make every control functional inside the sandbox."
+            )
+    if not lines:
+        return
+    _write(console, f"Arvadio — Generative UI · {mode.title()}", "bold cyan")
+    _write(
+        console,
+        "Add this text to your agent's system prompt when using these tools:",
+        "bold",
+    )
+    _write(console, "")
+    for line in [
+        *lines,
+        "Follow each available tool's schema and use accurate data. Answer ordinary questions naturally without calling display tools.",
+    ]:
+        _write(console, line)
+    _write(console, "")
+    _write(console, f"https://arvadio.github.io/interactive/#{mode}-mode", "cyan")
+    _write(console, f"Standard catalog: arvadio prompt {mode}", "dim")

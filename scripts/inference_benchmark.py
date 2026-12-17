@@ -32,7 +32,7 @@ QUESTIONS = [
 ]
 
 
-def load_model(folder):
+def load_model(folder, *, max_tokens=32):
     for name, digest in [
         (
             "model_q4.onnx",
@@ -56,7 +56,17 @@ def load_model(folder):
     )
 
     def generate(prompt):
-        prefix = f"<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+        messages = (
+            prompt
+            if isinstance(prompt, list)
+            else [{"role": "user", "content": prompt}]
+        )
+        prefix = (
+            "".join(
+                f"<|im_start|>{m['role']}\n{m['content']}<|im_end|>\n" for m in messages
+            )
+            + "<|im_start|>assistant\n"
+        )
         tokens = tok.encode(prefix).ids
         past = {
             i.name: np.empty((1, 3, 0, 64), np.float32)
@@ -65,7 +75,7 @@ def load_model(folder):
         previous = ""
         output = []
         pos = 0
-        for _ in range(32):
+        for _ in range(max_tokens):
             end = pos + len(tokens)
             logits, *cache = session.run(
                 None,

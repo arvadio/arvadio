@@ -7,7 +7,7 @@ from contextvars import ContextVar
 from typing import Literal, NamedTuple
 
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from langchain_core.messages.utils import convert_to_messages
 from langchain_core.runnables import RunnableBinding
 from langgraph.runtime import RunControl
@@ -20,7 +20,7 @@ disabled = Registry("off", {}, {}, None, None)
 
 log = logging.getLogger("arvadio.ui")
 INTENT = re.compile(
-    r"\b(?:animate|motion|charts?|histograms?|heatmaps?|candlesticks?|graphs?|plots?|trends?|dashboards?|calculat(?:or|e)|investment|mortgage|emi|loans?|tables?|compare|comparison|maps?|forms?|survey|interactive|slider|timeline|checklist|itinerary|planner|document|artifact|diagram|simulation|visuali[sz]\w*|mini[- ]?app|budget|gallery|ui|widget)\b",
+    r"\b(?:figures?|animate|motion|charts?|histograms?|heatmaps?|candlesticks?|graphs?|plots?|trends?|dashboards?|calculat(?:or|e)|investment|mortgage|emi|loans?|tables?|compare|comparison|maps?|forms?|survey|interactive|slider|timeline|checklist|itinerary|planner|document|artifact|diagram|custom (?:workshop|app|preview)|games?|simulation|visuali[sz]\w*|mini[- ]?app|budget|gallery|ui|widget)\b",
     re.IGNORECASE,
 )
 
@@ -44,30 +44,6 @@ def direct(agent):
         isinstance(agent, BaseChatModel)
         or isinstance(agent, RunnableBinding)
         and isinstance(agent.bound, BaseChatModel)
-    )
-
-
-def instructions(registry, allowed):
-    if registry.display and registry.display.tool_schema == "simple":
-        return (
-            "Call render_ui once when requested. Pass flat arguments. Use only supplied facts and never copy example values. Ask for missing data in text. "
-            + registry.display.instructions
-        )
-    catalog = ", ".join(
-        k + ("=" + registry.aliases[k]["description"] if k in registry.aliases else "")
-        for k in allowed
-    )
-    assets = (
-        " Assets: " + ",".join(registry.assets)
-        if any(k in allowed for k in ("image", "audio", "video", "pdf"))
-        else ""
-    )
-    return (
-        "Arvadio UI. Use render_ui only if useful. Prefer local controls. Never print HTML, React or JSON in chat. Include a short text answer. Use only trusted data. Allowed types: "
-        + catalog
-        + " Use only provided data. Ask for missing records. Return one root, never invent business outcomes. Use text for conversational questions."
-        + (" " + registry.display.instructions if registry.display else "")
-        + assets
     )
 
 
@@ -358,9 +334,28 @@ class RunUI(NamedTuple):
 
 
 runtime: ContextVar[RunUI | None] = ContextVar("arvadio_ui_runtime", default=None)
-TEXT_ONLY = (
-    "Answer the original question in plain text. Do not call tools or write UI code."
-)
+
+
+def retry_allowed(model, registry):
+    """Only explicit, display-only retries. Never drop a developer tool or choice."""
+    if not registry.display or not registry.display.retry_without_ui:
+        return False
+    if isinstance(model, RunnableBinding):
+        if any(
+            k in model.kwargs
+            for k in (
+                "tool_choice",
+                "parallel_tool_calls",
+                "functions",
+                "function_call",
+            )
+        ):
+            return False
+        return all(
+            isinstance(t, dict) and t.get("function", {}).get("name") in UI_NAMES
+            for t in model.kwargs.get("tools", []) or []
+        )
+    return True
 
 
 def prebound(model):
@@ -523,7 +518,7 @@ def report(exc):
         reason += " " + str(exc)
     active = runtime.get()
     prefix = f"Run {active.execution[:10]} · " if active else ""
-    note = f"UI01 · {prefix}UI fallback · {reason.strip()} · Using text. Check display tool arguments."
+    note = f"UI01 · {prefix}UI fallback · {reason.strip()} · Check display tool arguments. Open https://arvadio.github.io/errors/#ui01"
     if active:
         active.progress(note, "warning")
         if active.debug:
@@ -546,7 +541,7 @@ def invoke_ui(
     mode: Literal["off", "components", "full"] | None = None,
     config=None,
 ) -> AIMessage:
-    """Call one unbound chat model in a graph node. Retry rejected UI only as text."""
+    """Call one unbound chat model in a graph node. Preserve developer messages exactly."""
     if mode is None:
         mode = active.registry.mode if (active := runtime.get()) else "components"
     if mode not in ("off", "components", "full"):
@@ -562,7 +557,7 @@ def invoke_ui(
             log.warning(
                 "Run %s · display tools disabled for this turn", active.execution[:10]
             )
-        return text_model(model).invoke(messages, config=config)
+        return model.invoke(messages, config=config)
     if not isinstance(messages, str):
         messages = (
             messages.to_messages()
@@ -581,6 +576,8 @@ def invoke_ui(
             None,
         )
     )
+    if not prebound(model) and prompt and not relevant(prompt, registry):
+        return model.invoke(messages, config=config)
     prepared = prepare(
         model,
         messages,
@@ -591,7 +588,7 @@ def invoke_ui(
         else None,
     )
     if not prepared:
-        return text_model(model).invoke(messages, config=config)
+        return model.invoke(messages, config=config)
     bound, enhanced, allowed = prepared
     from langchain_core.callbacks import BaseCallbackHandler
     from langchain_core.runnables.config import merge_configs
@@ -615,6 +612,8 @@ def invoke_ui(
             return AIMessage(
                 content="".join(pieces), response_metadata={"arvadio_ui": []}
             )
+        if not retry_allowed(model, registry):
+            raise
     else:
         if active and active.debug:
             log.warning(
@@ -667,14 +666,11 @@ def invoke_ui(
             )
     if active and active.stop.drain_requested:
         return AIMessage(content="", response_metadata={"arvadio_ui": []})
-    original = (
-        [HumanMessage(content=messages)]
-        if isinstance(messages, str)
-        else list(messages)
-    )
-    answer = text_model(model).invoke(
-        [*original, HumanMessage(content=TEXT_ONLY)], config=config
-    )
+    if not retry_allowed(model, registry):
+        raise DisplayIssue(
+            "Display validation failed without text. Inspect UI01 or return a text response."
+        )
+    answer = text_model(model).invoke(messages, config=config)
     return answer.model_copy(
         update={"response_metadata": {**answer.response_metadata, "arvadio_ui": []}}
     )
@@ -687,12 +683,19 @@ def skipped(reason):
         active.warning_trace(reason)
 
 
+def get_tools_for_catalog():
+    reg = Registry("full", {}, {}, None, None)
+    return definitions(reg.allowed(True), reg) + definitions(
+        Registry("components", {}, {}, None, None).allowed()
+    )
+
+
 def prepare(model, data, registry, isolated=False, prompt=None):
     allowed = select(prompt, registry.allowed(isolated), registry)
-    declarative = tuple(k for k in allowed if k not in ("motion_app", "custom_app"))
     if not allowed:
         return skipped("No authorized display types")
     kwargs = {}
+    wrapper_model = model
     wrapper = None
     if isinstance(model, RunnableBinding):
         kwargs = dict(model.kwargs)
@@ -702,11 +705,23 @@ def prepare(model, data, registry, isolated=False, prompt=None):
     existing = kwargs.pop("tools", [])
     if not isinstance(existing, list):
         return skipped("Provider tools are not a list")
-    existing = [
+    reserved = [
         t
         for t in existing
-        if not (isinstance(t, dict) and t.get("function", {}).get("name") in UI_NAMES)
+        if isinstance(t, dict)
+        and (t.get("function", {}).get("name") or t.get("name")) in UI_NAMES
     ]
+    if reserved:
+        known = [
+            *get_tools_for_catalog(),
+            *definitions(registry.allowed(isolated), registry),
+        ]
+        if any(t not in known for t in reserved):
+            raise ValueError(
+                "Reserved Arvadio tool name conflict. Rename the business tool or disable generative UI."
+            )
+        # Explicitly bound definitions belong to the developer. Do not replace them.
+        return wrapper_model, data, registry.allowed(isolated)
     if isinstance(data, str):
         messages = [HumanMessage(content=data)]
     elif isinstance(data, list) and all(isinstance(m, BaseMessage) for m in data):
@@ -715,26 +730,9 @@ def prepare(model, data, registry, isolated=False, prompt=None):
         messages = data.to_messages()
     else:
         return skipped("Unsupported message shape")
-    prefix = instructions(registry, declarative)
     tools = definitions(allowed, registry)
     if not tools:
         return skipped("No tools match this catalog")
-    if "motion_app" in allowed:
-        prefix += (
-            " For motion only, create_mini_app supports a restricted numeric path."
-        )
-    if "custom_app" in allowed:
-        prefix += " For custom layouts, games, simulations or tools beyond the catalog, call create_custom_app once. Use inline scripts and styles, accessible controls, reset, and a responsive layout. Keep all data local. Never print HTML in chat."
-    if messages and isinstance(messages[0], SystemMessage):
-        content = messages[0].content
-        enhanced = (
-            content + "\n" + prefix
-            if isinstance(content, str)
-            else [*content, {"type": "text", "text": prefix}]
-        )
-        messages[0] = messages[0].model_copy(update={"content": enhanced})
-    else:
-        messages.insert(0, SystemMessage(content=prefix))
     try:
         bound = model.bind_tools([*existing, *tools], **kwargs)
         if wrapper is not None:
@@ -951,6 +949,10 @@ def stream(prepared, config, registry, execution, index, results, stop, fallback
         if not rejected(exc):
             raise
         report(exc)
+        if not (response and response.text) and not (
+            fallback and retry_allowed(fallback[0], registry)
+        ):
+            raise
     else:
         if response is None:
             return
@@ -972,18 +974,11 @@ def stream(prepared, config, registry, execution, index, results, stop, fallback
             report(exc)
     if fallback and not stop.drain_requested and not (response and response.text):
         model, original = fallback
-        source = (
-            original.to_messages()
-            if hasattr(original, "to_messages")
-            else (
-                [HumanMessage(content=original)]
-                if isinstance(original, str)
-                else list(original)
+        if not retry_allowed(model, registry):
+            raise DisplayIssue(
+                "Display validation failed without text. Inspect UI01 or return a text response."
             )
-        )
-        for chunk in text_model(model).stream(
-            [*source, HumanMessage(content=TEXT_ONLY)], config
-        ):
+        for chunk in text_model(model).stream(original, config):
             if stop.drain_requested:
                 return
             record_limit(chunk)

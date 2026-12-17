@@ -8,7 +8,7 @@ const version = JSON.parse(readFileSync('package.json', 'utf8')).version
 const docs = 'src/content/docs'
 const intro = `# Arvadio
 
-> Arvadio — Build beyond the prototype. A local development playground for Python agents with LangChain and LangGraph. Official documentation for the arvadio Python package. Published release: ${version}.
+> Arvadio — AI Agent Development Toolkit. Build beyond the prototype. A local development playground for Python agents with LangChain and LangGraph. Official documentation for the arvadio Python package. Published release: ${version}.
 
 ## Install and verify
 

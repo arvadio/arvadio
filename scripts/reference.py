@@ -2,6 +2,7 @@
 
 import inspect
 import json
+import re
 from pathlib import Path
 
 import arvadio
@@ -54,3 +55,30 @@ for filename, kind in [("component", Spec), ("state", Event), ("action", Action)
     (dest / f"ui-{filename}-v1.json").write_text(
         json.dumps(contract, indent=2, sort_keys=True) + "\n"
     )
+
+# Keep the local lookup catalog aligned with the development package.
+
+routes = {}
+for public in arvadio.__all__:
+    value = getattr(arvadio, public)
+    routes[public] = {
+        "__version__": "versions",
+        "tools": "interactive",
+        "ui": "interactive",
+        "get_tools": "interactive",
+        "invoke_ui": "interactive",
+    }.get(public, "reference")
+    if callable(value):
+        for name in inspect.signature(value).parameters:
+            routes.setdefault(name, "reference")
+for kind in KINDS:
+    routes.setdefault(kind, "components")
+for code in re.findall(
+    r"^## ([A-Z]+\d{2})$",
+    Path("website/src/content/docs/errors.md").read_text(),
+    re.MULTILINE,
+):
+    routes[code] = "errors/#" + code.lower()
+Path("website/src/catalog.json").write_text(
+    json.dumps(routes, indent=2, sort_keys=True) + "\n"
+)

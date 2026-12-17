@@ -14,7 +14,7 @@ const markdown = new URL('markdown/' + (home ? 'index' : path.slice(1,-1)) + '.m
 const verification = import.meta.env.GOOGLE_SITE_VERIFICATION
 if (home) {
   for (const item of head) {
-    if (item.tag === 'title') item.content = 'Arvadio - Build beyond the prototype.'
+    if (item.tag === 'title') item.content = title
     if (item.attrs?.property === 'og:type') item.attrs.content = 'website'
   }
 }
@@ -43,7 +43,7 @@ for (const item of head) {
     item.attrs.sizes = '96x96'
   }
 }
-const website = { '@type': 'WebSite', '@id': root+'#website', name: 'Arvadio', alternateName: ['Arvadio SDK','arvadio.github.io'], publisher, url: root, inLanguage: 'en' }
+const website = { '@type': 'WebSite', '@id': root+'#website', name: 'Arvadio', publisher, url: root, inLanguage: 'en' }
 const project = {
   '@type': 'SoftwareSourceCode', '@id': root+'#project', name: 'Arvadio',
   codeRepository: repository, targetProduct: { '@id': application['@id'] }, publisher, programmingLanguage: 'Python',

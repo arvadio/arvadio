@@ -381,3 +381,27 @@ def test_flat_tool_instructions_have_no_sample_business_facts():
     assert '"pen"' not in fn["description"]
     assert '"data":[' not in fn["description"]
     assert '"label":"Field"' not in fn["description"]
+
+
+def test_startup_catalog(capsys):
+    from rich.console import Console
+
+    console = Console(width=30, force_terminal=False)
+    for mode in ["off", "components", "full"]:
+        terminal.guidance(console, mode)
+        text = capsys.readouterr().out
+        if mode == "off":
+            assert not text
+            continue
+        assert "render_ui" in text and f"/interactive/#{mode}-mode" in text
+        for tool in ["create_custom_app", "create_mini_app"]:
+            assert (tool in text) == (mode == "full")
+    for schema in ["simple", "compact", "typed"]:
+        display = arvadio.Display(mode="full", include=["table"], tool_schema=schema)
+        terminal.guidance(console, Registry("full", {}, {}, None, None, display))
+        text = capsys.readouterr().out
+        assert "table" in text
+        assert not any(
+            key in text
+            for key in ["create_custom_app", "create_mini_app", "chart", "slider"]
+        )

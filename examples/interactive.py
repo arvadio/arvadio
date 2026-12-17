@@ -248,7 +248,7 @@ class DemoModel(BaseChatModel):
         return self.bind(tools=tools, **kwargs)
 
     def _generate(self, messages, stop=None, run_manager=None, **kwargs):
-        prompt = messages[-1].text
+        prompt = next(m.text for m in reversed(messages) if m.type == "human")
         if prompt.startswith("Submitted form "):
             answer = AIMessage(
                 content="Received your request for "

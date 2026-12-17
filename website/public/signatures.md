@@ -134,7 +134,7 @@ ui(
 
 ## arvadio.invoke_ui
 
-Call one unbound chat model in a graph node. Retry rejected UI only as text.
+Call one unbound chat model in a graph node. Preserve developer messages exactly.
 
 ```python
 invoke_ui(
@@ -158,7 +158,7 @@ Display(
     exclude: list[str] = <factory>,
     tool_schema: Literal['compact', 'typed', 'simple'] = 'compact',
     drop_table_chart_hints: bool = False,
-    instructions: Annotated[str, MaxLen(max_length=2000)] = '',
+    retry_without_ui: bool = False,
     intent: Union[Literal['auto', 'always', 'explicit'], collections.abc.Callable[[str], bool]] = 'auto',
     repair: collections.abc.Callable[[dict, str], dict] | None = None,
     project: collections.abc.Callable[[str, str], str] | None = None,

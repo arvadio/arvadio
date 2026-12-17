@@ -521,13 +521,16 @@ class Manager:
         if replay:
             config["configurable"]["checkpoint_id"] = replay
         last_write = 0.0
+        pending_text = None
 
         def publish_partial(content):
-            nonlocal last_write
+            nonlocal last_write, pending_text
+            pending_text = content
             now = monotonic()
             if now - last_write >= 0.05:
                 update(partial=content)
                 last_write = now
+                pending_text = None
 
         from ._ui import model as widgets
 
@@ -581,7 +584,7 @@ class Manager:
                 and not widgets.relevant(ui_prompt, self.registry)
             ):
                 ui_prompt = None
-                agent = widgets.text_model(agent)
+
                 if self.debug:
                     diagnostic(
                         "UI02",
@@ -607,9 +610,7 @@ class Manager:
                     isolated = sandbox
                     ui = widgets
                 elif (
-                    explicit
-                    or (isolated and self.registry.mode == "full")
-                    or widgets.relevant(ui_prompt, self.registry)
+                    explicit or widgets.relevant(ui_prompt, self.registry)
                 ) and self.registry.allowed(isolated):
                     ui = widgets
             if files and self.graph:
@@ -798,7 +799,10 @@ class Manager:
                                 f"Display.project supplied {len(projected)} characters. No automatic excerpts added.",
                             )
                     else:
-                        projected = ui_prompt[:2000] + "\nAnswer: " + answer[:4000]
+                        projected = [
+                            HumanMessage(content=ui_prompt[:2000]),
+                            AIMessage(content=answer[:4000]),
+                        ]
                         truncated = len(ui_prompt) > 2000 or len(answer) > 4000
                         if truncated:
                             progress(
@@ -842,10 +846,7 @@ class Manager:
                         title = (
                             visible(
                                 self.title_model.invoke(
-                                    "Write a short chat title.\n"
-                                    + title
-                                    + "\n"
-                                    + messages[-1][1][:160]
+                                    title + "\n" + messages[-1][1][:160]
                                 )
                             ).strip()[:100]
                             or title
@@ -867,6 +868,9 @@ class Manager:
                 progress(note, "warning")
                 log.warning("%s", note, extra=info)
             stage = "save response"
+            # Flush the throttled tail before completion clears partial text.
+            if pending_text is not None:
+                update(partial=pending_text)
             additions = {}
             if (
                 status == "completed"

@@ -94,6 +94,7 @@ def start(agent, host, port, open_browser, options):
         )
     app = create_app(agent, **options)
     persistence = app.state.persistence
+    registry = app.state.manager.registry
     if links:
         app = LinkAccess(app, links)
     local = "127.0.0.1" if host == "0.0.0.0" else host
@@ -149,7 +150,7 @@ def start(agent, host, port, open_browser, options):
                 personal=options.get("db") is not None
                 or options.get("history") == "local",
                 debug=options.get("debug", False),
-                ui=options.get("generative_ui", "off"),
+                ui=registry,
                 persistence=persistence,
                 stream=options.get("stream", True),
                 threads=options.get("threads", True),
@@ -196,7 +197,7 @@ def settings(path):
 def main():
     parser = argparse.ArgumentParser(
         prog="arvadio",
-        description="Run and inspect a Python agent locally. Build beyond the prototype.",
+        description="Arvadio — AI Agent Development Toolkit. Build beyond the prototype.",
         epilog="Try arvadio run app.py or arvadio docs streaming. Use arvadio docs --export guide.md for offline help.",
     )
     parser.add_argument("--version", action="version", version="arvadio " + __version__)
@@ -233,6 +234,10 @@ def main():
         action="store_true",
         help="Print the URL without opening a browser",
     )
+    prompt = commands.add_parser(
+        "prompt", help="Print recommended instructions for the standard display catalog"
+    )
+    prompt.add_argument("mode", choices=("components", "full"))
     docs = commands.add_parser("docs", help="Open the documentation")
     docs.add_argument(
         "topic",
@@ -258,6 +263,9 @@ def main():
     args, extra = parser.parse_known_args()
     if extra:
         parser.error("Unknown arguments")
+    if args.command == "prompt":
+        terminal.guidance(terminal.Console(highlight=False), args.mode)
+        return
     if args.command == "docs":
         if args.export:
             from importlib.resources import files

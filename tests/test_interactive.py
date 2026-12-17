@@ -59,7 +59,7 @@ def test_capture(mode, client, prompt, enabled):
         row, sse = run(c, prompt)
         assert len(seen) == 1
         messages, tools = seen[0]
-        assert messages[0].text.startswith("Existing")
+        assert messages == [SystemMessage("Existing"), HumanMessage(prompt)]
         assert bool(tools) == enabled
         assert "create_mini_app" not in json.dumps(tools)
         assert bool(row.get("surfaces")) == enabled

@@ -138,7 +138,9 @@ def test_text_recovery(wrap, failure, caplog):
         return {"messages": [arvadio.invoke_ui(model, state["messages"])]}
 
     app = arvadio.create_app(
-        graph(node) if wrap else model, generative_ui="components", debug=True
+        graph(node) if wrap else model,
+        generative_ui=arvadio.Display(mode="components", retry_without_ui=True),
+        debug=True,
     )
     with TestClient(app, headers=HEAD) as client:
         row, events = turn(client, "loan")
@@ -183,7 +185,10 @@ def test_direct_prebound_keeps_one_schema_and_falls_back():
 
     llm = Model().bind_tools(arvadio.tools)
     with TestClient(
-        arvadio.create_app(llm, generative_ui="components"), headers=HEAD
+        arvadio.create_app(
+            llm, generative_ui=arvadio.Display(mode="components", retry_without_ui=True)
+        ),
+        headers=HEAD,
     ) as c:
         row, _ = turn(c, "show data")
         assert row["history"][-1] == ["assistant", "Text result"]
@@ -270,7 +275,9 @@ def test_sqlite_version_roundtrip(tmp_path, wrap, stream, version):
             .compile(checkpointer=SqliteSaver(conn))
         )
         server = arvadio.create_app(
-            app if wrap else model, stream=stream, generative_ui="components"
+            app if wrap else model,
+            stream=stream,
+            generative_ui=arvadio.Display(mode="components", retry_without_ui=True),
         )
         with TestClient(server, headers=HEAD) as c:
             row, events = turn(
@@ -341,7 +348,11 @@ def test_nested_stream_rejection(wrap, partial, caplog):
         else provider
     )
     with TestClient(
-        arvadio.create_app(agent, debug=True, generative_ui="components"),
+        arvadio.create_app(
+            agent,
+            debug=True,
+            generative_ui=arvadio.Display(mode="components", retry_without_ui=True),
+        ),
         headers=HEAD,
         base_url="http://127.0.0.1",
         client=("127.0.0.1", 5000),
@@ -664,8 +675,8 @@ def test_configured_binding_retains_factory_tags_and_tool_choice():
         "render_ui",
     ]
     assert original.kwargs["tools"] == [ticket]
-    assert enhanced[0].content[:-1] == messages[0].content
-    assert "render_ui" in enhanced[0].content[-1]["text"]
+    assert enhanced == messages
+    assert enhanced[0].content == [{"type": "text", "text": "Stay concise."}]
 
 
 @pytest.mark.parametrize(

@@ -300,7 +300,7 @@ arvadio.serve(
 )
 ```
 
-The callback runs on the server with the user prompt and primary answer. Its return value replaces the usual excerpts. The second model also receives the display instructions and tool definitions. The callback has no automatic access to agent state or tool results. Check authorization before looking up private data. Do not use a model-generated report identifier as proof of access.
+The callback runs on the server with the user prompt and primary answer. Its return value replaces the usual excerpts. On the development branch the second model receives the tool definitions. Supply any instructions yourself. The callback has no automatic access to agent state or tool results. Check authorization before looking up private data. Do not use a model-generated report identifier as proof of access.
 
 If the callback returns whitespace, a non-string or over 6,000 characters, Activity shows UI03 and Arvadio keeps the primary answer without invoking the second model. Compact the data or select fewer complete rows. An exception in the callback also prevents the second call. It does not trigger a retry of the primary workflow.
 
@@ -328,3 +328,44 @@ Use `visible_if` to name a controlling input. In this example a visitor can supp
 On the development branch, unchecking the box hides the input and removes its value from both the review dialog and the action sent to the agent. The draft can still retain that value so the user can change their mind. **Hiding a field does not erase its saved draft.** Never collect passwords or secrets in generated forms.
 
 The server resolves visibility again, including parent containers. A hidden field cannot activate another input with its stale draft value. Submitting a hidden value directly returns HTTP 422. A visible required field must be filled. Date inputs take a real calendar date in `YYYY-MM-DD` form, with no timezone conversion. Optional dates can be empty.
+
+## Components mode
+
+**Development branch.** For a model you control, set the mode once in the app. Keep your existing graph, system message and business tools. A compiled graph needs an explicit integration inside its node to expose display tools.
+
+```python
+import arvadio
+
+def chat(state):
+    answer = arvadio.ui(llm).invoke(state["messages"])
+    return {"messages": [answer]}
+
+# Compile the graph with chat as its node, then serve it.
+arvadio.serve(agent=graph, generative_ui="components")
+```
+
+The terminal prints the recommendation for your catalog. Run `arvadio prompt components` for the standard catalog. You can add this shorter version to your own system prompt.
+
+> Use render_ui when a supported component helps the user understand data or enter information. Choose a type offered for this request, follow its schema and use accurate data. Answer ordinary questions naturally.
+
+For example, ask for a table of monthly totals with the figures in the question. Inspect the returned rows against those figures. A greeting should receive a conversational answer. Tools can vary by permissions, request, browser support and schema. The simple schema covers a subset of chart, table and form requests.
+
+## Full mode
+
+Set `generative_ui="full"` to allow sandboxed previews in capable clients. Run `arvadio prompt full` to review the standard recommendation. Use the startup version if your app restricts the catalog.
+
+> Prefer render_ui for supported views. Use create_mini_app to animate a point along a path. Use create_custom_app for custom offline HTML, CSS and JavaScript when simpler views cannot meet the request. Test each interaction, follow the available schemas and answer ordinary questions naturally.
+
+Try a sorting demonstration with step and reset controls. Verify that stepping changes the order and reset restores the original input. Rendering a frame alone does not establish that the application works.
+
+## Recovery and migration
+
+The development branch removes automatic system instructions and synthetic retry requests. If you relied on the earlier guidance, review the terminal text and put the parts you want in your own agent configuration. Tool descriptions still travel with their schemas. Enabling tools can change a model's behavior even with identical messages.
+
+By default a rejected display call does not authorize another model request. For eligible display-only models, explicitly allow one additional call with the original messages and no display tools using `arvadio.Display(mode="components", retry_without_ui=True)`. A second call can add latency and provider cost. Inspect Activity for UI01. Preserve business tool results and avoid replaying your workflow.
+
+## Why a response can differ
+
+With `arvadio.serve(agent=app, db=conn, threads=True, stream=True)`, generative UI defaults to off. A compiled SQLite graph receives a new human message and loads its own state from the configured thread. Arvadio uses the connection to discover existing threads. Selecting New chat creates a new ID. To compare with a terminal using thread 1, reopen that thread and compare against a separate copy of the same starting database. Running the same question twice on one thread changes the second request.
+
+Arvadio requests message, custom and state events from LangGraph. The server batches text updates, flushes pending text at completion and reads saved messages from the checkpointer. The browser reconciles the stream with saved history. Compare the chat node's input, provider request, raw output, checkpoint, event stream and final transcript separately. Avoid sharing private prompts or keys. A shorter answer already present in the provider output needs a different investigation from a missing final chunk. [Inspect the workflow](/diagnostics/).

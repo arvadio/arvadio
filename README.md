@@ -1,4 +1,4 @@
-# Arvadio
+# Arvadio — AI Agent Development Toolkit
 
 **Build beyond the prototype.** Run your Python agent in a local playground. Follow its tool calls, interrupt a reply, inspect a failed step and resume a paused LangGraph workflow. Keep your existing model, graph and application infrastructure.
 
@@ -76,3 +76,9 @@ The playground defaults to local access. Keep production authentication, authori
 ## Contributing and support
 
 [Set up a development environment](CONTRIBUTING.md) · [Get help](SUPPORT.md) · [Report a security concern privately](SECURITY.md) · [Changelog](CHANGELOG.md) · [Apache 2.0 license](LICENSE)
+
+## Compare a workflow with its native run
+
+On the development branch, Arvadio leaves system instructions to your agent. Generative UI defaults to off. To try interactive responses, follow the [graph integration](https://arvadio.github.io/interactive/#components-mode) and review the recommended prompt printed for your app. Run `arvadio prompt full` for the standard sandbox catalog. These commands are development features.
+
+For a fair comparison, start both runs from copies of the same checkpoint and compare provider requests before judging answer quality. [Response parity and remaining validation](docs/evidence/parity.md) explains what the tests establish.
