@@ -271,3 +271,37 @@ arvadio.serve(llm, generative_ui=display)
 ```
 
 Suppose the model sends a table with rows plus `kind="table"` and `xKey="branch"`. Strict validation rejects this combination. With this option, Arvadio removes only short string values for `kind`, `xKey` and `yKey` on a single table call, then validates the remaining object and its rows. No provider retry occurs. Activity records UI01 for a recovered table. Unknown keys, empty rows and mixed calls are ineligible. This preserves what the model supplied. Compare every value against your source of truth before relying on it.
+
+### Control what reaches a second model
+
+On the development branch, use `Display.project` when the primary workflow returns text and a separate `ui_model` should see only approved data. If your graph already returns a display, the secondary step is skipped. A direct chat model uses its own tool binding. It does not use this secondary projection.
+
+Suppose an internal workflow returns a private explanation and an approved aggregate identified by a report number. Keep the private explanation out of the visualization request. The example uses a small in-process report table for illustration.
+
+```python
+import json
+import arvadio
+
+# Use a request-authorized lookup in a real application.
+reports = {"weekly": [{"day": "Mon", "tickets": 17}, {"day": "Tue", "tickets": 9}]}
+
+def project(prompt: str, answer: str) -> str:
+    if prompt.strip().casefold() != "chart weekly tickets":
+        return ""
+    return json.dumps({
+        "request": "Chart ticket counts by day using only these rows",
+        "rows": reports["weekly"],
+    })
+
+arvadio.serve(
+    workflow,
+    ui_model=chart_model,
+    generative_ui=arvadio.Display(mode="components", project=project),
+)
+```
+
+The callback runs on the server with the user prompt and primary answer. Its return value replaces the usual excerpts. The second model also receives the display instructions and tool definitions. The callback has no automatic access to agent state or tool results. Check authorization before looking up private data. Do not use a model-generated report identifier as proof of access.
+
+If the callback returns whitespace, a non-string or over 6,000 characters, Activity shows UI03 and Arvadio keeps the primary answer without invoking the second model. Compact the data or select fewer complete rows. An exception in the callback also prevents the second call. It does not trigger a retry of the primary workflow.
+
+Without a callback, the secondary step sends up to 2,000 characters of the prompt and 4,000 characters of the answer. UI03 flags truncation. Local debug diagnostics give character counts and omit the contents. These limits count characters, not model tokens. When exact figures are essential, use the [inventory example](/customize/) to render authorized results directly.

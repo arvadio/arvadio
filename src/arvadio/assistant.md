@@ -1065,6 +1065,10 @@ Open **Shareable report** and review its contents before downloading. The report
 
 Local trace diagnostics are held in a bounded process buffer. A restart, eviction or newer execution can remove these details. The local inspector requires SQLite metadata and loopback developer access. A production trace requires separate server authorization.
 
+### UI03 when preparing a secondary display
+
+A custom `Display.project` callback must return a complete string of 1 to 6,000 characters containing more than whitespace. Serialize approved records with `json.dumps`. A dictionary is invalid. If no records are approved for the current user, keep the primary text response and skip visualization. The warning explains when Arvadio skipped the optional model. A different UI03 warning indicates that the default prompt or answer excerpt was truncated. [Control the data sent to the second model](https://arvadio.github.io/interactive/#control-what-reaches-a-second-model).
+
 ---
 
 # Project examples

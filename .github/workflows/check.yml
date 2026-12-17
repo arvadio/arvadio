@@ -76,6 +76,7 @@ jobs:
           curl -fsS --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:3030/ready
           python scripts/inspector_smoke.py
           python scripts/replay_form.py docs/evidence/simple-required.jsonl
+          python scripts/replay_form.py docs/evidence/extended.jsonl --tables
           python -m scripts.inventory_smoke
       - name: Build the non-root service
         run: docker build -t arvadio-pilot .

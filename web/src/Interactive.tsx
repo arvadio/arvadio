@@ -135,7 +135,7 @@ function Table({ data }: { data: RecordRow[] }) {
                       setSort(k);
                     }}
                   >
-                    {k} {sort === k ? (reverse ? "↓" : "↑") : "↕"}
+                    {k} <span aria-hidden="true">{sort === k ? (reverse ? "↓" : "↑") : "↕"}</span>
                   </button>
                 </th>
               ))}

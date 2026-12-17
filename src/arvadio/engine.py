@@ -771,21 +771,53 @@ class Manager:
                 and self.registry.model is not None
             ):
                 try:
-                    prepared = ui.prepare(
-                        self.registry.model,
-                        (
-                            self.registry.display.project(ui_prompt, messages[-1][1])[
-                                :6000
-                            ]
-                            if self.registry.display and self.registry.display.project
-                            else ui_prompt[:2000]
-                            + "\nAnswer: "
-                            + messages[-1][1][:4000]
-                        ),
-                        self.registry,
-                        isolated,
-                        ui_prompt,
+                    project = (
+                        self.registry.display.project if self.registry.display else None
                     )
+                    answer = messages[-1][1]
+                    prepared = None
+                    if project:
+                        projected = project(ui_prompt, answer)
+                        if (
+                            not isinstance(projected, str)
+                            or not projected.strip()
+                            or len(projected) > 6000
+                        ):
+                            note = "UI03 · Display skipped. Return a nonempty string up to 6,000 characters from Display.project. No projected data was sent."
+                            progress(note, "warning")
+                            diagnostic("UI03", "warning", "projection", "skipped", note)
+                            projected = None
+                        else:
+                            diagnostic(
+                                "UI03",
+                                "info",
+                                "projection",
+                                "prepared",
+                                f"Display.project supplied {len(projected)} characters. No automatic excerpts added.",
+                            )
+                    else:
+                        projected = ui_prompt[:2000] + "\nAnswer: " + answer[:4000]
+                        truncated = len(ui_prompt) > 2000 or len(answer) > 4000
+                        if truncated:
+                            progress(
+                                "UI03 · The display model received excerpts. Use Display.project to supply complete, approved data.",
+                                "warning",
+                            )
+                        diagnostic(
+                            "UI03",
+                            "warning" if truncated else "info",
+                            "projection",
+                            "truncated" if truncated else "prepared",
+                            f"Prompt {min(len(ui_prompt), 2000)}/{len(ui_prompt)} and answer {min(len(answer), 4000)}/{len(answer)} characters. No tool records added.",
+                        )
+                    if projected is not None:
+                        prepared = ui.prepare(
+                            self.registry.model,
+                            projected,
+                            self.registry,
+                            isolated,
+                            ui_prompt,
+                        )
                     if prepared:
                         for _ in ui.stream(
                             prepared,

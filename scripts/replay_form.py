@@ -18,7 +18,12 @@ import arvadio
 
 
 def run(record, extended):
-    assert record["expected"] == "form" and record["actual"] == "form"
+    table = record["expected"] == "table"
+    assert (
+        record["actual"] == "invalid"
+        if table
+        else record["expected"] == "form" and record["actual"] == "form"
+    )
     call = json.loads(record["raw"].split("<tool_call>")[1].split("</tool_call>")[0])
     received = []
 
@@ -52,7 +57,9 @@ def run(record, extended):
 
     app = arvadio.create_app(
         Replay(),
-        generative_ui=arvadio.Display(mode="components", tool_schema="simple"),
+        generative_ui=arvadio.Display(
+            mode="components", tool_schema="simple", drop_table_chart_hints=table
+        ),
         storage=":memory:",
     )
     with socket.socket() as sock:
@@ -75,6 +82,35 @@ def run(record, extended):
                 box.fill(record["prompt"])
                 box.press("Enter")
                 send = page.get_by_role("button", name="Send to assistant")
+                if table:
+                    grid = page.get_by_role("table")
+                    grid.wait_for()
+                    expected_rows = call["arguments"]["data"]
+                    rows = grid.locator("tbody tr")
+                    assert rows.count() == 2
+                    for index, row in enumerate(expected_rows):
+                        assert rows.nth(index).locator(
+                            "td"
+                        ).all_text_contents() == list(map(str, row.values()))
+                    header = grid.get_by_role("button", name="confirmed", exact=True)
+                    header.click()
+                    header.click()
+                    assert "South" in rows.first.inner_text()
+                    box = page.get_by_role("searchbox", name="Filter rows")
+                    box.fill("north")
+                    assert rows.count() == 1 and "North" in rows.first.inner_text()
+                    box.fill("absent")
+                    page.get_by_text("No matching rows.", exact=False).wait_for()
+                    box.fill("")
+                    assert rows.count() == 2
+                    assert not received
+                    print(
+                        "Verified corrected table, sort and filter",
+                        record["trial"],
+                        flush=True,
+                    )
+                    browser.close()
+                    return
                 if extended:
                     expected = {}
                     for i, field in enumerate(call["arguments"]["fields"]):
@@ -149,7 +185,11 @@ def run(record, extended):
 
 if __name__ == "__main__":
     rows = list(map(json.loads, Path(sys.argv[1]).read_text().splitlines()))
-    if "--extended" in sys.argv:
+    if "--tables" in sys.argv:
+        for index in [2, 27, 47]:
+            assert rows[index]["trial"] == index and rows[index]["expected"] == "table"
+            run(rows[index], True)
+    elif "--extended" in sys.argv:
         forms = [row for row in rows if row["actual"] == "form"]
         assert len(forms) == 10
         for row in forms:

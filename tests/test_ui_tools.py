@@ -666,3 +666,37 @@ def test_configured_binding_retains_factory_tags_and_tool_choice():
     assert original.kwargs["tools"] == [ticket]
     assert enhanced[0].content[:-1] == messages[0].content
     assert "render_ui" in enhanced[0].content[-1]["text"]
+
+
+@pytest.mark.parametrize(
+    "projection",
+    ["", "   ", "x" * 6001, {"raw": "not serialized"}, "safe aggregate: 12"],
+)
+def test_secondary_model_receives_only_complete_projection(projection):
+    calls = []
+
+    class Capture(DemoModel):
+        def _generate(self, messages, *args, **kwargs):
+            calls.append(messages[-1].text)
+            return ChatResult(
+                generations=[ChatGeneration(message=AIMessage(content="done"))]
+            )
+
+    def chat(state):
+        return {"messages": [AIMessage(content="Original private reply")]}
+
+    app = arvadio.create_app(
+        graph(chat),
+        generative_ui=arvadio.Display(
+            mode="components", project=lambda prompt, answer: projection
+        ),
+        ui_model=Capture(),
+    )
+    with TestClient(app, headers=HEAD) as client:
+        row, events = turn(client, "Chart private records")
+        assert row["history"][-1] == ["assistant", "Original private reply"]
+        if projection == "safe aggregate: 12":
+            assert calls == [projection]
+        else:
+            assert calls == []
+            assert "UI03" in events or "UI03" in str(row)
