@@ -289,7 +289,11 @@ def check_value(kind, p, v):
     elif kind == "date" and v:
         from datetime import date
 
-        date.fromisoformat(v)
+        try:
+            if date.fromisoformat(v).isoformat() != v:
+                raise ValueError
+        except ValueError:
+            raise ValueError("Use a calendar date in YYYY-MM-DD format.") from None
 
 
 def check_state(fields, state, submit=False):

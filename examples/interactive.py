@@ -26,6 +26,23 @@ def sample(prompt):
                     "id": "period",
                     "props": {"label": "Time", "options": ["Morning", "Afternoon"]},
                 },
+                {
+                    "type": "checkbox",
+                    "id": "access",
+                    "props": {"label": "Add visitor access instructions"},
+                },
+                {
+                    "type": "column",
+                    "id": "details",
+                    "props": {"visible_if": "access"},
+                    "children": [
+                        {
+                            "type": "input",
+                            "id": "instructions",
+                            "props": {"label": "Access instructions", "required": True},
+                        }
+                    ],
+                },
             ],
         }
     if "motion" in prompt or "simulation" in prompt:

@@ -72,3 +72,7 @@ Run `python scripts/proxy_reset.py` on Linux with Docker, OpenSSL and httpx. The
 | 07ea90a | Two-turn factory checks for Pydantic AI, LlamaIndex and OpenAI Agents. |
 
 This work is still under validation. The release process requires a separate review and approval.
+
+## Conditional form controls
+
+The initial regression accepted hidden input submitted under an invisible parent and accepted compact and ISO week dates that the browser could not display. The server now computes the reachable field set before applying submission checks. Conditional draft values can be saved without sending them to the agent. A Chromium test typed a draft, hid its parent, checked the review and asserted the exact outgoing action. All 42 tests in tests/test_interactive.py passed. Optional empty dates and valid leap days remain supported.

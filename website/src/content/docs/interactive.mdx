@@ -305,3 +305,26 @@ The callback runs on the server with the user prompt and primary answer. Its ret
 If the callback returns whitespace, a non-string or over 6,000 characters, Activity shows UI03 and Arvadio keeps the primary answer without invoking the second model. Compact the data or select fewer complete rows. An exception in the callback also prevents the second call. It does not trigger a retry of the primary workflow.
 
 Without a callback, the secondary step sends up to 2,000 characters of the prompt and 4,000 characters of the answer. UI03 flags truncation. Local debug diagnostics give character counts and omit the contents. These limits count characters, not model tokens. When exact figures are essential, use the [inventory example](/customize/) to render authorized results directly.
+
+### Submit only the visible parts of a conditional form
+
+Use `visible_if` to name a controlling input. In this example a visitor can supply instructions only after choosing to add them.
+
+```json
+{
+  "schema_version": "1.0",
+  "type": "form",
+  "id": "visit",
+  "props": {"action": "submit"},
+  "children": [
+    {"type": "checkbox", "id": "access", "props": {"label": "Add instructions"}},
+    {"type": "input", "id": "note", "props": {
+      "label": "Access instructions", "visible_if": "access", "required": true
+    }}
+  ]
+}
+```
+
+On the development branch, unchecking the box hides the input and removes its value from both the review dialog and the action sent to the agent. The draft can still retain that value so the user can change their mind. **Hiding a field does not erase its saved draft.** Never collect passwords or secrets in generated forms.
+
+The server resolves visibility again, including parent containers. A hidden field cannot activate another input with its stale draft value. Submitting a hidden value directly returns HTTP 422. A visible required field must be filled. Date inputs take a real calendar date in `YYYY-MM-DD` form, with no timezone conversion. Optional dates can be empty.

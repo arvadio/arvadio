@@ -358,3 +358,82 @@ def test_custom_source_validation(kind, html):
             {},
             {},
         )
+
+
+def test_conditional_submission_rechecks_ancestors_and_stale_draft():
+    from fastapi import HTTPException
+
+    from arvadio._ui.capabilities import Registry
+    from arvadio._ui.events import verify
+    from arvadio._ui.schema import Action
+
+    spec = {
+        "schema_version": "1.0",
+        "type": "form",
+        "id": "visit",
+        "props": {"action": "submit"},
+        "children": [
+            {"type": "checkbox", "id": "show"},
+            {
+                "type": "column",
+                "id": "extra",
+                "props": {"visible_if": "show"},
+                "children": [
+                    {"type": "input", "id": "note", "props": {"required": True}}
+                ],
+            },
+            {"type": "input", "id": "more", "props": {"visible_if": "note"}},
+        ],
+    }
+    row = {
+        "status": "completed",
+        "surfaces": [
+            {
+                "message_id": "answer",
+                "revision": 0,
+                "spec": spec,
+                "types": {
+                    "visit": "form",
+                    "show": "checkbox",
+                    "extra": "column",
+                    "note": "input",
+                    "more": "input",
+                },
+            }
+        ],
+    }
+
+    def submit(**values):
+        event = Action(
+            schema_version="1.0",
+            message_id="answer",
+            component_id="visit",
+            payload=values,
+            revision=0,
+            action_id="submit",
+            confirmed=True,
+        )
+        return verify(row, event, Registry("components", {}, {}, None, None))
+
+    with pytest.raises(HTTPException) as caught:
+        submit(show=False, note="private", more="also hidden")
+    assert caught.value.status_code == 422
+    assert submit(show=False)
+    with pytest.raises(HTTPException):
+        submit(show=True)
+    assert submit(show=True, note="ok", more="visible")
+
+
+@pytest.mark.parametrize(
+    "value", ["20270228", "2028-W01-1", "2027-02-29", "2027-04-31", "2027-01-01T00:00Z"]
+)
+def test_date_matches_browser_calendar_format(value):
+    from arvadio._ui.schema import Props, check_state
+
+    fields = {"arrival": ("date", Props(required=True))}
+    with pytest.raises(ValueError):
+        check_state(fields, {"arrival": value}, True)
+    check_state(fields, {"arrival": "2028-02-29"}, True)
+    check_state(fields, {"arrival": ""}, False)
+    with pytest.raises(ValueError):
+        check_state(fields, {"arrival": ""}, True)

@@ -10,6 +10,13 @@ with sync_playwright() as pw:
     page = browser.new_page(viewport={"width": 390, "height": 800})
     page.set_default_timeout(12000)
     requests = []
+    actions = []
+
+    def capture(request):
+        if request.url.endswith("/api/run") and request.post_data_json.get("action"):
+            actions.append(request.post_data_json["action"]["payload"])
+
+    page.on("request", capture)
     errors = []
     page.on(
         "request",
@@ -44,9 +51,16 @@ with sync_playwright() as pw:
     assert len(requests) == 3
     send("Visit form")
     page.get_by_label("City").fill("Pune")
+    toggle = page.get_by_label("Add visitor access instructions")
+    toggle.check()
+    details = page.get_by_label("Access instructions", exact=True)
+    details.fill("draft-only")
+    toggle.uncheck()
+    assert not details.count()
     page.get_by_role("button", name="Send to assistant").click()
     review = page.get_by_role("dialog", name="Review values")
     review.get_by_text("Pune", exact=True).wait_for()
+    assert "draft-only" not in review.inner_text()
     review.get_by_role("button", name="Cancel").click()
     assert len(requests) == 4
     page.get_by_role("button", name="Send to assistant").click()
@@ -60,6 +74,7 @@ with sync_playwright() as pw:
     page.get_by_role("button", name="Stop preview").click()
     assert not frame.count()
     assert len(requests) == 6
+    assert actions == [{"city": "Pune", "period": "Morning", "access": False}], actions
     for kind in ("histogram", "heatmap", "candlestick"):
         send(kind + " chart")
         page.get_by_role("img", name=kind.title() + " example").locator(

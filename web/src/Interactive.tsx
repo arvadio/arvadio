@@ -460,6 +460,27 @@ function Motion({
     </>
   );
 }
+// Drafts retain hidden controls. Only visible values enter review and submission.
+function submission(item: Surface, state: Values): Values {
+  const result: Values = Object.create(null);
+  function visit(node: Node) {
+    const control = node.props?.visible_if;
+    if (control && !result[control]) return;
+    const keys = item.types[node.id] === "loan_calculator"
+      ? ["amount", "rate", "years"].map(suffix => node.id + "_" + suffix)
+      : [node.id];
+    for (const key of keys)
+      if (Object.hasOwn(state, key)) result[key] = state[key];
+    node.children?.forEach(visit);
+  }
+  for (let n = 0; n <= Object.keys(state).length; n++) {
+    const before = Object.keys(result).length;
+    visit(item.spec);
+    if (before === Object.keys(result).length) break;
+  }
+  return result;
+}
+
 function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
   const [expanded, expand] = useState(false);
   const [notice, show] = useState("");
@@ -482,7 +503,7 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
         dialog.current.close();
         await ctx.run({
           action: {
-            ...envelope(reviewed),
+            ...envelope(submission(item, reviewed)),
             action_id: "submit",
             confirmed: true,
           },
@@ -576,13 +597,14 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
     clearTimeout(timer.current);
     timer.current = window.setTimeout(persist, 300);
   }
+  const visibleValues = submission(item, state);
   function render(n: Node): ReactNode {
     const k = item.types[n.id],
       p = n.props || {},
       label = p.label || n.id,
       value = state[n.id],
       data = p.data || [];
-    if (p.visible_if && !state[p.visible_if]) return null;
+    if (p.visible_if && !visibleValues[p.visible_if]) return null;
     const children = (n.children || []).map((c) => (
       <div key={c.id}>{render(c)}</div>
     ));
@@ -897,7 +919,7 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
       <dialog ref={dialog} aria-label="Review values">
         <h2>Send these values to the assistant?</h2>
         <dl>
-          {Object.entries(state).map(([key, value]) => (
+          {Object.entries(visibleValues).map(([key, value]) => (
             <div key={key}>
               <dt>{key}</dt>
               <dd>{String(value)}</dd>
