@@ -12,8 +12,9 @@ from langchain_core.messages.utils import convert_to_messages
 from langchain_core.runnables import RunnableBinding
 from langgraph.runtime import RunControl
 
+from . import simple
 from .capabilities import Registry
-from .schema import OPS, walk
+from .schema import OPS, DisplayIssue, Props, walk
 
 disabled = Registry("off", {}, {}, None, None)
 
@@ -25,8 +26,18 @@ INTENT = re.compile(
 
 
 def relevant(prompt, registry):
+    config = registry.display
+    if config and config.intent != "auto":
+        if callable(config.intent):
+            return config.intent(prompt) is True
+        return config.intent == "always" or prompt.lower().startswith("/ui ")
     return isinstance(prompt, str) and (
-        INTENT.search(prompt)
+        re.search(
+            r"gráfico|gráfica|tabla|formulario|diagramme|tableau|grafik|tabelle|चार्ट|तालिका|图表|表格|グラフ|مخطط|make (it|that) editable",
+            prompt,
+            re.IGNORECASE,
+        )
+        or INTENT.search(prompt)
         or any(k.lower() in prompt.lower() for k in registry.aliases)
     )
 
@@ -40,6 +51,11 @@ def direct(agent):
 
 
 def instructions(registry, allowed):
+    if registry.display and registry.display.tool_schema == "simple":
+        return (
+            "Use render_ui once for requested charts, tables or forms. Pass flat arguments directly. Use only supplied facts. For missing data ask a question in text. "
+            + registry.display.instructions
+        )
     catalog = ", ".join(
         k + ("=" + registry.aliases[k]["description"] if k in registry.aliases else "")
         for k in allowed
@@ -52,15 +68,72 @@ def instructions(registry, allowed):
     return (
         "Arvadio UI. Use render_ui only if useful. Prefer local controls. Never print HTML, React or JSON in chat. Include a short text answer. Use only trusted data. Allowed types: "
         + catalog
+        + " Use only provided data. Ask for missing records. Return one root, never invent business outcomes. Use text for conversational questions."
+        + (" " + registry.display.instructions if registry.display else "")
         + assets
     )
 
 
-def tool(allowed):
+def projected_props(allowed):
+    fields = {"text", "label", "unit", "value"}
+    for types, keys in [
+        ({"chart"}, "kind xKey yKey"),
+        ({"chart", "table", "timeline", "map", "diagram"}, "data"),
+        ({"number", "slider", "loan_calculator"}, "min max step"),
+        (
+            {"loan_calculator"},
+            "principal annual_interest_percent tenure_years currency",
+        ),
+        ({"form", "button"}, "action"),
+        (
+            {
+                "form",
+                "checkbox",
+                "select",
+                "slider",
+                "number",
+                "date",
+                "document",
+                "input",
+            },
+            "required visible_if",
+        ),
+        ({"select"}, "options"),
+        ({"math", "kpi"}, "expression bind"),
+        ({"image", "audio", "pdf", "video"}, "asset"),
+    ]:
+        if types.intersection(allowed):
+            fields.update(keys.split())
+    props = Props.model_json_schema()["properties"]
+    result = {}
+    for key in sorted(fields):
+        value = props[key]
+        if "anyOf" in value:
+            options = [v for v in value["anyOf"] if v.get("type") != "null"]
+            value = options[0] if len(options) == 1 else {"anyOf": options}
+        result[key] = {k: v for k, v in value.items() if k not in ("default", "title")}
+    return {"type": "object", "properties": result, "additionalProperties": False}
+
+
+def tool(allowed, typed=False):
     hints = [
         "spec: {id,type,props,children?}. Each child has unique id,type,props. Props: label,text,value,unit."
     ]
+    hints.append(
+        "Call render_ui once. Examples illustrate structure only. Replace all example values with the supplied data."
+    )
+    if "table" in allowed:
+        hints.append(
+            'Table arguments: {"spec":{"id":"items","type":"table","props":{"data":[{"code":"X","units":4}]}}}'
+        )
+    if "form" in allowed:
+        hints.append(
+            'Form arguments: {"spec":{"id":"review","type":"form","props":{"action":"submit"},"children":[{"id":"name","type":"input","props":{"label":"Name","required":true}}]}}'
+        )
     if "chart" in allowed:
+        hints.append(
+            'Chart arguments: {"spec":{"id":"trend","type":"chart","props":{"kind":"line","xKey":"month","yKey":"units","data":[{"month":"Apr","units":4}]}}}'
+        )
         hints.append(
             "chart: kind bar|line|area|pie|scatter|histogram|heatmap|candlestick, xKey,yKey and data records. Histogram bins yKey. Heatmap adds intensity. Candlestick adds open,low,high to yKey close. table: data."
             if "table" in allowed
@@ -97,7 +170,9 @@ def tool(allowed):
                         "properties": {
                             "id": {"type": "string"},
                             "type": {"type": "string", "enum": list(allowed)},
-                            "props": {"type": "object"},
+                            "props": projected_props(allowed)
+                            if typed
+                            else {"type": "object"},
                             "children": {"type": "array", "items": {"type": "object"}},
                         },
                         "required": ["id", "type"],
@@ -111,7 +186,11 @@ def tool(allowed):
 
 def select(prompt, allowed, registry):
     """Filter a clear request locally. Ambiguous requests retain the small catalog."""
-    if not prompt:
+    if (
+        not prompt
+        or registry.custom
+        or (registry.display and registry.display.intent != "auto")
+    ):
         return allowed
     text = prompt.lower()
     families = [
@@ -151,14 +230,35 @@ def select(prompt, allowed, registry):
             kinds.update(group)
     if not kinds:
         return allowed
+    if "form" in kinds or "dashboard" in text:
+        kinds.update(
+            (
+                "form",
+                "input",
+                "number",
+                "slider",
+                "checkbox",
+                "date",
+                "select",
+                "button",
+                "tabs",
+                "column",
+                "row",
+                "card",
+                "grid",
+            )
+        )
     kinds.update(registry.aliases)
     kinds.update(("text", "heading", "custom_app"))
     return tuple(k for k in allowed if k in kinds)
 
 
-def definitions(allowed):
+def definitions(allowed, registry=None):
     declarative = tuple(k for k in allowed if k not in ("motion_app", "custom_app"))
-    tools = [tool(declarative)] if declarative else []
+    if registry and registry.display and registry.display.tool_schema == "simple":
+        return simple.definition(allowed)
+    typed = registry and registry.display and registry.display.tool_schema == "typed"
+    tools = [tool(declarative, typed)] if declarative else []
     if "motion_app" in allowed:
         tools.append(
             {
@@ -206,6 +306,18 @@ def definitions(allowed):
                 },
             }
         )
+    if registry and declarative:
+        fn = tools[0]["function"]
+        for name, entry in registry.catalog().items():
+            definition = fn["parameters"]["properties"]["spec"]["properties"]
+            definition["type"]["enum"].append(name)
+            if typed:
+                definition["props"]["properties"].update(
+                    entry["properties"]["properties"]
+                )
+            fn["description"] += (
+                f" {name} v{entry['version']}: {entry['description']}. Example props: {entry['example']}"
+            )
     return tools
 
 
@@ -217,7 +329,10 @@ def get_tools(mode: Literal["off", "components", "full"] | None = None) -> list[
     registry = Registry(mode, {}, {}, None, None)
     if active:
         return (
-            definitions(active.registry.allowed(active.sandbox and mode == "full"))
+            definitions(
+                active.registry.allowed(active.sandbox and mode == "full"),
+                active.registry,
+            )
             if mode != "off"
             else []
         )
@@ -254,6 +369,20 @@ def prebound(model):
 def text_model(model):
     if not prebound(model):
         return model
+    business = [
+        t
+        for t in model.kwargs["tools"]
+        if not (isinstance(t, dict) and t.get("function", {}).get("name") in UI_NAMES)
+    ]
+    if business:
+        opts = dict(model.kwargs, tools=business)
+        choice = opts.get("tool_choice")
+        if (isinstance(choice, str) and choice in UI_NAMES) or (
+            isinstance(choice, dict)
+            and choice.get("function", {}).get("name") in UI_NAMES
+        ):
+            opts.pop("tool_choice", None)
+        return model.model_copy(update={"kwargs": opts})
     # Do not re-send a rejected tool definition or force tool choice on retry.
     return model.model_copy(
         update={
@@ -338,7 +467,7 @@ def report(exc):
         and exc.args[0] in ("label", "spec", "type", "id")
     ):
         reason += f" missing {exc.args[0]}"
-    elif isinstance(exc, ValueError) and str(exc) in {
+    elif isinstance(exc, DisplayIssue) or isinstance(exc, ValueError) and str(exc) in {
         "Unsupported component",
         "Bad series",
         "Malformed arguments",
@@ -354,7 +483,7 @@ def report(exc):
     if active:
         active.progress(note, "warning")
         if active.debug:
-            active.warning_trace(diagnostics(exc))
+            active.warning_trace(reason.strip() + "\n" + diagnostics(exc))
     log.warning(
         "%s%s", note, "\n" + diagnostics(exc) if active and active.debug else ""
     )
@@ -507,7 +636,9 @@ def prepare(model, data, registry, isolated=False, prompt=None):
     else:
         return
     prefix = instructions(registry, declarative)
-    tools = definitions(allowed)
+    tools = definitions(allowed, registry)
+    if not tools:
+        return
     if "motion_app" in allowed:
         prefix += (
             " For motion only, create_mini_app supports a restricted numeric path."
@@ -539,6 +670,69 @@ def prepare(model, data, registry, isolated=False, prompt=None):
     return bound, messages, allowed
 
 
+def validated(raw, registry, allowed, single):
+    import json
+    from copy import deepcopy
+
+    if (
+        registry.display
+        and len(json.dumps(raw, allow_nan=False).encode()) > registry.display.max_bytes
+    ):
+        raise ValueError("Display exceeds configured byte limit")
+    try:
+        return registry.parse(raw, allowed)
+    except ValueError as error:
+        if (
+            not single
+            or not registry.display
+            or not registry.display.repair
+            or raw.get("schema_version") != "1.0"
+            or raw.get("type") not in allowed
+            or raw.get("type") in ("custom_app", "motion_app")
+        ):
+            raise
+        from ..feedback import diagnostics
+
+        try:
+            fixed = registry.display.repair(
+                deepcopy(raw),
+                str(error) if isinstance(error, DisplayIssue) else diagnostics(error),
+            )
+            if not isinstance(fixed, dict):
+                raise TypeError("Expected a component")
+            registry.parse(fixed, allowed)
+        except Exception:  # noqa: BLE001 - preserve original validation failure
+            raise error from None
+
+        # Permit only changes to presentation keys. Never replace records, field
+        # values, actions, identity, metadata or authorization references.
+        def protected(node):
+            return {
+                **node,
+                "props": {
+                    k: v
+                    for k, v in node.get("props", {}).items()
+                    if node.get("type") != "chart" or k not in ("xKey", "yKey", "kind")
+                },
+                "children": [protected(c) for c in node.get("children", [])],
+            }
+
+        if (
+            json.dumps(protected(raw), sort_keys=True)
+            != json.dumps(protected(fixed), sort_keys=True)
+            or len(json.dumps(fixed, allow_nan=False).encode())
+            > registry.display.max_bytes
+        ):
+            raise ValueError("Repair changed protected data")
+        result = registry.parse(fixed, allowed)
+        if active := runtime.get():
+            active.progress(
+                "UI01 · Recovered with one display-only correction. Original data retained.",
+                "warning",
+            )
+        return result
+
+
 def surface(message, registry, allowed, execution, index):
     calls = [c for c in message.tool_calls if c["name"] in UI_NAMES]
     if not calls:
@@ -565,6 +759,12 @@ def surface(message, registry, allowed, execution, index):
                 "source": {k: v for k, v in args.items() if k != "label"},
             },
         }
+    elif (
+        registry.display
+        and registry.display.tool_schema == "simple"
+        and "spec" not in args
+    ):
+        raw = simple.Presentation.model_validate(args).spec()
     else:
         if not isinstance(args["spec"], dict):
             raise ValueError("Malformed arguments")
@@ -572,7 +772,24 @@ def surface(message, registry, allowed, execution, index):
         raw.setdefault("schema_version", "1.0")
         if raw.get("type") in ("motion_app", "custom_app"):
             raise ValueError("Invalid tool")
-    tree, _ = registry.parse(raw, allowed)
+    if (
+        registry.custom
+        and isinstance(raw.get("type"), str)
+        and raw["type"] in registry.catalog()
+    ):
+        if raw.get("schema_version") != "1.0" or raw.get("children"):
+            raise ValueError("Invalid custom component envelope")
+        raw = registry.custom.compose(
+            raw["type"],
+            raw.get("props", {}),
+            registry.catalog()[raw["type"]]["version"],
+        )
+    tree, _ = validated(
+        raw,
+        registry,
+        allowed,
+        len(message.tool_calls) == 1 and not message.invalid_tool_calls,
+    )
     return {
         "spec": tree.model_dump(mode="json", exclude_none=True, exclude_unset=True),
         "message_id": "m" + execution,

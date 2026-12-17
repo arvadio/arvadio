@@ -3,9 +3,9 @@
 import os
 import time
 
+from rich.cells import cell_len
 from rich.console import Console
 from rich.live import Live
-from rich.table import Table
 from rich.text import Text
 
 from . import __version__
@@ -13,9 +13,30 @@ from . import __version__
 TAGLINE = "Build beyond the prototype."
 
 
+def _write(console, value, style=""):
+    if not console.is_terminal or os.getenv("NO_COLOR") is not None:
+        style = ""
+    value = value.replace("\x1b", "").replace("\r", " ").replace("\n", " ")
+    try:
+        value.encode(console.encoding)
+    except UnicodeEncodeError:
+        value = (
+            value.replace("…", "...")
+            .replace("·", "-")
+            .encode(console.encoding, "replace")
+            .decode(console.encoding)
+        )
+    console.print(Text(value, style=style), soft_wrap=True)
+
+
 def banner(animate=False):
     console = Console(highlight=False)
-    if not console.is_terminal or console.width < 44:
+    if (
+        not console.is_terminal
+        or console.width < 60
+        or console.encoding.lower() in {"ascii", "us-ascii"}
+        or "NO_COLOR" in os.environ
+    ):
         console.print(f"Arvadio  v{__version__}\n{TAGLINE}")
         return
 
@@ -49,71 +70,74 @@ def ready(
     sharing=False,
     tunnel=False,
     ui="off",
+    stream=True,
+    threads=True,
 ):
     console = Console(highlight=False)
-    table = Table.grid(padding=(0, 3), pad_edge=True)
-    table.add_column(style="#aaa6b8")
-    table.add_column(overflow="fold")
-    table.add_row(Text("● Ready", style="bold #90dbc0"), Text(path.name, style="bold"))
-    table.add_row("  Local", Text(url, style=f"underline link {url}"))
-    if not sharing:
-        table.add_row("  Network", Text(network or "Off · local only"))
-        table.add_row("  Cloudflare", "Off · local or LAN only")
-    table.add_row(
-        "  History",
+    narrow = console.width < 64
+
+    def row(label, value):
+        indent = "" if narrow else "  "
+        pad = 1 if narrow else 16 - cell_len(label)
+        if (
+            console.is_terminal
+            and cell_len(indent + label + value) + pad > console.width
+        ):
+            _write(console, indent + label, "bold")
+            _write(console, value)
+        else:
+            _write(
+                console,
+                indent + label + " " * pad + value,
+                "bold green" if label == "Ready" else "",
+            )
+
+    row("Ready", path.name)
+    row("Local", url)
+    if network or sharing:
+        row("Network", network or "Unavailable")
+    else:
+        row("Access", "Local only")
+    if sharing:
+        row("Cloudflare", "Connecting…" if tunnel else "Off")
+        _write(console, "Development links expire after one hour.", "yellow")
+        _write(
+            console,
+            "Anyone with the link can run your app and its tools. Keep it private.",
+            "yellow",
+        )
+    row(
+        "History",
         "Personal database · all local browsers"
         if personal
         else "Separate browser histories",
     )
-    if ui != "off":
-        table.add_row("  Interactive", Text(ui.title(), style="bold #bea6ff"))
+    row("Streaming", "On" if stream else "Off")
+    row("Threads", "On" if threads else "Off")
+    mode = getattr(ui, "mode", ui)
+    if mode != "off":
+        row(
+            "Generative UI",
+            "Full (experimental previews)" if mode == "full" else "Components",
+        )
     if debug:
-        table.add_row("  Debug", "Enabled · stack locations visible")
-    console.print()
-    console.print(table)
-    if sharing:
-        print(
-            "   Network      " + (network or "Unavailable · check your network"),
-            flush=True,
-        )
-        print(
-            "   Cloudflare   Connecting…" if tunnel else "   Cloudflare   Off",
-            flush=True,
-        )
-        print("   Development links expire after one hour.", flush=True)
-        print(
-            "   Anyone with a complete link can run your app and use its tools. Keep links private.",
-            flush=True,
-        )
-    console.print(
-        Text(
-            "   Found a bug or a workflow that doesn’t work? Tell us how to reproduce it.",
-            style="bold cyan",
-        )
-    )
-    console.print(
-        Text(
-            "   https://github.com/arvadio/arvadio/issues/new?template=bug.yml",
-            style="underline bright_blue",
-        )
-    )
-    console.print(
-        Text("   Ctrl+C  Stop server    ·    arvadio docs  Open guides\n", style="dim")
-    )
+        row("Debug", "On · developer details enabled")
+    issue = "https://github.com/arvadio/arvadio/issues/new?template=bug.yml"
+    if (
+        console.is_terminal
+        and "NO_COLOR" not in os.environ
+        and os.getenv("TERM_PROGRAM") in {"iTerm.app", "WezTerm", "vscode"}
+    ):
+        _write(console, "Report issue", "bold cyan link " + issue)
+    else:
+        row("Report issue", issue)
+    _write(console, "Ctrl+C to stop    arvadio docs for help", "dim")
 
 
 def shutdown(*, complete=False):
     console = Console(highlight=False)
     if complete:
-        console.print(
-            Text.assemble(
-                ("  ✓  ", "bold #68d8b2"), ("Arvadio stopped.", "bold #68d8b2")
-            )
-        )
+        _write(console, "Arvadio stopped.", "bold green")
     else:
-        console.print(
-            Text.assemble(
-                ("\n  ◌  Stopping Arvadio…", "bold #c2a6ff"),
-                ("  Closing connections and finishing active work.", "dim"),
-            )
-        )
+        _write(console, "Stopping Arvadio…", "bold cyan")
+        _write(console, "Closing connections and finishing active work.", "dim")

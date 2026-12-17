@@ -134,6 +134,32 @@ def walk(root, depth=0):
         yield from walk(item, depth + 1)
 
 
+class DisplayIssue(ValueError):
+    """Only static field names and numeric positions may appear in the message."""
+
+
+def check_chart(node, path):
+    props = node.props
+    for key in ("xKey", "yKey", "data"):
+        if not getattr(props, key):
+            raise DisplayIssue(
+                f"Bad series · {path}.props.{key} is required. Supply axis keys and a nonempty array of records."
+            )
+    for i, record in enumerate(props.data):
+        row = f"{path}.props.data[{i}]"
+        if props.xKey not in record:
+            raise DisplayIssue(f"Bad series · {row} needs a field matching xKey.")
+        if type(record.get(props.yKey)) is not float:
+            actual = (
+                type(record[props.yKey]).__name__ if props.yKey in record else "missing"
+            )
+            raise DisplayIssue(
+                f"Bad series · {row} needs a numeric field matching yKey. Received {actual}. Use a number such as 12."
+            )
+        if props.kind == "heatmap" and type(record.get("intensity")) is not float:
+            raise DisplayIssue(f"{row}.intensity must be numeric for a heatmap.")
+
+
 def validate(raw, allowed, aliases, assets):
     if len(json.dumps(raw, allow_nan=False).encode()) > 32768:
         raise ValueError("Too large")
@@ -147,7 +173,10 @@ def validate(raw, allowed, aliases, assets):
     ):
         raise ValueError("Invalid identifiers")
     fields = {}
+    paths = {tree.id: "spec"}
     for n in nodes:
+        for i, child in enumerate(n.children):
+            paths[child.id] = f"{paths[n.id]}.children[{i}]"
         if n.type not in allowed:
             raise ValueError("Unsupported component")
         kind = aliases.get(n.type, {}).get("renderer", n.type)
@@ -188,19 +217,8 @@ def validate(raw, allowed, aliases, assets):
             raise ValueError("Unknown asset")
         if kind == "select" and not p.options:
             raise ValueError("No choices")
-        if kind == "chart" and (
-            not p.xKey
-            or not p.yKey
-            or not p.data
-            or any(p.xKey not in r or type(r.get(p.yKey)) is not float for r in p.data)
-        ):
-            raise ValueError("Bad series")
-        if (
-            kind == "chart"
-            and p.kind == "heatmap"
-            and any(type(r.get("intensity")) is not float for r in p.data)
-        ):
-            raise ValueError("A heatmap requires numeric intensity")
+        if kind == "chart":
+            check_chart(n, paths[n.id])
         if kind == "chart" and p.kind == "candlestick":
             for r in p.data:
                 if any(

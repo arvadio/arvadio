@@ -117,6 +117,9 @@ def test_error_id_and_safe_debug_message(caplog):
     assert row["execution"][:10] in caplog.text
     assert "TimeoutError" in row["error"] and "test_server.py" in row["error"]
     assert "private provider body" not in caplog.text + str(row)
+    trace = c.get("/api/trace", params={"id": tid}).json()
+    assert trace["diagnostics"][0]["code"] == "NET01"
+    assert "private provider body" not in str(trace)
 
 
 def test_request_validation_does_not_echo_inputs():
@@ -125,6 +128,8 @@ def test_request_validation_does_not_echo_inputs():
     )
     assert response.status_code == 422
     assert "sample-private" not in response.text
+    assert response.json()["code"] == "INPUT01"
+    assert {"field": "execution", "reason": "required"} in response.json()["issues"]
 
 
 def test_progress_reaches_sse_before_completion():

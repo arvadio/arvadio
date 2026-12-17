@@ -1,0 +1,112 @@
+"""Replay an actual local-model response through LangChain, FastAPI and Chromium."""
+
+import json
+import shutil
+import socket
+import sys
+import time
+from pathlib import Path
+from threading import Thread
+
+import uvicorn
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage
+from langchain_core.outputs import ChatGeneration, ChatResult
+from playwright.sync_api import sync_playwright
+
+import arvadio
+
+
+def run(path):
+    record = json.loads(path.read_text().splitlines()[3])
+    assert record["expected"] == "form" and record["actual"] == "form"
+    call = json.loads(record["raw"].split("<tool_call>")[1].split("</tool_call>")[0])
+    received = []
+
+    class Replay(BaseChatModel):
+        @property
+        def _llm_type(self):
+            return "recorded-tool-call"
+
+        def bind_tools(self, tools, **kwargs):
+            return self.bind(tools=tools, **kwargs)
+
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            prompt = messages[-1].text
+            if prompt == record["prompt"]:
+                assert call["name"] in [t["function"]["name"] for t in kwargs["tools"]]
+                reply = AIMessage(
+                    content="",
+                    tool_calls=[
+                        {
+                            "name": call["name"],
+                            "args": call["arguments"],
+                            "id": "replay",
+                        }
+                    ],
+                )
+            else:
+                assert prompt.startswith("Submitted form ")
+                received.append(json.loads(prompt.split(": ", 1)[1]))
+                reply = AIMessage(content="Recorded once")
+            return ChatResult(generations=[ChatGeneration(message=reply)])
+
+    app = arvadio.create_app(
+        Replay(),
+        generative_ui=arvadio.Display(mode="components", tool_schema="simple"),
+        storage=":memory:",
+    )
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        server = uvicorn.Server(uvicorn.Config(app, log_level="error"))
+        thread = Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+        thread.start()
+        try:
+            for _ in range(100):
+                if server.started:
+                    break
+                time.sleep(0.05)
+            assert server.started
+            with sync_playwright() as pw:
+                browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
+                page = browser.new_page()
+                page.set_default_timeout(10000)
+                page.goto(f"http://127.0.0.1:{sock.getsockname()[1]}/")
+                box = page.get_by_role("textbox", name="Message")
+                box.fill(record["prompt"])
+                box.press("Enter")
+                send = page.get_by_role("button", name="Send to assistant")
+                send.click()
+                city = page.get_by_label("City", exact=True)
+                assert not city.evaluate("(el)=>el.checkValidity()")
+                assert not received
+                city.fill("Pune")
+                date = page.get_by_label("Delivery Date", exact=True)
+                date_type = date.get_attribute("type")
+                send.click()
+                dialog = page.get_by_role("dialog", name="Review values")
+                dialog.get_by_role("button", name="Cancel").click()
+                assert not received
+                send.click()
+                dialog.get_by_role("button", name="Confirm and send").click()
+                page.get_by_text("Recorded once", exact=True).wait_for()
+                assert received == [{"field0": "Pune", "field1": ""}]
+                print(
+                    json.dumps(
+                        {
+                            "confirmed": len(received),
+                            "required_city": True,
+                            "optional_date": True,
+                            "date_control": date_type,
+                        }
+                    )
+                )
+                browser.close()
+                assert date_type == "date", "Expected a date picker for delivery date"
+        finally:
+            server.should_exit = True
+            thread.join(5)
+
+
+if __name__ == "__main__":
+    run(Path(sys.argv[1]))

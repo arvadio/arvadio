@@ -149,6 +149,8 @@ def start(agent, host, port, open_browser, options):
                 or options.get("history") == "local",
                 debug=options.get("debug", False),
                 ui=options.get("generative_ui", "off"),
+                stream=options.get("stream", True),
+                threads=options.get("threads", True),
             )
             if links:
                 expiry = threading.Timer(3600, links.close)
@@ -227,6 +229,9 @@ def main():
             "cli",
             "errors",
             "interactive",
+            "streaming",
+            "threads",
+            "generative-ui",
             "chat-history",
             "first-graph",
             "installation",
@@ -264,7 +269,12 @@ def main():
         print(f"Error codes  {DOCS}errors/")
         print(f"Graph UI tools  {DOCS}first-graph/#interactive-tools")
         print(f"LAN history  {DOCS}chat-history/#private-lan")
-        open_url(DOCS + (args.topic + "/" if args.topic else ""))
+        topic = {"threads": "chat-history", "generative-ui": "interactive"}.get(
+            args.topic, args.topic
+        )
+        if topic:
+            print(DOCS + topic + "/")
+        open_url(DOCS + (topic + "/" if topic else ""))
         return
     if not args.command:
         welcome()

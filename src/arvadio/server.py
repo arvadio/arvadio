@@ -126,9 +126,30 @@ def application(
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, exc: RequestValidationError):
+        known = (
+            set(Turn.model_fields)
+            | set(Edit.model_fields)
+            | set(UIEvent.model_fields)
+            | set(Document.model_fields)
+        )
+        issues = []
+        for error in exc.errors()[:10]:
+            location = ".".join(
+                str(part)
+                for part in error["loc"][1:3]
+                if type(part) is int or part in known
+            )
+            issues.append(
+                {
+                    "field": location or "request",
+                    "reason": "required" if error["type"] == "missing" else "invalid",
+                }
+            )
         return JSONResponse(
             {
-                "detail": "The request has missing or invalid fields. Check the input and reload the app if it was recently updated."
+                "code": "INPUT01",
+                "issues": issues,
+                "detail": "The request has missing or invalid fields. Check the input and reload the app if it was recently updated.",
             },
             422,
         )
@@ -317,6 +338,7 @@ def application(
     @app.get("/api/config")
     def config():
         return {
+            "playground": registry.playground.model_dump(),
             "theme": theme,
             "font": font,
             "css": custom_css,
@@ -453,6 +475,14 @@ def application(
         owner = request.state.owner
         row = store.get(owner, id)
         warning = manager.warnings.get((owner, id))
+        records = []
+        if local_debug(request):
+            with store.lock:
+                records = [
+                    record
+                    for key, execution, record in manager.diagnostics
+                    if key == (owner, id) and execution == row["execution"]
+                ]
         return {
             **(
                 {"warning": warning[1]}
@@ -460,6 +490,7 @@ def application(
                 else {}
             ),
             "execution": row["execution"],
+            "diagnostics": records,
             "events": [
                 {
                     k: v

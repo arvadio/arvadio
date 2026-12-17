@@ -17,10 +17,21 @@ class Registry:
     assets: dict
     policy: object
     model: object
+    display: object = None
+    custom: object = None
+    playground: object = None
 
     def __post_init__(self):
         if self.mode not in ("off", "components", "full"):
             raise ValueError('Set generative_ui to "off", "components" or "full".')
+        if self.display:
+            known = set(KINDS) | set(self.aliases) | {"motion_app", "custom_app"}
+            if self.custom:
+                known.update(self.custom.catalog())
+            if (set(self.display.include or []) | set(self.display.exclude)) - known:
+                raise ValueError(
+                    "Unknown Display.include or exclude name. Use registered or built-in types."
+                )
         for key, entry in self.aliases.items():
             TypeAdapter(Name).validate_python(key)
             if (
@@ -77,12 +88,30 @@ class Registry:
             ]
         )
 
+        if self.display:
+            selected = self.display.include
+            choices = tuple(
+                k
+                for k in choices
+                if k not in self.display.exclude and (selected is None or k in selected)
+            )
         requested = client_types.get()
         return (
             choices
             if requested is None
             else tuple(k for k in choices if k in requested)
         )
+
+    def catalog(self):
+        if not self.custom or self.mode == "off" or not self.permit("ui:render"):
+            return {}
+        return {
+            k: v
+            for k, v in self.custom.catalog().items()
+            if self.permit("ui:" + k)
+            and k not in self.display.exclude
+            and (self.display.include is None or k in self.display.include)
+        }
 
     def parse(self, raw, allowed):
         return validate(
@@ -112,3 +141,7 @@ class Registry:
             except (ValueError, TypeError, KeyError):
                 continue
             row["surfaces"].append(item)
+        if len(row["surfaces"]) < len(items):
+            row["displayNotice"] = (
+                "A saved display is unavailable with this client, component version or permission. Its text is still available."
+            )

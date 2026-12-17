@@ -1,0 +1,217 @@
+import inspect
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+from langchain_core.messages import AIMessage
+from pydantic import BaseModel
+
+import arvadio
+from arvadio import terminal
+from arvadio._ui.capabilities import Registry
+from arvadio._ui.model import definitions, relevant, surface
+
+
+def test_config_and_signature():
+    for name, parameter in inspect.signature(arvadio.create_app).parameters.items():
+        assert (
+            inspect.signature(arvadio.serve).parameters[name].default
+            == parameter.default
+        )
+    app = arvadio.create_app(
+        str, playground=arvadio.Playground(attachments=False, chat_width=707)
+    )
+    with TestClient(app, headers={"x-arvadio": "1"}) as c:
+        layout = c.get("/api/config").json()["playground"]
+        assert layout["chat_width"] == 707 and not layout["attachments"]
+    with pytest.raises(ValueError):
+        arvadio.Playground(favicon="//example.org/logo.png")
+
+
+@pytest.mark.parametrize("width", [32, 40, 64, 80, 120])
+def test_terminal(width, monkeypatch, capsys):
+    monkeypatch.setenv("COLUMNS", str(width))
+    monkeypatch.setenv("NO_COLOR", "1")
+    terminal.ready(
+        Path("例.py"),
+        "http://127.0.0.1:8501",
+        None,
+        ui=arvadio.Display(mode="full"),
+        threads=False,
+        personal=True,
+    )
+    text = capsys.readouterr().out
+    assert "http://127.0.0.1:8501" in text and "all local browsers" in text
+    assert "Full (experimental previews)" in text and "Off" in text
+    assert "\x1b" not in text
+
+
+def test_custom_composition():
+    class Ticket(BaseModel):
+        count: int
+
+    catalog = arvadio.ComponentRegistry().register(
+        "support.queue",
+        schema=Ticket,
+        render=lambda t: {
+            "type": "text",
+            "id": "queue",
+            "props": {"text": str(t.count)},
+        },
+        example={"count": 1},
+        description="Number waiting",
+    )
+    assert catalog.preview("support.queue", {"count": 2})["props"]["text"] == "2"
+    for props in [{"count": "2"}, {"count": 2, "extra": 1}]:
+        with pytest.raises(ValueError):
+            catalog.preview("support.queue", props)
+    reg = Registry(
+        "components",
+        {},
+        {},
+        None,
+        None,
+        arvadio.Display(mode="components", intent="explicit"),
+        catalog,
+    )
+    assert not relevant("show chart", reg) and relevant("/ui show queue", reg)
+    tools = definitions(reg.allowed(), reg)
+    assert (
+        "support.queue"
+        in tools[0]["function"]["parameters"]["properties"]["spec"]["properties"][
+            "type"
+        ]["enum"]
+    )
+    item = surface(
+        message({"id": "tickets", "type": "support.queue", "props": {"count": 9}}),
+        reg,
+        reg.allowed(),
+        "run",
+        0,
+    )
+    assert item["spec"]["props"]["text"] == "9"
+
+
+def message(spec, others=()):
+    return AIMessage(
+        content="",
+        tool_calls=[
+            {"name": "render_ui", "args": {"spec": spec}, "id": "chart"},
+            *others,
+        ],
+    )
+
+
+def test_repair_boundary():
+    calls = []
+
+    def repair(node, reason):
+        calls.append(reason)
+        node["props"]["yKey"] = "units"
+        return node
+
+    raw = {
+        "id": "trend",
+        "type": "chart",
+        "props": {
+            "kind": "line",
+            "xKey": "month",
+            "yKey": "wrong",
+            "data": [{"month": "Apr", "units": 4}],
+        },
+    }
+
+    def attempt(fn, others=()):
+        reg = Registry(
+            "components",
+            {},
+            {},
+            None,
+            None,
+            arvadio.Display(mode="components", repair=fn),
+        )
+        return surface(message(raw, others), reg, reg.allowed(), "run", 0)
+
+    assert attempt(repair)["spec"]["props"]["yKey"] == "units"
+    with pytest.raises(ValueError):
+        attempt(repair, [{"name": "send", "args": {}, "id": "action"}])
+    assert len(calls) == 1
+
+    def rewrite(node, reason):
+        node["props"]["data"][0]["units"] = 6
+        return repair(node, reason)
+
+    with pytest.raises(ValueError, match="protected"):
+        attempt(rewrite)
+    with pytest.raises(ValueError, match="Bad series"):
+        attempt(lambda *_: 1 / 0)
+    assert raw["props"]["data"][0]["units"] == 4
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        {
+            "type": "chart",
+            "xKey": "day",
+            "yKey": "orders",
+            "kind": "bar",
+            "data": [{"day": "Mon", "orders": 12}],
+        },
+        {"type": "table", "data": [{"sku": "A", "units": 12}]},
+        {
+            "type": "form",
+            "fields": [
+                {"label": "City", "required": True},
+                {"label": "Delivery", "type": "date"},
+            ],
+        },
+    ],
+)
+def test_flat_contract(args):
+    reg = Registry(
+        "components",
+        {},
+        {},
+        None,
+        None,
+        arvadio.Display(mode="components", tool_schema="simple"),
+    )
+
+    def show(value):
+        model_reply = AIMessage(
+            content="", tool_calls=[{"name": "render_ui", "args": value, "id": "call"}]
+        )
+        return surface(model_reply, reg, reg.allowed(), "r", 0)["spec"]
+
+    node = show(args)
+    assert node["schema_version"] == "1.0" and node["id"] == "result"
+    if args["type"] == "form":
+        assert node["children"][0]["props"]["required"] is True
+        assert node["children"][1]["type"] == "date"
+    else:
+        assert node["props"]["data"] == args["data"]
+    with pytest.raises(ValueError):
+        show({**args, "html": "disallowed"})
+    reg.display = arvadio.Display(
+        mode="components", tool_schema="simple", exclude=[args["type"]]
+    )
+    with pytest.raises(ValueError):
+        show(args)
+
+
+def test_chart_failure_reports_path_without_data():
+    reg = Registry("components", {}, {}, None, None)
+    raw = {
+        "id": "weekly",
+        "type": "chart",
+        "props": {
+            "xKey": "day",
+            "yKey": "orders",
+            "data": [{"day": "Mon", "orders": "private-text"}],
+        },
+    }
+    with pytest.raises(ValueError) as error:
+        surface(message(raw), reg, reg.allowed(), "run", 0)
+    assert "spec.props.data[0]" in str(error.value)
+    assert "private-text" not in str(error.value)

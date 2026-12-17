@@ -9,7 +9,12 @@ from pathlib import Path
 from typing import Any, Literal
 
 from ._ui.model import get_tools, invoke_ui, ui
+from .display import ComponentRegistry, Display, Playground
 from .policy import Principal, Production, current_principal, oidc_identity
+
+
+class ConfigurationError(TypeError, ValueError):
+    """Invalid grouped app options. Compatible with both historical error types."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -26,6 +31,9 @@ class UploadedFile:
 __version__ = "0.11.0"
 tools = get_tools()
 __all__ = [
+    "ComponentRegistry",
+    "Display",
+    "Playground",
     "Principal",
     "Production",
     "UploadedFile",
@@ -44,10 +52,10 @@ __all__ = [
 def create_app(
     agent: Any,
     *,
-    generative_ui: Literal["off", "components", "full"] = "off",
+    generative_ui: Literal["off", "components", "full"] | Display = "off",
     theme: Literal["dark", "light", "system"] = "dark",
     ui_model: Any = None,
-    components: dict[str, dict[str, str]] | None = None,
+    components: dict[str, dict[str, str]] | ComponentRegistry | None = None,
     assets: dict[str, str] | None = None,
     font: Literal["system", "inter", "serif", "mono"] = "inter",
     custom_css: str | None = None,
@@ -65,6 +73,7 @@ def create_app(
     brand: str = "Arvadio",
     logo: str = "./logo.png",
     title: str = "Arvadio",
+    playground: Playground | None = None,
     db: Any = None,
     history: str = "auto",
     thread_ids: Callable[[], Iterable[str]] | None = None,
@@ -95,11 +104,66 @@ def create_app(
 ):
     """Build an ASGI app around a compiled graph or runnable."""
     import re
+    from copy import deepcopy
+    from inspect import signature
 
     from langchain_core.runnables import Runnable, RunnableLambda
 
     from ._ui.capabilities import Registry
 
+    given = locals().copy()
+    problems = []
+    for name in (
+        "stream",
+        "threads",
+        "debug",
+        "show_tool_details",
+        "allow_regenerate",
+        "max_chars",
+        "max_active",
+        "requests_per_minute",
+        "max_workers",
+        "input_mapper",
+        "output_mapper",
+        "history_mapper",
+        "file_mapper",
+    ):
+        value = given[name]
+        default = signature(create_app).parameters[name].default
+        if type(default) is bool:
+            valid = type(value) is bool
+            expected = "True or False"
+        elif type(default) is int:
+            valid = type(value) is int and value > 0
+            expected = "a positive integer"
+        else:
+            valid = value is None or callable(value)
+            expected = "a callable or None"
+        if not valid:
+            problems.append(
+                f"{name} expects {expected}, received {type(value).__name__}. Try {name}={default!r} (default)."
+            )
+    if problems:
+        raise ConfigurationError("CFG01 · " + " ".join(problems))
+    if history == "browser" and db is not None:
+        raise ValueError(
+            "history='browser' conflicts with db. Remove db for private browser histories or use history='local' on loopback."
+        )
+    if playground is not None and not isinstance(playground, Playground):
+        raise TypeError("playground expects arvadio.Playground().")
+    display = (
+        generative_ui
+        if isinstance(generative_ui, Display)
+        else Display(mode=generative_ui)
+        if generative_ui in ("off", "components", "full")
+        else None
+    )
+    if display is None:
+        raise ValueError('Set generative_ui to "off", "components" or "full".')
+    generative_ui = display.mode
+    custom = deepcopy(components) if isinstance(components, ComponentRegistry) else None
+    if custom is not None:
+        components = None
     if theme not in ("dark", "light", "system") or font not in (
         "system",
         "inter",
@@ -127,7 +191,19 @@ def create_app(
     ):
         raise ValueError("Provide a dictionary of at most 32 components or assets.")
     registry = Registry(
-        generative_ui, components or {}, assets or {}, production, ui_model
+        generative_ui,
+        deepcopy(components or {}),
+        deepcopy(assets or {}),
+        production,
+        ui_model,
+        display.model_copy(
+            update={
+                "include": deepcopy(display.include),
+                "exclude": display.exclude.copy(),
+            }
+        ),
+        custom,
+        playground or Playground(),
     )
     if generative_ui != "off" and storage and str(storage).endswith(".json"):
         raise ValueError(
@@ -168,7 +244,7 @@ def create_app(
     if not isinstance(agent, Runnable):
         if not callable(agent):
             raise TypeError(
-                "Expected a compiled LangGraph graph, Runnable or callable."
+                f"Expected a compiled LangGraph graph, Runnable or callable. Received {type(agent).__name__}. Try arvadio.serve(agent) with the compiled object."
             )
         agent = RunnableLambda(agent)
     if (
@@ -177,16 +253,6 @@ def create_app(
         or (description is not None and not isinstance(description, str))
     ):
         raise ValueError("Provide a nonempty title and optional text description.")
-    if any(
-        type(x) != bool
-        for x in (stream, threads, debug, show_tool_details, allow_regenerate)
-    ):
-        raise TypeError("Chat switches must be boolean.")
-    if any(
-        type(x) != int or x < 1
-        for x in (max_chars, max_active, requests_per_minute, max_workers)
-    ):
-        raise ValueError("Limits must be positive integers.")
     if title_model is not None and (
         title_model is agent or not callable(getattr(title_model, "invoke", None))
     ):
@@ -237,6 +303,14 @@ def create_app(
     from langgraph.pregel import Pregel
 
     is_graph = isinstance(agent, Pregel)
+    if stream_nodes and not is_graph:
+        import warnings
+
+        warnings.warn(
+            "stream_nodes only filters compiled graph output. Remove it for this adapter.",
+            UserWarning,
+            stacklevel=2,
+        )
     if (
         distributed
         and is_graph
@@ -365,10 +439,10 @@ def create_app(
 def serve(
     agent: Any,
     *,
-    generative_ui: Literal["off", "components", "full"] = "off",
+    generative_ui: Literal["off", "components", "full"] | Display = "off",
     theme: Literal["dark", "light", "system"] = "dark",
     ui_model: Any = None,
-    components: dict[str, dict[str, str]] | None = None,
+    components: dict[str, dict[str, str]] | ComponentRegistry | None = None,
     assets: dict[str, str] | None = None,
     font: Literal["system", "inter", "serif", "mono"] = "inter",
     custom_css: str | None = None,
@@ -388,8 +462,37 @@ def serve(
     host: str | None = None,
     port: int | None = None,
     open_browser: bool | None = None,
+    brand: str = "Arvadio",
+    logo: str = "./logo.png",
     share: bool | None = None,
-    **options,
+    playground: Playground | None = None,
+    db: Any = None,
+    history: str = "auto",
+    thread_ids: Callable[[], Iterable[str]] | None = None,
+    accent: str = "#af92ff",
+    placeholder: str = "Ask anything",
+    suggestions: list[str] | None = None,
+    description: str | None = None,
+    stream: bool = True,
+    stream_nodes: list[str] | None = None,
+    threads: bool = True,
+    title_model: Any = None,
+    agent_names: dict[str, str] | None = None,
+    show_tool_details: bool = False,
+    redact: Callable[[str], str] | None = None,
+    storage: str | PathLike | None = None,
+    debug: bool = False,
+    max_chars: int = 16000,
+    max_active: int = 3,
+    requests_per_minute: int = 30,
+    allow_regenerate: bool = False,
+    async_loop: AbstractEventLoop | None = None,
+    max_workers: int = 32,
+    file_mapper: Callable[[str, tuple[UploadedFile, ...]], Any] | None = None,
+    input_mapper: Callable[[str], Any] | None = None,
+    output_mapper: Callable[[Any], str] | None = None,
+    context: Any = None,
+    history_mapper: Callable[[Any], list[tuple[str, str]]] | None = None,
 ) -> Any:
     """Serve a function, runnable or graph with the bundled chat client.
 
@@ -399,25 +502,54 @@ def serve(
     for history, storage, workflow and branding options."""
     from .cli import start
 
+    options = {
+        "title": title,
+        "brand": brand,
+        "logo": logo,
+        "theme": theme,
+        "generative_ui": generative_ui,
+        "ui_model": ui_model,
+        "components": components,
+        "assets": assets,
+        "font": font,
+        "custom_css": custom_css,
+        "adapter": adapter,
+        "production": production,
+        "playground": playground,
+        "db": db,
+        "history": history,
+        "thread_ids": thread_ids,
+        "accent": accent,
+        "placeholder": placeholder,
+        "suggestions": suggestions,
+        "description": description,
+        "stream": stream,
+        "stream_nodes": stream_nodes,
+        "threads": threads,
+        "title_model": title_model,
+        "agent_names": agent_names,
+        "show_tool_details": show_tool_details,
+        "redact": redact,
+        "storage": storage,
+        "debug": debug,
+        "max_chars": max_chars,
+        "max_active": max_active,
+        "requests_per_minute": requests_per_minute,
+        "allow_regenerate": allow_regenerate,
+        "async_loop": async_loop,
+        "max_workers": max_workers,
+        "file_mapper": file_mapper,
+        "input_mapper": input_mapper,
+        "output_mapper": output_mapper,
+        "context": context,
+        "history_mapper": history_mapper,
+    }
+    if type(asgi) is not bool:
+        raise TypeError("Set asgi to True or False.")
     if share is not None:
         if type(share) is not bool:
             raise TypeError("Set share to True or False.")
         options["share"] = share
-    if generative_ui not in ("off", "components", "full"):
-        raise ValueError('Set generative_ui to "off", "components" or "full".')
-    options.update(
-        title=title,
-        theme=theme,
-        generative_ui=generative_ui,
-        ui_model=ui_model,
-        components=components,
-        assets=assets,
-        font=font,
-        custom_css=custom_css,
-        adapter=adapter,
-    )
-    if production is not None:
-        options["production"] = production
     if asgi:
         if any(v is not None for v in (host, port, open_browser)) or share:
             raise ValueError("Configure host, port and browser on the ASGI server.")

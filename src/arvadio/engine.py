@@ -2,6 +2,7 @@
 
 import json
 import logging
+from collections import deque
 from contextlib import ExitStack
 from contextvars import copy_context
 from hashlib import sha256
@@ -93,6 +94,7 @@ class Manager:
         self.requests = {}
         self.errors = {}
         self.warnings = {}
+        self.diagnostics = deque(maxlen=128)
         self.live_history = {}
 
     def messages(self, values):
@@ -535,7 +537,26 @@ class Manager:
         sandbox = bool(ui_prompt and isolated)
         ui_handled = False
 
+        def diagnostic(code, severity, stage, outcome, detail):
+            if self.debug:
+                with self.store.lock:
+                    self.diagnostics.append(
+                        (
+                            key,
+                            execution,
+                            {
+                                "time": time(),
+                                "code": code,
+                                "severity": severity,
+                                "stage": stage,
+                                "outcome": outcome,
+                                "detail": detail[:2048],
+                            },
+                        )
+                    )
+
         def warning_trace(detail):
+            diagnostic("UI01", "warning", "display", "fallback requested", detail)
             self.warnings[key] = (execution, detail)
 
         def record_limit():
@@ -570,7 +591,14 @@ class Manager:
                     isolated = sandbox
                     ui = widgets
                 elif (
-                    (isolated and self.registry.mode == "full")
+                    (
+                        isolated
+                        and self.registry.mode == "full"
+                        and (
+                            not self.registry.display
+                            or self.registry.display.intent == "auto"
+                        )
+                    )
                     or widgets.relevant(ui_prompt, self.registry)
                 ) and self.registry.allowed(isolated):
                     ui = widgets
@@ -737,7 +765,15 @@ class Manager:
                 try:
                     prepared = ui.prepare(
                         self.registry.model,
-                        ui_prompt[:2000] + "\nAnswer: " + messages[-1][1][:4000],
+                        (
+                            self.registry.display.project(ui_prompt, messages[-1][1])[
+                                :6000
+                            ]
+                            if self.registry.display and self.registry.display.project
+                            else ui_prompt[:2000]
+                            + "\nAnswer: "
+                            + messages[-1][1][:4000]
+                        ),
                         self.registry,
                         isolated,
                         ui_prompt,
@@ -866,6 +902,7 @@ class Manager:
             )
             if self.debug:
                 self.errors[key] = exc
+                diagnostic(code, "error", stage, "failed", detail)
             update(
                 status="failed",
                 hint=hint,
