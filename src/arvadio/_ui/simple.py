@@ -1,10 +1,30 @@
 """Small opt-in model contract. Output always goes through the normal v1 validator."""
 
+import re
 from typing import Literal
 
 from pydantic import Field, model_validator
 
 from .schema import Name, Strict, Text, Value
+
+REQUESTS = {
+    "chart": re.compile(
+        r"\b(?:charts?|graphs?|plots?|histograms?|gráfic[oa]s?|grafic[oi]|diagrammes?|grafik(?:en)?|(?:staaf|lijn)?grafiek(?:en)?)\b|चार्ट|图表|グラフ|مخطط",
+        re.IGNORECASE,
+    ),
+    "table": re.compile(
+        r"\b(?:tables?|tablas?|tabelas?|tabell[ae]|tabel(?:len)?|tableaux?)\b|तालिका|表格|表に|جدول",
+        re.IGNORECASE,
+    ),
+    "form": re.compile(
+        r"\b(?:forms?|formul[aá]rios?|formulaires?|formulare?|formulier(?:en)?|modul[oi] per)\b|फ़?ॉर्म|表单|フォーム|نموذج",
+        re.IGNORECASE,
+    ),
+}
+
+
+def requested(prompt):
+    return {k for k, pattern in REQUESTS.items() if pattern.search(prompt)}
 
 
 class FieldSpec(Strict):
@@ -76,12 +96,34 @@ def definition(allowed):
     if kinds == ["form"]:
         del props["data"]
         schema["required"].append("fields")
+    if "data" in props:
+        props["data"]["minItems"] = 1
+        props["data"]["items"].update(minProperties=1, additionalProperties=False)
+    if "fields" in props:
+        props["fields"]["minItems"] = 1
+    if kinds == ["chart"]:
+        schema["required"].extend(["xKey", "yKey"])
+        for axis in ["xKey", "yKey"]:
+            props[axis] = props[axis]["anyOf"][0]
+    examples = {
+        "chart": 'Chart example {"type":"chart","kind":"bar","xKey":"day","yKey":"count","data":[{"day":"Fri","count":4}]}. Both axes name row keys. Use numeric y values.',
+        "table": 'Table example {"type":"table","data":[{"item":"pen","quantity":4}]}. Only type and data.',
+        "form": "Form fields use label, type and required. Keep required flags as requested.",
+    }
+    if "form" in kinds:
+        field_types = fields["properties"]["type"]["enum"]
+        examples["form"] += (
+            ' Form example {"type":"form","fields":[{"label":"Field","type":"'
+            + field_types[0]
+            + '","required":true}]}'
+        )
+    description = " ".join(examples[k] for k in kinds)
     return [
         {
             "type": "function",
             "function": {
                 "name": "render_ui",
-                "description": "Use supplied records exactly. Chart needs kind, xKey, numeric yKey and data rows. Table needs data rows. Form needs fields with label, type and required flag. Omit unrelated keys.",
+                "description": description,
                 "parameters": schema,
             },
         }

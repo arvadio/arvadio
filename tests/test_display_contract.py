@@ -314,3 +314,54 @@ def test_multilingual_tool_available(prompt, expected):
 )
 def test_plain_conversation_does_not_offer_tools(prompt):
     assert not relevant(prompt, Registry("components", {}, {}, None, None))
+
+
+@pytest.mark.parametrize(
+    ("prompt", "kind"),
+    [
+        ("Plot a chart for revenue", "chart"),
+        ("Tabla de ventas", "table"),
+        ("Show a table of errors", "table"),
+        ("フォームを作成", "form"),
+    ],
+)
+def test_simple_specific_schema_matches_runtime(prompt, kind):
+    from arvadio._ui.model import select
+
+    reg = Registry(
+        "components",
+        {},
+        {},
+        None,
+        None,
+        arvadio.Display(mode="components", tool_schema="simple"),
+    )
+    tool = definitions(select(prompt, reg.allowed(), reg), reg)[0]["function"]
+    schema = tool["parameters"]
+    props = schema["properties"]
+    assert props["type"]["enum"] == [kind]
+    assert "fields" in props if kind == "form" else "fields" not in props
+    assert ("xKey" in props) == (kind == "chart")
+    if kind == "chart":
+        assert {"xKey", "yKey"} <= set(schema["required"])
+        assert props["xKey"]["type"] == "string"
+    key = "fields" if kind == "form" else "data"
+    assert props[key]["minItems"] == 1
+    assert key in schema["required"]
+    assert "example" in tool["description"].lower()
+
+
+def test_flat_mixed_prompt_retains_choices_and_authority():
+    from arvadio._ui.model import select
+
+    reg = Registry(
+        "components",
+        {},
+        {},
+        None,
+        None,
+        arvadio.Display(mode="components", tool_schema="simple"),
+    )
+    prompt = "Table of traffic and a chart"
+    assert {"chart", "table"} <= set(select(prompt, reg.allowed(), reg))
+    assert not definitions(select("Draw a chart", ("table",), reg), reg)

@@ -31,15 +31,9 @@ def relevant(prompt, registry):
         if callable(config.intent):
             return config.intent(prompt) is True
         return config.intent == "always" or prompt.lower().startswith("/ui ")
-    return isinstance(prompt, str) and (
-        re.search(
-            r"\b(?:gráfic[oa]s?|grafic[oi]|tablas?|tabelas?|tabell[ae]|tabel(?:len)?|"
-            r"formul[aá]rios?|formulaires?|formulare?|formulier(?:en)?|modul[oi] per|"
-            r"diagrammes?|tableaux?|grafik(?:en)?|(?:staaf|lijn)?grafiek(?:en)?)\b|"
-            r"चार्ट|तालिका|फ़?ॉर्म|图表|表格|表单|グラフ|表に|フォーム|مخطط|جدول|نموذج|make (it|that) editable",
-            prompt,
-            re.IGNORECASE,
-        )
+    return isinstance(prompt, str) and bool(
+        simple.requested(prompt)
+        or re.search(r"make (it|that) editable", prompt, re.IGNORECASE)
         or INTENT.search(prompt)
         or any(k.lower() in prompt.lower() for k in registry.aliases)
     )
@@ -56,7 +50,7 @@ def direct(agent):
 def instructions(registry, allowed):
     if registry.display and registry.display.tool_schema == "simple":
         return (
-            "Use render_ui once for requested charts, tables or forms. Pass flat arguments directly. Use only supplied facts. For missing data ask a question in text. "
+            "Call render_ui once when requested. Pass flat arguments. Use only supplied facts and never copy example values. Ask for missing data in text. "
             + registry.display.instructions
         )
     catalog = ", ".join(
@@ -194,6 +188,13 @@ def select(prompt, allowed, registry):
         or registry.custom
         or (registry.display and registry.display.intent != "auto")
     ):
+        return allowed
+    if registry.display and registry.display.tool_schema == "simple":
+        requested = simple.requested(prompt)
+        if requested:
+            if "form" in requested:
+                requested.update(("input", "date", "number", "checkbox"))
+            return tuple(k for k in allowed if k in requested)
         return allowed
     text = prompt.lower()
     families = [
@@ -568,7 +569,27 @@ def invoke_ui(
             if hasattr(messages, "to_messages")
             else convert_to_messages(messages)
         )
-    prepared = prepare(model, messages, registry, sandbox and mode == "full")
+    prompt = (
+        messages
+        if isinstance(messages, str)
+        else next(
+            (
+                message.text
+                for message in reversed(messages)
+                if isinstance(message, HumanMessage)
+            ),
+            None,
+        )
+    )
+    prepared = prepare(
+        model,
+        messages,
+        registry,
+        sandbox and mode == "full",
+        prompt
+        if registry.display and registry.display.tool_schema == "simple"
+        else None,
+    )
     if not prepared:
         return text_model(model).invoke(messages, config=config)
     bound, enhanced, allowed = prepared

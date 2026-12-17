@@ -36,3 +36,11 @@ At 19:52:42 and 20:54:39 UTC on 16 December 2026, nginx 1.31.11 logged connectio
 The Chromium regression in scripts/browser_smoke.py initially timed out on a synthetic pre-admission 502. The first post-change attempt also uncovered a test callback parameter shadowed by Playwright's request argument. Using keyword-only captured values fixed that test harness bug. Both pre- and post-admission cases passed with the original body and key, two attempts and one distinct execution. This tests the browser recovery path. The existing Locust client still counts every raw 502 as a failure.
 
 Replay the recorded forms with `python scripts/replay_form.py docs/evidence/extended.jsonl --extended`. The integrated suite passed 278 tests locally on Python 3.12 with PostgreSQL 16. See the separate CI run for cross-version results.
+
+## Candidate protocol
+
+The updated simple schema narrows unambiguous requests to the named type and the allowed controls it needs. Mixed requests retain multiple choices. The tool description includes examples only for available types. A single chart requires both axis names, and every data array must contain at least one nonempty record. This reduces invalid options without relying on a provider or changing the default compact mode.
+
+`python scripts/check_display_schemas.py` requires jsonschema 4.x. It verifies three examples through Draft 2020-12 and the backend, then checks nine invalid payloads. With the appropriate source checkout on PYTHONPATH, run `python scripts/audit_display.py capture.jsonl` to separate offered tools, text attempts, display selection, first-pass validity, correct results after correction and failure trial numbers. It rejects missing or reordered cases. The baseline has 14 responses at the generation cap. Reaching the cap alone does not establish truncation as the cause of a failure.
+
+For the candidate, use the same model commands without the baseline PYTHONPATH override. Use a different output filename per model and SDK revision. For 0.6B omit `--large`. CPU-only testing has four shared CPU cores and a 32 GiB memory limit. The model comparisons and the endurance workload share this host. Both latency and resource measurements may reflect contention. Model capture times are unsuitable for comparing provider speed.

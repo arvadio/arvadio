@@ -19,7 +19,7 @@ def selection(raw):
         args = call["arguments"]
         kind = args.get("spec", args)["type"]
         return kind if isinstance(kind, str) else "invalid type"
-    except (ValueError, TypeError, KeyError):
+    except (ValueError, TypeError, KeyError, AttributeError):
         return "malformed"
 
 

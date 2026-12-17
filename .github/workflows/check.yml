@@ -48,8 +48,9 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: python -m pip install '.[dev,oidc]' playwright
+      - run: python -m pip install '.[dev,oidc]' playwright 'jsonschema>=4.23,<5'
       - run: python -m playwright install --with-deps chromium
+      - run: python scripts/check_display_schemas.py
       - name: Exercise the bundled browser and local run coordination
         run: |
           arvadio run examples/minimal.py --no-share --no-browser --port 3011 &
