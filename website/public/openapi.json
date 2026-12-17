@@ -765,6 +765,56 @@
         "summary": "Usage"
       }
     },
+    "/api/validate-display": {
+      "post": {
+        "description": "Check a declarative v1 tree without invoking a graph, renderer or repair.",
+        "operationId": "validate_display_api_validate_display_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": true,
+                "title": "Body",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Validate Display"
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_health_get",

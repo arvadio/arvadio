@@ -55,3 +55,21 @@ export function loan(amount: number, rate: number, years: number) {
   }
   return { monthly, data, interest: Math.max(0, monthly * n - amount) };
 }
+
+// Missing cells stay last in either direction. Never coerce identifiers to numbers.
+export function compareCells(
+  a: unknown,
+  b: unknown,
+  descending = false,
+  locale = "en",
+) {
+  if (a == null || b == null) return Number(a == null) - Number(b == null);
+  const order = (v: unknown) =>
+    typeof v === "number" ? 0 : typeof v === "boolean" ? 1 : 2;
+  const result =
+    order(a) - order(b) ||
+    (typeof a === "number" && typeof b === "number"
+      ? a - b
+      : String(a).localeCompare(String(b), locale, { numeric: true }));
+  return descending ? -result : result;
+}

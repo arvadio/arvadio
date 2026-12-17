@@ -224,3 +224,48 @@ def test_simple_form_requires_field_type():
         Presentation.model_validate(
             {"type": "form", "fields": [{"label": "Delivery Date"}]}
         )
+
+
+def test_storage_reporting_keeps_path_private(tmp_path):
+    app = arvadio.create_app(str, storage=tmp_path / "private-name.sqlite")
+    assert app.state.persistence == {
+        "metadata": "SQLite",
+        "checkpoints": "None",
+        "history": "Separate browser histories",
+    }
+    assert arvadio.create_app(str).state.persistence["metadata"] == "Memory"
+
+
+def test_table_correction_is_opt_in_and_does_not_touch_actions():
+    args = {
+        "type": "table",
+        "data": [{"branch": "North", "confirmed": 0, "pending": 51}],
+        "kind": "table",
+        "xKey": "branch",
+        "yKey": "confirmed",
+    }
+    reg = Registry("components", {}, {}, None, None)
+
+    def show(value, *extra):
+        reply = AIMessage(
+            content="",
+            tool_calls=[{"name": "render_ui", "args": value, "id": "ui"}, *extra],
+        )
+        return surface(reply, reg, reg.allowed(), "r", 0)["spec"]["props"]["data"]
+
+    reg.display = arvadio.Display(mode="components", tool_schema="simple")
+    with pytest.raises(ValueError):
+        show(args)
+    reg.display = reg.display.model_copy(update={"drop_table_chart_hints": True})
+    assert show(args) == args["data"]
+    assert "kind" in args
+    for patch in (
+        {"html": "unexpected"},
+        {"data": []},
+        {"xKey": {}},
+        {"kind": "a" * 65},
+    ):
+        with pytest.raises(ValueError):
+            show({**args, **patch})
+    with pytest.raises(ValueError):
+        show(args, {"name": "send", "args": {}, "id": "business"})

@@ -157,6 +157,7 @@ Display(
     include: list[str] | None = None,
     exclude: list[str] = <factory>,
     tool_schema: Literal['compact', 'typed', 'simple'] = 'compact',
+    drop_table_chart_hints: bool = False,
     instructions: Annotated[str, MaxLen(max_length=2000)] = '',
     intent: Union[Literal['auto', 'always', 'explicit'], collections.abc.Callable[[str], bool]] = 'auto',
     repair: collections.abc.Callable[[dict, str], dict] | None = None,

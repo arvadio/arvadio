@@ -93,6 +93,7 @@ def start(agent, host, port, open_browser, options):
             "Use debug mode only on 127.0.0.1. Turn off network sharing or remove --debug."
         )
     app = create_app(agent, **options)
+    persistence = app.state.persistence
     if links:
         app = LinkAccess(app, links)
     local = "127.0.0.1" if host == "0.0.0.0" else host
@@ -149,6 +150,7 @@ def start(agent, host, port, open_browser, options):
                 or options.get("history") == "local",
                 debug=options.get("debug", False),
                 ui=options.get("generative_ui", "off"),
+                persistence=persistence,
                 stream=options.get("stream", True),
                 threads=options.get("threads", True),
             )
@@ -194,15 +196,21 @@ def settings(path):
 def main():
     parser = argparse.ArgumentParser(
         prog="arvadio",
-        description="Build beyond the prototype. By Aditya Sarode.",
+        description="Run and inspect a Python agent locally. Build beyond the prototype.",
+        epilog="Try arvadio run app.py or arvadio docs streaming. Use arvadio docs --export guide.md for offline help.",
     )
     parser.add_argument("--version", action="version", version="arvadio " + __version__)
     commands = parser.add_subparsers(dest="command")
-    run = commands.add_parser("run", help="Start a chat app")
-    run.add_argument("file")
-    run.add_argument("--port", type=int)
+    run = commands.add_parser(
+        "run",
+        help="Start a chat app",
+        description="Start on 127.0.0.1:8501 by default. Personal history and debug mode require local access.",
+        epilog="Example: arvadio run app.py --port 8700 --no-browser. Anyone with a sharing link can use the app and its tools.",
+    )
+    run.add_argument("file", help="Python file that calls arvadio.serve")
+    run.add_argument("--port", type=int, help="Server port (default 8501)")
     hosts = run.add_mutually_exclusive_group()
-    hosts.add_argument("--host")
+    hosts.add_argument("--host", help="127.0.0.1 for local access or 0.0.0.0 for LAN")
     hosts.add_argument(
         "--network",
         dest="host",
@@ -220,7 +228,11 @@ def main():
         action=argparse.BooleanOptionalAction,
         help="Create LAN and temporary Cloudflare links. Use --no-share for local only.",
     )
-    run.add_argument("--no-browser", action="store_true")
+    run.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="Print the URL without opening a browser",
+    )
     docs = commands.add_parser("docs", help="Open the documentation")
     docs.add_argument(
         "topic",

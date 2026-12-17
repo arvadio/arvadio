@@ -34,12 +34,14 @@ export default function Plot({
   y,
   kind,
   label,
+  unit,
 }: {
   rows: Record<string, unknown>[];
   x: string;
   y: string;
   kind: string;
   label: string;
+  unit?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -145,8 +147,23 @@ export default function Plot({
       chart.dispose();
     };
   }, [rows, x, y, kind]);
+  const columns = Array.from(
+    new Set([
+      x,
+      y,
+      ...(kind === "heatmap"
+        ? ["intensity"]
+        : kind === "candlestick"
+          ? ["open", "low", "high"]
+          : []),
+    ]),
+  );
   return (
     <>
+      <small>
+        {kind === "histogram" ? "Frequency by " + y : y + " by " + x}
+        {unit ? " · " + unit : ""}
+      </small>
       <div
         ref={ref}
         role="img"
@@ -155,14 +172,33 @@ export default function Plot({
       />
       <details>
         <summary>Chart values</summary>
-        {rows.map((r, i) => (
-          <p key={i}>
-            {String(r[x])} · {String(r[y])}
-            {kind === "heatmap" && ` · intensity ${r.intensity}`}
-            {kind === "candlestick" &&
-              ` close · open ${r.open} · low ${r.low} · high ${r.high}`}
-          </p>
-        ))}
+        <div className="grid-scroll">
+          <table>
+            <caption>
+              {label} ·{" "}
+              {kind === "histogram" ? "Raw observations" : "Source values"}
+            </caption>
+            <thead>
+              <tr>
+                {columns.map((key) => (
+                  <th scope="col" key={key}>
+                    {key}
+                    {key === y && unit ? " (" + unit + ")" : ""}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={i}>
+                  {columns.map((key) => (
+                    <td key={key}>{String(r[key])}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </details>
     </>
   );

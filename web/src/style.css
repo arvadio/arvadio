@@ -949,34 +949,27 @@ dialog .danger {
     width: calc(100vw - 2rem);
   }
 }
-.trace {
+.inspector {
   padding: 12px;
   border: 1px solid #8885;
   border-radius: 12px;
 }
-.trace pre,
-.trace ol {
+.inspector pre,
+.inspector ol {
   max-height: 18rem;
   overflow: auto;
   white-space: pre-wrap;
 }
-.trace button,
-.trace input {
+.inspector button,
+.inspector input {
   padding: 6px 10px;
   margin-block: 8px;
   border: 1px solid #8886;
   border-radius: 8px;
 }
-.trace section {
+.inspector section {
   border-inline-start: 3px solid var(--accent);
   padding-inline: 8px;
-}
-[data-inspector="right"] .trace button {
-  float: right;
-}
-[data-inspector="left"] .trace button {
-  float: left;
-  margin-right: 12px;
 }
 .surface dialog {
   padding: 20px;
@@ -996,4 +989,63 @@ dialog .danger {
 }
 .surface [role="tab"][aria-selected="true"] {
   box-shadow: inset 0 -2px var(--accent);
+}
+.trace-open {
+  padding: 6px 0;
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+dialog.inspector {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(470px, 100vw);
+  max-width: 100vw;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: auto;
+  border-radius: 0;
+  padding: 0 20px 28px;
+  overflow-wrap: anywhere;
+}
+[data-inspector="left"] dialog.inspector {
+  inset: 0 auto 0 0;
+}
+.trace-head {
+  position: sticky;
+  top: 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: inherit;
+  padding: 10px 0;
+  border-bottom: 1px solid #8884;
+}
+.trace-head h2 {
+  margin-right: auto;
+}
+.inspector h3,
+.inspector summary {
+  font-weight: 600;
+  padding: 14px 0;
+}
+.inspector details {
+  border-top: 1px solid #8884;
+  margin-top: 10px;
+}
+.inspector pre,
+.inspector textarea {
+  background: #8881;
+  padding: 12px;
+  font: 13px/1.55 monospace;
+  width: 100%;
+  border-radius: 8px;
+}
+.inspector p,
+.inspector li {
+  margin: 10px 0;
+  font-size: 0.92rem;
+}
+.inspector a {
+  text-decoration: underline;
 }

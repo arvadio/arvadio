@@ -72,6 +72,7 @@ def ready(
     ui="off",
     stream=True,
     threads=True,
+    persistence=None,
 ):
     console = Console(highlight=False)
     narrow = console.width < 64
@@ -106,12 +107,17 @@ def ready(
             "Anyone with the link can run your app and its tools. Keep it private.",
             "yellow",
         )
-    row(
-        "History",
-        "Personal database · all local browsers"
-        if personal
-        else "Separate browser histories",
-    )
+    if persistence:
+        row("History", persistence["history"])
+        row("Chat storage", persistence["metadata"])
+        row("Checkpoints", persistence["checkpoints"])
+    else:
+        row(
+            "History",
+            "Personal database · all local browsers"
+            if personal
+            else "Separate browser histories",
+        )
     row("Streaming", "On" if stream else "Off")
     row("Threads", "On" if threads else "Off")
     mode = getattr(ui, "mode", ui)
@@ -120,6 +126,7 @@ def ready(
             "Generative UI",
             "Full (experimental previews)" if mode == "full" else "Components",
         )
+        row("UI guide", "arvadio docs generative-ui")
     if debug:
         row("Debug", "On · developer details enabled")
     issue = "https://github.com/arvadio/arvadio/issues/new?template=bug.yml"

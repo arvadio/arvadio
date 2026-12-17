@@ -5,13 +5,14 @@ import {
   Suspense,
   useContext,
   useId,
+  useEffect,
   useRef,
   useState,
   type ReactNode,
 } from "react";
 import { useAuiState } from "@assistant-ui/react";
 import { api, type Row, type Config } from "./api";
-import { compute, loan, type Values } from "./calculations";
+import { compareCells, compute, loan, type Values } from "./calculations";
 const Plot = lazy(() => import("./Plot"));
 type RecordRow = Record<string, string | number | boolean>;
 type Props = {
@@ -91,12 +92,16 @@ function Table({ data }: { data: RecordRow[] }) {
   const rows = data.filter((r) =>
     Object.values(r).join(" ").toLowerCase().includes(filter.toLowerCase()),
   );
+  if (!data.length || !keys.length)
+    return <p role="status">No records to display.</p>;
   if (sort)
-    rows.sort(
-      (a, b) =>
-        String(a[sort]).localeCompare(String(b[sort]), undefined, {
-          numeric: true,
-        }) * (reverse ? -1 : 1),
+    rows.sort((a, b) =>
+      compareCells(
+        Object.hasOwn(a, sort) ? a[sort] : null,
+        Object.hasOwn(b, sort) ? b[sort] : null,
+        reverse,
+        document.documentElement.lang,
+      ),
     );
   return (
     <>
@@ -107,6 +112,11 @@ function Table({ data }: { data: RecordRow[] }) {
         value={filter}
         onChange={(e) => setFilter(e.target.value)}
       />
+      {!rows.length && (
+        <p role="status">
+          No matching rows. Clear the filter to see all records.
+        </p>
+      )}
       <div className="grid-scroll">
         <table>
           <thead>
@@ -135,7 +145,7 @@ function Table({ data }: { data: RecordRow[] }) {
             {rows.map((r, i) => (
               <tr key={i}>
                 {keys.map((k) => (
-                  <td key={k}>{Object.hasOwn(r, k) ? String(r[k]) : ""}</td>
+                  <td key={k}>{Object.hasOwn(r, k) ? String(r[k]) : "—"}</td>
                 ))}
               </tr>
             ))}
@@ -216,6 +226,54 @@ function CustomApp({ label, html }: { label: string; html: string }) {
   const [expanded, setExpanded] = useState(false);
   const [revision, setRevision] = useState(0);
   const sent = useRef<HTMLIFrameElement | null>(null);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const [draft, edit] = useState(html);
+  const [error, report] = useState("");
+  const [notice, notify] = useState("");
+  const invalid =
+    !draft.trim() ||
+    draft.length > 30000 ||
+    new TextEncoder().encode(draft).length > 32768;
+  function update(value: string) {
+    setRunning(false);
+    report("");
+    notify("");
+    edit(value);
+  }
+  function download() {
+    const url = URL.createObjectURL(
+      new Blob([draft], { type: "text/plain;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "arvadio-preview.html.txt";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  useEffect(() => {
+    if (!running) return;
+    function receive(event: MessageEvent) {
+      const frame = frameRef.current;
+      const data = event.data;
+      if (
+        !frame ||
+        event.source !== frame.contentWindow ||
+        event.origin !== "null" ||
+        data?.type !== "arvadio.preview.error.v1" ||
+        !Number.isInteger(data.line) ||
+        data.line < 0 ||
+        data.line > 30000
+      )
+        return;
+      report(
+        "Preview script failed" +
+          (data.line ? " on line " + data.line : "") +
+          ". Stop the preview and check the script or reset the source.",
+      );
+    }
+    window.addEventListener("message", receive);
+    return () => window.removeEventListener("message", receive);
+  }, [running]);
   const button = "rounded-full border px-3 py-1.5 text-sm hover:opacity-80";
   return (
     <section className="my-3 overflow-hidden rounded-2xl border">
@@ -227,23 +285,80 @@ function CustomApp({ label, html }: { label: string; html: string }) {
         </p>
         <details>
           <summary className="cursor-pointer text-sm">View source</summary>
-          <pre className="max-h-64 overflow-auto text-xs">
-            <code>{html}</code>
-          </pre>
+          <p>
+            Edits stay in this tab. Editing stops the preview. Reloading
+            restores the original.
+          </p>
+          <textarea
+            aria-label="Preview source"
+            className="font-mono text-xs"
+            rows={12}
+            spellCheck={false}
+            value={draft}
+            onChange={(e) => update(e.target.value)}
+          />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(draft);
+                  notify("Source copied");
+                } catch {
+                  notify("Select the source and copy it manually.");
+                }
+              }}
+            >
+              Copy source
+            </button>
+            <button type="button" onClick={download}>
+              Download text
+            </button>
+            <button
+              type="button"
+              disabled={draft === html}
+              onClick={() => update(html)}
+            >
+              Reset source
+            </button>
+          </div>
+          <small role="status">{notice}</small>
         </details>
         <div className="flex flex-wrap gap-2">
-          <button className={button} onClick={() => setRunning(!running)}>
+          {invalid && (
+            <p role="alert">
+              Enter source within 30,000 characters and 32 KiB.
+            </p>
+          )}
+          {error && <p role="alert">{error}</p>}
+          <button
+            type="button"
+            disabled={invalid}
+            className={button}
+            onClick={() => {
+              report("");
+              setRunning(!running);
+            }}
+          >
             {running ? "Stop preview" : "Run preview"}
           </button>
           {running && (
             <>
               <button
+                type="button"
                 className={button}
-                onClick={() => setRevision(revision + 1)}
+                onClick={() => {
+                  report("");
+                  setRevision(revision + 1);
+                }}
               >
                 Restart
               </button>
-              <button className={button} onClick={() => setExpanded(!expanded)}>
+              <button
+                type="button"
+                className={button}
+                onClick={() => setExpanded(!expanded)}
+              >
                 {expanded ? "Compact" : "Expand"}
               </button>
             </>
@@ -253,6 +368,7 @@ function CustomApp({ label, html }: { label: string; html: string }) {
       {running && (
         <iframe
           key={revision}
+          ref={frameRef}
           title={label}
           className="block w-full border-t bg-white"
           style={{ height: expanded ? "80vh" : "min(480px, 60vh)" }}
@@ -262,7 +378,10 @@ function CustomApp({ label, html }: { label: string; html: string }) {
           onLoad={({ currentTarget: frame }) => {
             if (sent.current === frame) return;
             sent.current = frame;
-            frame.contentWindow?.postMessage(html, "*");
+            frame.contentWindow?.postMessage(
+              { type: "arvadio.preview.v1", html: draft },
+              "*",
+            );
           }}
         />
       )}
@@ -586,6 +705,7 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
               x={p.xKey!}
               y={p.yKey!}
               kind={p.kind || "bar"}
+              unit={p.unit}
               label={label}
             />
           </>
@@ -601,7 +721,7 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
         const fields = ["amount", "rate", "years"],
           keys = fields.map((f) => n.id + "_" + f);
         const result = loan(+state[keys[0]], +state[keys[1]], +state[keys[2]]);
-        const money = new Intl.NumberFormat(undefined, {
+        const money = new Intl.NumberFormat(ctx.config.playground.locale, {
           style: "currency",
           currency: p.currency || "USD",
         });
@@ -662,7 +782,9 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
             <small>{label}</small>
             <output>
               {typeof answer === "number"
-                ? answer.toLocaleString(undefined, { maximumFractionDigits: 4 })
+                ? answer.toLocaleString(ctx.config.playground.locale, {
+                    maximumFractionDigits: 4,
+                  })
                 : String(answer ?? "Check inputs")}{" "}
               {p.unit}
             </output>
@@ -676,6 +798,8 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
       case "map":
         return (
           <>
+            <h3>{label}</h3>
+            <small>Coordinate plot · longitude and latitude in degrees</small>
             <svg viewBox="0 0 360 180" role="img" aria-label={label}>
               <rect
                 width="360"
@@ -696,7 +820,7 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
                 >
                   <circle r="3" fill="var(--accent)" />
                   <text x="4" fill="currentColor" fontSize="8">
-                    {String(r.label)}
+                    {String(r.label ?? i + 1)}
                   </text>
                 </g>
               ))}

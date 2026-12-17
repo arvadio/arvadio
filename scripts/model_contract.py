@@ -30,7 +30,7 @@ CASES = [
 ]
 
 
-def main(folder, variant):
+def main(folder, variant, extended=False):
     for name, digest in [
         (
             "model_q4.onnx",
@@ -62,14 +62,16 @@ def main(folder, variant):
         from arvadio import Display
 
         registry.display = Display(mode="components", tool_schema=variant)
-    for trial in range(30):
-        expected, prompt = CASES[trial % len(CASES)]
+    from display_cases import cases
+
+    dataset = list(cases()) if extended else [(k, p, []) for k, p in CASES] * 3
+    for trial, (expected, prompt, history) in enumerate(dataset):
         allowed = (
             select(prompt, registry.allowed(), registry)
             if relevant(prompt, registry)
             else ()
         )
-        messages = [{"role": "user", "content": prompt}]
+        messages = [*history, {"role": "user", "content": prompt}]
         if allowed:
             messages.insert(
                 0, {"role": "system", "content": instructions(registry, allowed)}
@@ -83,6 +85,7 @@ def main(folder, variant):
         tokens = tokenizer.encode(prefix).ids
         record = {
             "trial": trial,
+            "history": history,
             "expected": expected,
             "prompt": prompt,
             "input_tokens": len(tokens),
@@ -143,4 +146,8 @@ def main(folder, variant):
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else None)
+    main(
+        Path(sys.argv[1]),
+        sys.argv[2] if len(sys.argv) > 2 else None,
+        "--extended" in sys.argv,
+    )

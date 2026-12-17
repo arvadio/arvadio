@@ -37,6 +37,8 @@ with sync_playwright() as pw:
     page.get_by_text("1,790.8477 USD").wait_for()
     assert len(requests) == 2
     send("Sales dashboard")
+    page.get_by_label("Filter rows").fill("never-matches")
+    page.get_by_text("No matching rows.", exact=False).wait_for()
     page.get_by_label("Filter rows").fill("Feb")
     page.get_by_text("Download 1 rows").wait_for()
     assert len(requests) == 3
@@ -63,6 +65,10 @@ with sync_playwright() as pw:
         page.get_by_role("img", name=kind.title() + " example").locator(
             "svg path"
         ).first.wait_for(state="attached")
+        chart = page.get_by_role("img", name=kind.title() + " example")
+        values = chart.locator("..").get_by_text("Chart values", exact=True)
+        values.click()
+        assert chart.locator("..").get_by_role("columnheader").count() >= 2
     send("custom workshop")
     run = page.get_by_role("button", name="Run preview")
     run.click()
@@ -73,6 +79,22 @@ with sync_playwright() as pw:
     page.get_by_role("button", name="Restart", exact=True).click()
     preview.get_by_text("$620", exact=True).wait_for()
     page.get_by_role("button", name="Stop preview").click()
+    page.get_by_text("View source", exact=True).click()
+    source = page.get_by_label("Preview source")
+    original = source.input_value()
+    source.fill("")
+    assert run.is_disabled()
+    source.fill("<output>Local draft</output>")
+    assert not page.locator("iframe").count()
+    run.click()
+    preview.get_by_text("Local draft").wait_for()
+    source.fill("<output>Second draft</output>")
+    assert not page.locator("iframe").count()
+    page.get_by_role("button", name="Reset source").click()
+    assert source.input_value() == original
+    with page.expect_download() as result:
+        page.get_by_role("button", name="Download text").click()
+    assert result.value.path().read_text() == original
     page.reload()
     run.wait_for()
     assert not page.locator("iframe").count()
@@ -80,4 +102,12 @@ with sync_playwright() as pw:
     print(
         "Verified local calculations, reload, keyboard control, filtering, confirmed form and motion preview."
     )
+    page.get_by_text("View source", exact=True).click()
+    source.fill("<script>throw Error('Synthetic preview error')</script>")
+    run.click()
+    page.get_by_text("Preview script failed", exact=False).wait_for()
+    page.get_by_role("button", name="Stop preview").click()
+    assert not page.locator("iframe").count()
+    assert all("Synthetic preview error" in error for error in errors), errors
+    assert len(requests) == 10
     browser.close()

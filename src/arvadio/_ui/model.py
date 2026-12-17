@@ -402,6 +402,41 @@ def ui_call(message):
     )
 
 
+def business_turn(reply):
+    # ToolNode dispatches every normalized call. Keep the original business IDs
+    # and provider reasoning blocks but never forward a display as an action.
+    def actions(calls):
+        return [c for c in calls if c.get("name") not in UI_NAMES]
+
+    extra = dict(reply.additional_kwargs)
+    extra.pop("tool_calls", None)
+    content = reply.content
+    if isinstance(content, list):
+        content = [
+            block
+            for block in content
+            if not (
+                isinstance(block, dict)
+                and block.get("type") in {"tool_use", "tool_call", "function_call"}
+                and block.get("name") in UI_NAMES
+            )
+        ]
+    if active := runtime.get():
+        active.progress(
+            "UI01 · Display skipped while your graph handles a business tool. Request the display after the tool result.",
+            "warning",
+        )
+    return reply.model_copy(
+        update={
+            "tool_calls": actions(reply.tool_calls),
+            "invalid_tool_calls": actions(reply.invalid_tool_calls),
+            "content": content,
+            "additional_kwargs": extra,
+            "response_metadata": {**reply.response_metadata, "arvadio_ui": []},
+        }
+    )
+
+
 def final_ui(message):
     if not isinstance(message, AIMessage):
         return None
@@ -570,8 +605,11 @@ def invoke_ui(
                     "response_metadata": {**reply.response_metadata, "arvadio_ui": []}
                 }
             )
-        if any(c["name"] not in UI_NAMES for c in reply.tool_calls):
-            return reply
+        if any(
+            c["name"] not in UI_NAMES
+            for c in [*reply.tool_calls, *reply.invalid_tool_calls]
+        ):
+            return business_turn(reply) if ui_call(reply) else reply
         try:
             if reply.invalid_tool_calls:
                 raise ValueError("Malformed arguments")
@@ -595,6 +633,11 @@ def invoke_ui(
                 usage_metadata=reply.usage_metadata,
                 response_metadata={
                     **reply.response_metadata,
+                    **(
+                        {"arvadio_component": item["component"]}
+                        if item and "component" in item
+                        else {}
+                    ),
                     "arvadio_ui": calls,
                 },
             )
@@ -626,10 +669,11 @@ def prepare(model, data, registry, isolated=False, prompt=None):
     if not allowed:
         return skipped("No authorized display types")
     kwargs = {}
+    wrapper = None
     if isinstance(model, RunnableBinding):
         kwargs = dict(model.kwargs)
         if model.config or model.config_factories:
-            return skipped("Existing model binding has configuration overrides")
+            wrapper = model
         model = model.bound
     existing = kwargs.pop("tools", [])
     if not isinstance(existing, list):
@@ -658,15 +702,21 @@ def prepare(model, data, registry, isolated=False, prompt=None):
     if "custom_app" in allowed:
         prefix += " For custom layouts, games, simulations or tools beyond the catalog, call create_custom_app once. Use inline scripts and styles, accessible controls, reset, and a responsive layout. Keep all data local. Never print HTML in chat."
     if messages and isinstance(messages[0], SystemMessage):
-        if not isinstance(messages[0].content, str):
-            return skipped("Structured system message preserved")
-        messages[0] = messages[0].model_copy(
-            update={"content": messages[0].content + "\n" + prefix}
+        content = messages[0].content
+        enhanced = (
+            content + "\n" + prefix
+            if isinstance(content, str)
+            else [*content, {"type": "text", "text": prefix}]
         )
+        messages[0] = messages[0].model_copy(update={"content": enhanced})
     else:
         messages.insert(0, SystemMessage(content=prefix))
     try:
         bound = model.bind_tools([*existing, *tools], **kwargs)
+        if wrapper is not None:
+            # bind_tools already consumed the provider kwargs. Retain the outer
+            # runnable's config merge and factories without applying kwargs twice.
+            bound = wrapper.model_copy(update={"bound": bound, "kwargs": {}})
     except (TypeError, NotImplementedError, ValueError) as exc:
         report(exc)
         return
@@ -752,6 +802,7 @@ def surface(message, registry, allowed, execution, index):
     if len(calls) != 1:
         raise ValueError("Use a single root")
     args = calls[0]["args"]
+    corrected = False
     if calls[0]["name"] == "create_custom_app":
         if set(args) != {"label", "html"}:
             raise ValueError("Expected label and html")
@@ -776,7 +827,26 @@ def surface(message, registry, allowed, execution, index):
         and registry.display.tool_schema == "simple"
         and "spec" not in args
     ):
-        raw = simple.Presentation.model_validate(args).spec()
+        try:
+            raw = simple.Presentation.model_validate(args).spec()
+        except ValueError:
+            hints = {"xKey", "yKey", "kind"}
+            if not (
+                registry.display.drop_table_chart_hints
+                and len(message.tool_calls) == 1
+                and not message.invalid_tool_calls
+                and args.get("type") == "table"
+                and "table" in allowed
+                and hints.intersection(args)
+                and all(
+                    isinstance(args[k], str) and len(args[k]) <= 64
+                    for k in hints.intersection(args)
+                )
+            ):
+                raise
+            clean = {k: v for k, v in args.items() if k not in hints}
+            raw = simple.Presentation.model_validate(clean).spec()
+            corrected = True
     else:
         if not isinstance(args["spec"], dict):
             raise ValueError("Malformed arguments")
@@ -784,6 +854,7 @@ def surface(message, registry, allowed, execution, index):
         raw.setdefault("schema_version", "1.0")
         if raw.get("type") in ("motion_app", "custom_app"):
             raise ValueError("Invalid tool")
+    component = message.response_metadata.get("arvadio_component")
     if (
         registry.custom
         and isinstance(raw.get("type"), str)
@@ -791,19 +862,30 @@ def surface(message, registry, allowed, execution, index):
     ):
         if raw.get("schema_version") != "1.0" or raw.get("children"):
             raise ValueError("Invalid custom component envelope")
+        component = {
+            "name": raw["type"],
+            "version": registry.catalog()[raw["type"]]["version"],
+        }
         raw = registry.custom.compose(
             raw["type"],
             raw.get("props", {}),
             registry.catalog()[raw["type"]]["version"],
         )
+    registry.check_component(component)
     tree, _ = validated(
         raw,
         registry,
         allowed,
         len(message.tool_calls) == 1 and not message.invalid_tool_calls,
     )
+    if corrected and (active := runtime.get()):
+        active.progress(
+            "UI01 · Removed chart settings from a table. Original rows retained.",
+            "warning",
+        )
     return {
         "spec": tree.model_dump(mode="json", exclude_none=True, exclude_unset=True),
+        **({"component": component} if component else {}),
         "message_id": "m" + execution,
         "index": index,
         "revision": 0,

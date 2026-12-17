@@ -19,6 +19,7 @@ class Display(BaseModel):
     include: list[str] | None = None
     exclude: list[str] = Field(default_factory=list)
     tool_schema: Literal["compact", "typed", "simple"] = "compact"
+    drop_table_chart_hints: bool = False
     instructions: str = Field(default="", max_length=2000)
     intent: Literal["auto", "always", "explicit"] | Callable[[str], bool] = "auto"
     repair: Callable[[dict, str], dict] | None = None
@@ -136,8 +137,9 @@ class ComponentRegistry:
         return AIMessage(
             content=text,
             response_metadata={
+                "arvadio_component": {"name": name, "version": version},
                 "arvadio_ui": [
                     {"name": "render_ui", "args": {"spec": spec}, "id": spec["id"]}
-                ]
+                ],
             },
         )

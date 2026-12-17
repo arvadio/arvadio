@@ -22,7 +22,7 @@ from starlette.concurrency import run_in_threadpool
 
 from ._ui.capabilities import client_types
 from ._ui.events import verify
-from ._ui.schema import Action
+from ._ui.schema import Action, DisplayIssue, walk
 from ._ui.schema import Event as UIEvent
 from .engine import Manager, SubmissionError
 from .feedback import diagnosis, diagnostics, storage_error
@@ -121,6 +121,23 @@ def application(
     )
     cookie = "arvadio_" + key
     app.state.manager = manager
+    app.state.persistence = {
+        "metadata": "PostgreSQL"
+        if store.distributed
+        else "Memory"
+        if path == ":memory:"
+        else "JSON"
+        if path.endswith(".json")
+        else "SQLite",
+        "checkpoints": "Process memory"
+        if temporary
+        else "Graph checkpointer"
+        if saver
+        else "None",
+        "history": "Personal database · all local browsers"
+        if personal
+        else "Separate browser histories",
+    }
 
     app.add_middleware(BodyLimit)
 
@@ -189,10 +206,21 @@ def application(
             return HTMLResponse(
                 """<!doctype html><script>
                 if (parent !== window) addEventListener("message", function load(e) {
-                  if (e.source !== parent || typeof e.data !== "string") return;
+                  const data=e.data;
+                  if (e.source !== parent || e.origin !== location.origin ||
+                      data?.type !== "arvadio.preview.v1" || typeof data.html !== "string" ||
+                      data.html.length > 30000) return;
                   removeEventListener("message", load);
                   document.open();
-                  document.write(e.data);
+                  let reported=false;
+                  function report(line) {
+                    if (reported) return;
+                    reported=true;
+                    parent.postMessage({type:"arvadio.preview.error.v1",line}, e.origin);
+                  }
+                  addEventListener("error", event=>report(event.lineno||0));
+                  addEventListener("unhandledrejection", ()=>report(0));
+                  document.write(data.html);
                   document.close();
                 });
                 </script>""",
@@ -461,7 +489,7 @@ def application(
             )
         else:
             row.pop("surfaces", None)
-        if local_debug(request):
+        if local_debug(request) and isinstance(store, Store):
             row["traceEnabled"] = True
         if not local_debug(request):
             row.pop("error", None)
@@ -472,6 +500,56 @@ def application(
         )
         row["canContinue"] = manager.saved and row.get("limited", False)
         return row
+
+    @app.post("/api/validate-display")
+    def validate_display(request: Request, id: str, body: dict[str, Any]):
+        """Check a declarative v1 tree without invoking a graph, renderer or repair."""
+        from pydantic import ValidationError
+
+        if not local_debug(request) or registry.mode == "off":
+            raise HTTPException(
+                403, "Display validation requires local debug mode and enabled UI."
+            )
+        store.get(request.state.owner, id)
+        try:
+            if (
+                len(json.dumps(body, allow_nan=False).encode())
+                > registry.display.max_bytes
+            ):
+                raise HTTPException(
+                    422, "Reduce the display size to the configured byte limit."
+                )
+            tree, _ = registry.parse(body, registry.allowed())
+        except DisplayIssue as error:
+            raise HTTPException(422, str(error)) from None
+        except ValidationError as error:
+            problem = error.errors(
+                include_input=False, include_context=False, include_url=False
+            )[0]
+            path = ".".join(
+                str(v)
+                for v in problem["loc"]
+                if isinstance(v, int)
+                or v
+                in {
+                    "children",
+                    "type",
+                    "id",
+                    "data",
+                    "schema_version",
+                    "props",
+                    "value",
+                }
+            )
+            raise HTTPException(
+                422,
+                f"Check {path or 'root'} ({problem['type']}). See the v1 component guide.",
+            ) from None
+        except (TypeError, ValueError, RecursionError):
+            raise HTTPException(
+                422, "Check permitted types, unique IDs, data and field references."
+            ) from None
+        return {"valid": True, "nodes": sum(1 for _ in walk(tree))}
 
     @app.get("/api/trace")
     def trace(request: Request, id: str):
@@ -500,6 +578,11 @@ def application(
             ),
             "execution": row["execution"],
             "diagnostics": records,
+            **(
+                {"display_types": registry.allowed(), "storage": app.state.persistence}
+                if local_debug(request)
+                else {}
+            ),
             "events": [
                 {
                     k: v
@@ -678,6 +761,10 @@ def application(
                                 ):
                                     continue
                                 frame = json.loads(payload)["ui"]
+                                try:
+                                    registry.check_component(frame.get("component"))
+                                except ValueError:
+                                    continue
                                 if frame["type"] == "ui.create":
                                     try:
                                         registry.parse(

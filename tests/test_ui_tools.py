@@ -525,6 +525,19 @@ def test_custom_registry_graph_replay_and_isolation():
         assert row["surfaces"][0]["spec"]["props"]["text"] == "3 nights"
         current = client.get("/api/chat", params={"id": row["id"]}).json()
         assert current["surfaces"] == row["surfaces"]
+        assert current["surfaces"][0]["component"] == {
+            "name": "stay.summary",
+            "version": 1,
+        }
+        app.state.manager.registry.custom = arvadio.ComponentRegistry()
+        for path in ("chat", "export"):
+            saved = client.get("/api/" + path, params={"id": row["id"]}).json()
+            assert not saved.get("surfaces")
+            assert "Stay confirmed" in str(saved)
+        stream = client.get(
+            "/api/events", params={"id": row["id"], "execution": row["execution"]}
+        )
+        assert "ui.create" not in stream.text
         client.cookies.clear()
         assert client.get("/api/chat", params={"id": row["id"]}).status_code in {
             403,
@@ -532,7 +545,8 @@ def test_custom_registry_graph_replay_and_isolation():
         }
 
 
-def test_mixed_call_keeps_business_request_without_repeating_model():
+@pytest.mark.parametrize("valid", [False, True])
+def test_mixed_call_keeps_business_request_without_repeating_model(valid):
     seen = []
 
     class Model(DemoModel):
@@ -548,7 +562,15 @@ def test_mixed_call_keeps_business_request_without_repeating_model():
                     },
                     {
                         "name": "render_ui",
-                        "args": {"spec": {"type": "chart"}},
+                        "args": {
+                            "spec": {
+                                "type": "table",
+                                "id": "stock",
+                                "props": {"data": [{"units": 2}]},
+                            }
+                            if valid
+                            else {"type": "chart"}
+                        },
                         "id": "display",
                     },
                 ],
@@ -564,3 +586,83 @@ def test_mixed_call_keeps_business_request_without_repeating_model():
     assert [c["id"] for c in result.tool_calls if c["name"] == "create_ticket"] == [
         "business"
     ]
+
+    from langgraph.prebuilt import ToolNode
+
+    calls = []
+
+    def create_ticket(priority: int):
+        """Record an isolated ticket."""
+        calls.append(priority)
+        return "ok"
+
+    assert [c["name"] for c in result.tool_calls] == ["create_ticket"]
+    assert not calls
+    graph = StateGraph(MessagesState)
+    graph.add_node("tools", ToolNode([create_ticket]))
+    graph.add_edge(START, "tools")
+    responses = graph.compile().invoke({"messages": [result]})["messages"][1:]
+    assert [m.tool_call_id for m in responses] == ["business"]
+    assert calls == [1]
+
+
+def test_inventory_example():
+    from examples.inventory import build, options
+
+    with TestClient(arvadio.create_app(build(), **options()), headers=HEAD) as client:
+        row, _ = turn(client, "a104")
+        assert row["surfaces"][0]["spec"]["children"][0]["props"]["value"] == 31
+        row, _ = turn(client, "B225", row)
+        assert row["surfaces"][1]["spec"]["children"][0]["props"]["value"] == 0
+        row, _ = turn(client, "Z999", row)
+        assert len(row["surfaces"]) == 2
+        assert "No matching" in row["history"][-1][1]
+
+
+def test_configured_binding_retains_factory_tags_and_tool_choice():
+    from langchain_core.messages import HumanMessage, SystemMessage
+    from langchain_core.runnables import RunnableBinding
+
+    from arvadio._ui.capabilities import Registry
+    from arvadio._ui.model import prepare
+
+    seen = []
+
+    class Model(DemoModel):
+        def _generate(self, messages, stop=None, run_manager=None, **kwargs):
+            seen.append((run_manager.tags, run_manager.metadata, kwargs))
+            return ChatResult(
+                generations=[ChatGeneration(message=AIMessage(content="done"))]
+            )
+
+    ticket = {
+        "type": "function",
+        "function": {"name": "create_ticket", "parameters": {"type": "object"}},
+    }
+    original = RunnableBinding(
+        bound=Model(),
+        kwargs={"tools": [ticket], "tool_choice": "create_ticket"},
+        config={"tags": ["existing"]},
+        config_factories=[lambda config: {"metadata": {"project": "demo"}}],
+    )
+    registry = Registry("components", {}, {}, None, None)
+    messages = [
+        SystemMessage(content=[{"type": "text", "text": "Stay concise."}]),
+        HumanMessage(content="chart tickets"),
+    ]
+    prepared = prepare(original, messages, registry)
+    assert prepared is not None
+    model, enhanced, _ = prepared
+    model.invoke(enhanced, config={"tags": ["turn"]})
+    assert len(seen) == 1
+    tags, metadata, options = seen[0]
+    assert {"turn", "existing"} <= set(tags)
+    assert metadata["project"] == "demo"
+    assert options["tool_choice"] == "create_ticket"
+    assert [t["function"]["name"] for t in options["tools"]] == [
+        "create_ticket",
+        "render_ui",
+    ]
+    assert original.kwargs["tools"] == [ticket]
+    assert enhanced[0].content[:-1] == messages[0].content
+    assert "render_ui" in enhanced[0].content[-1]["text"]

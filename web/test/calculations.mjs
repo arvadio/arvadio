@@ -15,3 +15,22 @@ assert.equal(
   ).toFixed(2),
   "1628.89",
 );
+import { compareCells } from "../src/calculations.ts";
+const rows = [
+  { n: 0.05 },
+  { n: -3 },
+  {},
+  { n: 0.4 },
+  { n: -20 },
+  { n: null },
+  { n: 0 },
+];
+assert.deepEqual(
+  rows.toSorted((a, b) => compareCells(a.n, b.n)).map((r) => r.n),
+  [-20, -3, 0, 0.05, 0.4, undefined, null],
+);
+assert.deepEqual(
+  rows.toSorted((a, b) => compareCells(a.n, b.n, true)).map((r) => r.n),
+  [0.4, 0.05, 0, -3, -20, undefined, null],
+);
+assert.ok(compareCells("SKU2", "SKU10") < 0);

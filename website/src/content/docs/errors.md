@@ -108,3 +108,13 @@ Include the error code, run ID, Arvadio and Python versions, and a small example
 1. A launch fails before a URL appears. Check the configuration and filename first.
 2. A chat fails after submission. Match its run ID to Activity before changing the model.
 3. A chart becomes text. Check UI01 and the provider’s tool support before retrying the same request.
+
+## Inspect a run locally on the development branch
+
+Run `arvadio run examples/interactive.py --debug --no-share` from a checkout. Send **Sales dashboard**. Open **Developer trace** and filter by a step name or status. The drawer shows the latest execution, measured timing, available token counts, display permissions and storage configuration. If the model omits usage, the drawer reports it as unavailable. Counts can be partial when several calls use different providers.
+
+Open **Check a display specification** and select **Validate only**. In the sample chart change the number `4` to the string `"four"`. Look for the row path `spec.props.data[0]`. Restore a numeric value and check again. This calls `POST /api/validate-display?id=…` for your own conversation. It validates a normalized v1 tree against the allowed built-in components. It never invokes the model, runs a business tool, executes a preview or saves the edited JSON.
+
+Open **Shareable report** and review its contents before downloading. The report excludes message bodies, labels, source locations and exception prose. It still contains the run identifier and available counts. Keep it private if those details are sensitive. Closing the drawer restores focus to the trigger.
+
+Local trace diagnostics are held in a bounded process buffer. A restart, eviction or newer execution can remove these details. The local inspector requires SQLite metadata and loopback developer access. A production trace requires separate server authorization.

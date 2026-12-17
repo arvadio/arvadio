@@ -851,6 +851,11 @@ class Manager:
                         "schema_version": "1.0",
                         "message_id": "m" + execution,
                         "component_id": item["spec"]["id"],
+                        **(
+                            {"component": item["component"]}
+                            if "component" in item
+                            else {}
+                        ),
                     }
                     items.append(item)
                     additions["ui_event"] = [

@@ -223,3 +223,51 @@ def reservation_node(state):
 ```
 
 Call `components.preview("stay.summary", {"nights": 3})` in a unit test. Changing the number to a string should fail before the renderer runs. The graph stores a text alternative plus display metadata. The browser receives validated built-in primitives. Preserve message metadata if your state mapper reconstructs messages.
+
+## Edit a generated preview locally on the development branch
+
+Run the offline demo and send **custom workshop**. Choose **View source**. Use **Copy source** or **Download text** to inspect a separate copy. The download uses a text extension to avoid launching a document by accident.
+
+Replace the contents with `<output>Local draft</output>`. Editing stops the previous frame. Select **Run preview** to start a new one. **Reset source** restores the model output, and reload discards unsaved edits. Empty source and edits exceeding 30,000 UTF-16 code units or 32 KiB are blocked. These checks do not verify program correctness.
+
+Runtime errors can produce a line number in the preview panel. Review the script near that line and restart manually. The frame communicates an error signal, never an authorization decision. It runs without same-origin privileges. Browser sandbox controls do not guarantee resource isolation, so previews remain experimental. Do not enter secrets or use untrusted generated code for sensitive work.
+
+### Keep display requests out of the business tool node
+
+On the development branch, wrap your already configured model once in the graph node. Your graph still owns tool execution, approvals and retries.
+
+```python
+from langgraph.prebuilt import ToolNode, tools_condition
+import arvadio
+
+# lookup_stock is your read-only LangChain tool.
+configured = llm.bind_tools([lookup_stock]).with_config(tags=["stock"])
+assistant = arvadio.ui(configured)
+
+def answer(state):
+    return {"messages": [assistant.invoke(state["messages"])]}
+
+builder.add_node("assistant", answer)
+builder.add_node("tools", ToolNode([lookup_stock]))
+builder.add_conditional_edges("assistant", tools_condition)
+builder.add_edge("tools", "assistant")
+```
+
+Use a messages state, connect START to assistant and compile the graph. When the model returns both a stock lookup and a chart in one response, the wrapper keeps the lookup with its original call ID and skips the chart. This prevents ToolNode from trying to execute a display. Ask the model to wait for confirmed stock before drawing a chart on the next turn. A display-only reply keeps the validated presentation in response metadata. Return the complete message so the frontend can recover it. A model invoked directly outside the wrapper needs its own routing logic.
+
+A tool request is never evidence of permission. Check authorization in the business tool and use persistent idempotency keys for writes. The wrapper cannot deduplicate two independent requests from your agent.
+
+### Recover redundant chart settings on a table
+
+With the development version, you can opt in to one narrow correction for models using the flat schema.
+
+```python
+display = arvadio.Display(
+    mode="components",
+    tool_schema="simple",
+    drop_table_chart_hints=True,
+)
+arvadio.serve(llm, generative_ui=display)
+```
+
+Suppose the model sends a table with rows plus `kind="table"` and `xKey="branch"`. Strict validation rejects this combination. With this option, Arvadio removes only short string values for `kind`, `xKey` and `yKey` on a single table call, then validates the remaining object and its rows. No provider retry occurs. Activity records UI01 for a recovered table. Unknown keys, empty rows and mixed calls are ineligible. This preserves what the model supplied. Compare every value against your source of truth before relying on it.

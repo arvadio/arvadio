@@ -113,6 +113,23 @@ class Registry:
             and (self.display.include is None or k in self.display.include)
         }
 
+    def check_component(self, component):
+        """Recheck renderer identity on every read, export, event and edit."""
+        if component is None:
+            return
+        if not isinstance(component, dict) or set(component) != {"name", "version"}:
+            raise ValueError("Invalid component identity")
+        name = component["name"]
+        version = component["version"]
+        catalog = self.catalog()
+        if (
+            not isinstance(name, str)
+            or name not in catalog
+            or type(version) is not int
+            or version != catalog[name]["version"]
+        ):
+            raise ValueError("Component unavailable or version changed")
+
     def parse(self, raw, allowed):
         return validate(
             raw,
@@ -131,6 +148,7 @@ class Registry:
         row["surfaces"] = []
         for item in items:
             try:
+                self.check_component(item.get("component"))
                 tree, _ = self.parse(item["spec"], allowed)
                 if any(
                     self.aliases.get(n.type, {}).get("renderer", n.type)

@@ -63,6 +63,19 @@ jobs:
           curl -fsS --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:3030/ready
           python scripts/interactive_smoke.py
           python scripts/workload.py --count 20 --capacity 10
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check local diagnostics, recorded model output and the trusted React host
+        run: |
+          npm ci --prefix web
+          arvadio run examples/interactive.py --no-browser --no-share --debug --port 3030 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl -fsS --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:3030/ready
+          python scripts/inspector_smoke.py
+          python scripts/replay_form.py docs/evidence/simple-required.jsonl
+          python -m scripts.inventory_smoke
       - name: Build the non-root service
         run: docker build -t arvadio-pilot .
       - name: Check declared license and bundled notices

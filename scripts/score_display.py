@@ -23,10 +23,10 @@ def selection(raw):
         return "malformed"
 
 
-def score(path):
+def score(path, count=30):
     rows = [json.loads(line) for line in path.read_text().splitlines()]
-    if [r["trial"] for r in rows] != list(range(30)):
-        raise ValueError("Expected all 30 trials in order")
+    if [r["trial"] for r in rows] != list(range(count)):
+        raise ValueError(f"Expected all {count} trials in order")
     ui = [r for r in rows if r["expected"] != "text"]
     plain = [r for r in rows if r["expected"] == "text"]
     return {
@@ -51,4 +51,11 @@ def score(path):
 
 if __name__ == "__main__":
     for name in sys.argv[1:]:
-        print(name, json.dumps(score(Path(name)), ensure_ascii=False))
+        if name != "--extended":
+            print(
+                name,
+                json.dumps(
+                    score(Path(name), 100 if "--extended" in sys.argv else 30),
+                    ensure_ascii=False,
+                ),
+            )

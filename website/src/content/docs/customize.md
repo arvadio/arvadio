@@ -62,7 +62,7 @@ Add the following markup to an HTML page served by the same origin as your assis
 
 The embedded frame uses the mounted application's session and theme. Keep credentials on the server. Cross-origin embedding is blocked. The host can change the launcher color with `--arvadio-color` and inline height with `--arvadio-height`.
 
-For a custom React layout, copy both files from [integrations/react](https://github.com/arvadio/arvadio/tree/main/integrations/react) into your project. Call `useArvadio("/assistant/")` inside a component and render `chat?.history` and `chat?.partial`. Send a question with `submit({prompt: "Track A104"})`. The hook polls the HTTP API and exposes open, stop, newChat and submit. It is a source example for text and decisions. For streaming use the [SSE protocol](/protocol/).
+For a custom React layout, copy the hook and response renderer from [integrations/react](https://github.com/arvadio/arvadio/tree/main/integrations/react) into your project. Call `useArvadio("/assistant/")` inside a component and render `chat?.history` and `chat?.partial`. Send a question with `submit({prompt: "Track A104"})`. The hook polls the HTTP API and exposes open, stop, newChat and submit. It is a source example for text and decisions. For streaming use the [SSE protocol](/protocol/).
 
 ## Render a custom KPI in your React app
 
@@ -98,3 +98,48 @@ The hook uses browser APIs and requires a client-side React environment. Treat t
 1. Choose Outline a report and inspect the heading above the prompt.
 2. Replace the first suggestion with a real research question. Restart and check what reaches Python.
 3. Open the longest suggestion on a narrow screen and confirm it remains readable with your theme.
+
+## Try the inventory workflow in two interfaces
+
+This example requires the development branch. In a checkout, run the commands below with Python 3.11–3.14. The stock records are synthetic and no provider key is needed.
+
+```bash
+python -m pip install -e .
+arvadio run examples/inventory.py --no-share
+```
+
+Choose **A104**. The lookup returns 48 units on hand and 17 reserved. The Python renderer subtracts reservations and shows 31 available. Choose **B225** to check zero availability. **Z999** has no record and should display a message without a new card.
+
+In [inventory.py](https://github.com/arvadio/arvadio/blob/main/examples/inventory.py), the LangChain tool looks up a single SKU. A Pydantic model rejects negative counts and excessive reservations. The LangGraph node adds the result and a text alternative to the message history. Change the lookup to call your own authorized data service, keeping validation and arithmetic in Python.
+
+To render the same data in a trusted React application, mount the graph in your FastAPI service. Place this file in the repository root.
+
+```python title="inventory_service.py"
+from fastapi import FastAPI
+import arvadio
+from examples.inventory import build, options
+
+app = FastAPI()
+app.mount("/assistant", arvadio.create_app(build(), **options()))
+```
+
+Run `uvicorn inventory_service:app`. Serve your React build on the same origin or proxy the mounted path during development. Copy [Inventory.tsx, Response.tsx and useArvadio.ts](https://github.com/arvadio/arvadio/tree/main/integrations/react) into one directory in your React application.
+
+```tsx
+import { Inventory } from "./Inventory"
+
+export default function App() {
+  return <Inventory endpoint="/assistant/" />
+}
+```
+
+The host explicitly provides renderers for `card`, `kpi` and `text`. The server lowers the custom component to those primitives. If the registration disappears or its version changes, Arvadio withholds the saved widget and retains its text alternative. The sample hook polls snapshots and handles prompts and approvals. It has no form submission API or third-party code loader. **Clear view** starts a fresh view and leaves stored records intact.
+
+For a local integration test in the checkout, install the frontend dependencies and Chromium, then run the isolated test host.
+
+```bash
+npm ci --prefix web
+python -m pip install playwright
+python -m playwright install chromium
+python -m scripts.inventory_smoke
+```

@@ -23,6 +23,7 @@ def verify(row, event, registry):
     if row["status"] != "completed" or item["revision"] != event.revision:
         raise HTTPException(409, "Conversation changed. Reload before editing.")
     try:
+        registry.check_component(item.get("component"))
         tree, fields = registry.parse(item["spec"], registry.allowed())
         if any(
             registry.aliases.get(n.type, {}).get("renderer", n.type)

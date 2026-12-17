@@ -85,3 +85,16 @@ The launcher reads the `[server]` section in `arvadio.toml` beside the script. I
 ## Report a broken workflow
 
 The terminal prints a [bug report link](https://github.com/arvadio/arvadio/issues/new?template=bug.yml) above the Ctrl+C shortcut. Include the output of `arvadio --version`, a small example, the expected result and what happened. Remove tokens, share URLs and customer data. For a failed preview include the browser version, UI mode and any Activity code.
+
+## Understand startup on the development branch
+
+The launcher obtains effective persistence settings after creating the app. **History** describes the audience for conversations. **Chat storage** identifies where Arvadio keeps thread metadata. **Checkpoints** describes the graph saver. A persistent metadata file alone cannot reconstruct an expired in-memory graph. The terminal omits storage paths, credentials and connection strings.
+
+```bash
+arvadio docs streaming
+arvadio docs threads
+arvadio docs generative-ui
+arvadio docs errors
+```
+
+The first command opens the streaming guide. The next two are shortcuts for chat history and interactive responses. If browser access is unavailable, use `arvadio docs --export guide.md` with a new filename.

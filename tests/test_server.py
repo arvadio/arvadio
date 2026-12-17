@@ -298,3 +298,50 @@ def test_upstream_outage_and_checkpoint_resume():
             finally:
                 upstream.shutdown()
                 thread.join(5)
+
+
+def test_display_validation_is_private_and_side_effect_free():
+    called = []
+
+    def agent(value):
+        called.append(value)
+        return "OK"
+
+    for debug in (False, True):
+        app = arvadio.create_app(agent, debug=debug, generative_ui="full")
+        with client(app) as c:
+            tid = c.post("/api/chats").json()["id"]
+            path = "/api/validate-display?id=" + tid
+            data = {
+                "type": "chart",
+                "schema_version": "1.0",
+                "id": "daily",
+                "props": {
+                    "xKey": "day",
+                    "yKey": "units",
+                    "data": [{"day": "Mon", "units": 4}],
+                },
+            }
+            checked = c.post(path, json=data)
+            if not debug:
+                assert checked.status_code == 403
+                continue
+            assert checked.json() == {"valid": True, "nodes": 1}
+            data["props"]["data"][0]["units"] = "private-note"
+            failed = c.post(path, json=data)
+            assert failed.status_code == 422
+            assert "data[0]" in failed.text and "private-note" not in failed.text
+            assert (
+                c.post(
+                    path,
+                    json={
+                        "schema_version": "1.0",
+                        "id": "preview",
+                        "type": "custom_app",
+                        "props": {"label": "Sample", "html": "<p>OK</p>"},
+                    },
+                ).status_code
+                == 422
+            )
+            assert c.get("/api/chat", params={"id": tid}).json()["history"] == []
+    assert not called
