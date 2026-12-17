@@ -56,3 +56,19 @@ Four negative tests reproduced invalid projection handling. An empty string or w
 All 24 display requests received a tool. The model picked the requested component on 9/24. Six of six text cases avoided tool calls, giving 15/30 correct selections in total. Only 3/24 displays passed on the first attempt, all forms. The same three passed after the optional table correction. No additional outputs were recovered. Tool exposure is insufficient to establish a correct answer. This trial failed the 90% initial target. The 95% final gate remains open.
 
 Chromium replayed all three recovered tables with `python scripts/replay_form.py docs/evidence/extended.jsonl --tables`. The first run failed to find a stable accessible column name because sort glyphs were part of the name. The header now exposes ordering via aria-sort and hides the decorative glyph. All three passed exact cell comparisons, numeric sorting, filtering, empty state and reset without a submission. The ten form checks and these three tables are recorded-output replays. There were zero valid charts in the original batch, so it provides no evidence of chart functionality.
+
+## Gateway regression
+
+Run `python scripts/proxy_reset.py` on Linux with Docker, OpenSSL and httpx. The script creates two loopback HTTP replicas and a disposable TLS proxy using the cluster fixture. A forced TCP reset reproduced the original nginx “Connection reset by peer” log while reading response headers. Nginx returned 502, passed the failed POST upstream exactly once and delivered the next request successfully. The test also confirmed reuse on warm connections and retirement of a socket after 2.5 seconds idle with the revised configuration. This demonstrates the failure boundary and the configured timeout behavior. It does not prove that idle reuse caused either spontaneous reset.
+
+## Source checkpoints
+
+| Source | Evidence |
+| --- | --- |
+| a522469 | Original 100 prompts and Qwen3-0.6B responses. Use this SDK with both models for the matched baseline. |
+| e30c757 | Language follow-up and keyed gateway recovery. |
+| 79f7fc0 | Candidate for both matched model runs. Only compare complete 100-case captures. |
+| be01bfc | Secondary projection checks, recovered table interactions and stable accessible names. |
+| 07ea90a | Two-turn factory checks for Pydantic AI, LlamaIndex and OpenAI Agents. |
+
+This work is still under validation. The release process requires a separate review and approval.
