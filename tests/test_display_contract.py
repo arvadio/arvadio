@@ -365,3 +365,19 @@ def test_flat_mixed_prompt_retains_choices_and_authority():
     prompt = "Table of traffic and a chart"
     assert {"chart", "table"} <= set(select(prompt, reg.allowed(), reg))
     assert not definitions(select("Draw a chart", ("table",), reg), reg)
+
+
+def test_flat_tool_instructions_have_no_sample_business_facts():
+    reg = Registry(
+        "components",
+        {},
+        {},
+        None,
+        None,
+        arvadio.Display(mode="components", tool_schema="simple"),
+    )
+    fn = definitions(reg.allowed(), reg)[0]["function"]
+    assert '"Fri"' not in fn["description"]
+    assert '"pen"' not in fn["description"]
+    assert '"data":[' not in fn["description"]
+    assert '"label":"Field"' not in fn["description"]

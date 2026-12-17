@@ -28,6 +28,25 @@ def verify():
         validate = Draft202012Validator(schema)
         args, _ = JSONDecoder().raw_decode(fn["description"].split("example ")[1])
         assert args["type"] == kind
+        # The live prompt supplies only the discriminator. Complete it with
+        # the same positive fixtures offline so no sample facts reach a model.
+        assert args == (
+            {"type": "chart", "kind": "bar"} if kind == "chart" else {"type": kind}
+        )
+        assert not validate.is_valid(args)
+        args.update(
+            {
+                "chart": {
+                    "xKey": "day",
+                    "yKey": "count",
+                    "data": [{"day": "Fri", "count": 4}],
+                },
+                "table": {"data": [{"item": "pen", "quantity": 4}]},
+                "form": {
+                    "fields": [{"label": "Field", "type": "input", "required": True}]
+                },
+            }[kind]
+        )
         validate.validate(args)
 
         def render(payload, allowed=allowed, name=fn["name"]):

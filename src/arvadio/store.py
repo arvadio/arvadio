@@ -38,6 +38,7 @@ def new_row(tid):
 
 class Store:
     distributed = False
+    hide_deleted_checkpoints = True
 
     def __init__(self, path):
         self.path = path
@@ -369,10 +370,12 @@ class Store:
             self.db.execute(
                 "DELETE FROM arv_runs WHERE owner=? AND tid=?", (owner, tid)
             )
-            self.db.execute(
-                "INSERT INTO hidden_threads VALUES(?) ON CONFLICT(id) DO NOTHING",
-                (tid,),
-            )
+            # Only external checkpoints can reappear during a later history sync.
+            if self.hide_deleted_checkpoints:
+                self.db.execute(
+                    "INSERT INTO hidden_threads VALUES(?) ON CONFLICT(id) DO NOTHING",
+                    (tid,),
+                )
             self.db.execute("DELETE FROM chats WHERE owner=? AND id=?", (owner, tid))
 
 

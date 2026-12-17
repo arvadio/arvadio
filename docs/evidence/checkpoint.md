@@ -80,3 +80,21 @@ The initial regression accepted hidden input submitted under an invisible parent
 ## Generation limits
 
 A provider can return syntactically valid tool arguments even if generation stopped mid-application. Four provider metadata variants reproduced acceptance of truncated preview HTML. The display boundary now withholds the component on a reported output limit. A compiled LangGraph with an in-memory checkpointer retained the primary text, marked the limit, emitted no UI creation event, exposed no surface and invoked the node once. The complete control still rendered. This cannot detect a provider that silently truncates without stop metadata.
+
+## Preliminary paired comparison
+
+These are the first 30 consecutive prompts of the original 100, all in English. They include 12 text and 18 display requests. This subset is diagnostic only. It cannot replace the complete multilingual evaluation or satisfy either release gate.
+
+| Model and source | Correct selection overall | Correct display selection | First valid and correct | After correction | False text activations |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Qwen3-0.6B a522469 | 21/30 | 9/18 | 6/18 | 8/18 | 0/12 |
+| Qwen3-1.7B a522469 | 30/30 | 18/18 | 13/18 | 13/18 | 0/12 |
+| Qwen3-0.6B 79f7fc0 | 18/30 | 6/18 | 6/18 | 6/18 | 0/12 |
+
+Same tokenizer and prompt template, greedy decoding, 192 generated tokens. Model size affected results even when the schema was fixed. Correct routing did not guarantee valid charts. For example, the larger model emitted axis names inside the records and encoded counts as strings in trial 6. Trial 1 produced a valid chart from supplied prior messages. [Its raw record](recorded-branch-chart.jsonl) passed a Chromium replay checking North 0 and South 51, keyboard access to chart values and 360px layout.
+
+The focused schema candidate regressed on this subset. In trial 1 the smaller model used bar as a component type and copied the Friday count from the tool description instead of using the supplied clinic counts. The backend rejected that output. Current development code keeps only discriminator examples in descriptions. The same complete positive and negative examples are checked offline, including an assertion that an incomplete discriminator alone is invalid. This removes the sample facts from prompts. The effect on live accuracy is unverified. Do not combine results from these revisions.
+
+## Endurance storage finding
+
+At about 185,000 chat deletions, PostgreSQL estimated 184,721 live rows and 26,869,760 bytes in hidden_threads. Almost all accumulated storage was a list of IDs used to suppress reimport of deleted graph checkpoints. Plain functions have no such history to rediscover. New deletions without an attached checkpointer no longer insert these IDs. The existing trial and all previous IDs were left untouched. A plain SQLite regression first retained 20/20 IDs, and the PostgreSQL regression retained the first deleted ID. Both passed after the change. The 26-test cluster, operations and import suite also checked that deleted graph history stays suppressed on reimport. A matched long-duration run of the updated version is pending.

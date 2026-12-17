@@ -105,18 +105,12 @@ def definition(allowed):
         schema["required"].extend(["xKey", "yKey"])
         for axis in ["xKey", "yKey"]:
             props[axis] = props[axis]["anyOf"][0]
+    # Show discriminators only. Models can mistake sample rows for source data.
     examples = {
-        "chart": 'Chart example {"type":"chart","kind":"bar","xKey":"day","yKey":"count","data":[{"day":"Fri","count":4}]}. Both axes name row keys. Use numeric y values.',
-        "table": 'Table example {"type":"table","data":[{"item":"pen","quantity":4}]}. Only type and data.',
-        "form": "Form fields use label, type and required. Keep required flags as requested.",
+        "chart": 'Chart discriminator example {"type":"chart","kind":"bar"}. Add data with all supplied rows. Set xKey and yKey to row keys. Use numeric y values.',
+        "table": 'Table discriminator example {"type":"table"}. Add only data with all supplied rows and columns.',
+        "form": 'Form discriminator example {"type":"form"}. Add fields with label, type and required. Preserve requested field types and required flags.',
     }
-    if "form" in kinds:
-        field_types = fields["properties"]["type"]["enum"]
-        examples["form"] += (
-            ' Form example {"type":"form","fields":[{"label":"Field","type":"'
-            + field_types[0]
-            + '","required":true}]}'
-        )
     description = " ".join(examples[k] for k in kinds)
     return [
         {

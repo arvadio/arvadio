@@ -232,3 +232,19 @@ def test_readiness_and_version_routing():
             wait_until(lambda: state(api, tid)["status"] == "completed")
         assert api.get("/ready").status_code == 503
         assert api.delete("/api/chat?id=" + tid).is_success
+
+
+def test_uncheckpointed_cleanup_has_no_per_chat_tombstone():
+    service = app(uuid4().hex)
+    store = service.state.manager.store
+    with TestClient(service, headers=HEAD, base_url="https://test.example") as client:
+        for _ in range(8):
+            tid = client.post("/api/chats").json()["id"]
+            assert client.delete("/api/chat", params={"id": tid}).is_success
+            with store.lock, store.db:
+                assert (
+                    store.db.execute(
+                        "SELECT 1 FROM hidden_threads WHERE id=?", (tid,)
+                    ).fetchone()
+                    is None
+                )

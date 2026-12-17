@@ -78,6 +78,8 @@ class Manager:
             self.store = Postgres(path, production)
         else:
             self.store = JSONStore(path) if str(path).endswith(".json") else Store(path)
+        if isinstance(self.store, Store):
+            self.store.hide_deleted_checkpoints = self.saved
         self.names, self.stream, self.title_model = names or {}, stream, title_model
         self.details, self.redact, self.debug = details, redact, debug
         self.limit, self.max_chars, self.rate = limit, max_chars, rate

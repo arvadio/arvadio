@@ -379,3 +379,14 @@ def test_usage_export_and_deletion(tmp_path):
     assert app.state.manager.store.db.execute(
         "SELECT count(*) FROM arv_usage"
     ).fetchone() == (0,)
+
+
+def test_plain_sqlite_history_does_not_retain_deleted_ids(tmp_path):
+    manager = Manager(str, tmp_path / "plain.db")
+    for _ in range(20):
+        tid = manager.store.create("local")
+        manager.store.delete("local", tid)
+    assert (
+        manager.store.db.execute("SELECT COUNT(*) FROM hidden_threads").fetchone()[0]
+        == 0
+    )

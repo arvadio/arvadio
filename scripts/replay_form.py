@@ -19,10 +19,12 @@ import arvadio
 
 def run(record, extended):
     table = record["expected"] == "table"
+    chart = record["expected"] == "chart"
     assert (
         record["actual"] == "invalid"
         if table
-        else record["expected"] == "form" and record["actual"] == "form"
+        else record["expected"] in ("chart", "form")
+        and record["actual"] == record["expected"]
     )
     call = json.loads(record["raw"].split("<tool_call>")[1].split("</tool_call>")[0])
     received = []
@@ -82,6 +84,34 @@ def run(record, extended):
                 box.fill(record["prompt"])
                 box.press("Enter")
                 send = page.get_by_role("button", name="Send to assistant")
+                if chart:
+                    summary = page.get_by_text("Chart values", exact=True)
+                    summary.wait_for()
+                    page.locator('[role="img"] svg path').first.wait_for(
+                        state="attached"
+                    )
+                    summary.focus()
+                    page.keyboard.press("Enter")
+                    table_view = page.get_by_role("table")
+                    table_view.wait_for()
+                    assert table_view.locator("tbody td").all_text_contents() == [
+                        "North",
+                        "0",
+                        "South",
+                        "51",
+                    ]
+                    page.set_viewport_size({"width": 360, "height": 760})
+                    assert page.evaluate(
+                        "document.documentElement.scrollWidth<=window.innerWidth"
+                    )
+                    page.keyboard.press("Enter")
+                    table_view.wait_for(state="hidden")
+                    assert not received
+                    print(
+                        "Verified keyboard disclosure and branch values at mobile width"
+                    )
+                    browser.close()
+                    return
                 if table:
                     grid = page.get_by_role("table")
                     grid.wait_for()
@@ -185,7 +215,11 @@ def run(record, extended):
 
 if __name__ == "__main__":
     rows = list(map(json.loads, Path(sys.argv[1]).read_text().splitlines()))
-    if "--tables" in sys.argv:
+    if "--branch-chart" in sys.argv:
+        assert rows[0]["trial"] == 1 and rows[0]["expected"] == "chart"
+        assert "North 0, South 51" in rows[0]["history"][0]["content"]
+        run(rows[0], True)
+    elif "--tables" in sys.argv:
         for index in [2, 27, 47]:
             assert rows[index]["trial"] == index and rows[index]["expected"] == "table"
             run(rows[index], True)
