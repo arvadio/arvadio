@@ -465,3 +465,102 @@ def test_async_error_context_is_filtered(debug, caplog):
             assert "RuntimeError" in row["error"] and "test_ui_tools.py" in row["error"]
         for term in ("private-user", "jane@", "postgresql:", "private:user"):
             assert term not in caplog.text + json.dumps(row)
+
+
+def test_explicit_policy_across_graph_turns():
+    offered = []
+
+    class Chat(DemoModel):
+        def _generate(self, messages, *args, **kwargs):
+            offered.append([t["function"]["name"] for t in kwargs.get("tools", [])])
+            return ChatResult(
+                generations=[ChatGeneration(message=AIMessage(content="Acknowledged"))]
+            )
+
+    model = arvadio.ui(Chat())
+
+    def node(state):
+        return {"messages": [model.invoke(state["messages"])]}
+
+    app = arvadio.create_app(
+        graph(node), generative_ui=arvadio.Display(mode="full", intent="explicit")
+    )
+    with TestClient(app, headers=HEAD) as c:
+        row, _ = turn(c, "What is a chart?")
+        turn(c, "/ui make a chart", row)
+    assert offered[0] == []
+    assert "render_ui" in offered[1]
+
+
+def test_custom_registry_graph_replay_and_isolation():
+    from pydantic import BaseModel
+
+    class Reservation(BaseModel):
+        nights: int
+
+    catalog = arvadio.ComponentRegistry().register(
+        "stay.summary",
+        schema=Reservation,
+        description="Length of the stay",
+        example={"nights": 2},
+        render=lambda value: {
+            "type": "text",
+            "id": "summary",
+            "props": {"text": f"{value.nights} nights"},
+        },
+    )
+
+    def node(state):
+        return {
+            "messages": [
+                catalog.message("stay.summary", {"nights": 3}, text="Stay confirmed")
+            ]
+        }
+
+    app = arvadio.create_app(
+        graph(node), components=catalog, generative_ui="components"
+    )
+    with TestClient(app, headers=HEAD) as client:
+        row, _ = turn(client, "Show my reservation")
+        assert row["surfaces"][0]["spec"]["props"]["text"] == "3 nights"
+        current = client.get("/api/chat", params={"id": row["id"]}).json()
+        assert current["surfaces"] == row["surfaces"]
+        client.cookies.clear()
+        assert client.get("/api/chat", params={"id": row["id"]}).status_code in {
+            403,
+            404,
+        }
+
+
+def test_mixed_call_keeps_business_request_without_repeating_model():
+    seen = []
+
+    class Model(DemoModel):
+        def _generate(self, messages, *args, **kwargs):
+            seen.append([t["function"]["name"] for t in kwargs["tools"]])
+            reply = AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "create_ticket",
+                        "args": {"priority": 1},
+                        "id": "business",
+                    },
+                    {
+                        "name": "render_ui",
+                        "args": {"spec": {"type": "chart"}},
+                        "id": "display",
+                    },
+                ],
+            )
+            return ChatResult(generations=[ChatGeneration(message=reply)])
+
+    ticket = {
+        "type": "function",
+        "function": {"name": "create_ticket", "parameters": {"type": "object"}},
+    }
+    result = arvadio.invoke_ui(Model().bind_tools([ticket]), "chart tickets")
+    assert seen == [["create_ticket", "render_ui"]]
+    assert [c["id"] for c in result.tool_calls if c["name"] == "create_ticket"] == [
+        "business"
+    ]

@@ -1,23 +1,13 @@
 ---
 title: Arvadio - Build beyond the prototype.
-description: Build chat apps in Python with Arvadio, LangChain and LangGraph. Stream replies, save conversations and let models build interactive charts, forms and custom browser apps.
+description: Test Python agents locally with Arvadio. Inspect LangChain tool calls, stream replies, resume LangGraph conversations and review human approvals.
 template: splash
 hero:
   title: Build beyond the prototype.
-  tagline: Turn a Python function, LangChain agent or LangGraph workflow into a chat app. Arvadio streams replies, saves conversations and lets people approve the next step.
+  tagline: A local playground for Python agents. Connect a LangChain model or LangGraph workflow, inspect tool calls and test approvals before deploying.
 ---
 import Recording from '../../components/Recording.astro'
 import { CardGrid, LinkCard, Tabs, TabItem } from '@astrojs/starlight/components'
-
-<div class="load-result">
-  <strong>Two-hour load test</strong>
-  <span><b>26,058</b> conversations</span>
-  <span><b>130,290</b> requests</span>
-  <span><b>0</b> recorded failures</span>
-  <span><b>590 ms</b> request p95</span>
-</div>
-
-32 simulated users on one host with synthetic replies. Complete streaming responses took 1.5 seconds at p95. [See the setup, earlier failures and recovery results](/operations/#postgresql-load-and-recovery-exercise).
 
 ## Install Arvadio
 
@@ -41,6 +31,23 @@ uv add arvadio
 [Five-minute offline quickstart](/quickstart/) · [Installation options](/installation/) · [Upgrade guide](/versions/)
 
 The [arvadio package on PyPI](https://pypi.org/project/arvadio/) includes the React interface and FastAPI server. Version 0.11.0 starts privately. On 0.8.0, use `--no-share` to disable automatic sharing.
+
+## Connect your agent
+
+If `main.py` already exports a compiled LangGraph workflow named `app`, save this beside it.
+
+```python title="playground.py"
+import arvadio
+from main import app
+
+arvadio.serve(app)
+```
+
+```bash
+arvadio run playground.py --no-share
+```
+
+Send a question, open Activity and compare the visible steps with your graph. Start a new chat to test [thread isolation](/chat-history/). If the response stalls, use the [streaming guide](/streaming/) and [error codes](/errors/).
 
 ## See what you can build
 
@@ -165,3 +172,17 @@ Read https://arvadio.github.io/llms.txt and check my installed version.
 For 0.11.0, use https://arvadio.github.io/releases/0.11.0/signatures.md.
 Connect my existing Python workflow in app.py and show how to run it locally.
 ```
+
+## Measured limits
+
+<div class="load-result">
+  <strong>Two-hour load test</strong>
+  <span><b>26,058</b> conversations</span>
+  <span><b>130,290</b> requests</span>
+  <span><b>0</b> recorded failures</span>
+  <span><b>590 ms</b> request p95</span>
+</div>
+
+32 simulated users on one host with synthetic replies. Complete streaming responses took 1.5 seconds at p95. [See the setup, earlier failures and recovery results](/operations/#postgresql-load-and-recovery-exercise).
+
+[Compare concurrency, failures and inference results](/benchmarks/).

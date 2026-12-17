@@ -16,7 +16,6 @@ with sync_playwright() as pw:
         lambda r: requests.append(r.url) if r.url.endswith("/api/run") else None,
     )
     page.on("pageerror", lambda e: errors.append(str(e)))
-    page.on("dialog", lambda d: d.accept())
     page.goto(sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:3030/")
     page.get_by_text("Loan calculator", exact=True).first.click()
     page.get_by_text("$1,000.00", exact=True).wait_for()
@@ -44,7 +43,14 @@ with sync_playwright() as pw:
     send("Visit form")
     page.get_by_label("City").fill("Pune")
     page.get_by_role("button", name="Send to assistant").click()
+    review = page.get_by_role("dialog", name="Review values")
+    review.get_by_text("Pune", exact=True).wait_for()
+    review.get_by_role("button", name="Cancel").click()
+    assert len(requests) == 4
+    page.get_by_role("button", name="Send to assistant").click()
+    review.get_by_role("button", name="Confirm and send").click()
     page.get_by_text("Received your request for Pune.").wait_for()
+    assert len(requests) == 5
     send("motion simulation")
     page.get_by_role("button", name="Play motion").click()
     frame = page.locator('iframe[title="Motion study"]')

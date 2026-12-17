@@ -1,6 +1,6 @@
 # Arvadio
 
-> Arvadio — Build beyond the prototype. A Python framework for conversational AI with LangChain and LangGraph. Official documentation for the arvadio Python package. Published release: 0.11.0.
+> Arvadio — Build beyond the prototype. A local development playground for Python agents with LangChain and LangGraph. Official documentation for the arvadio Python package. Published release: 0.11.0.
 
 ## Install and verify
 
@@ -21,7 +21,7 @@ Arvadio 0.11.0 includes PostgreSQL worker coordination, generative UI and agent 
 
 - [PyPI 0.11.0 Python signatures and defaults](https://arvadio.github.io/releases/0.11.0/signatures.md)
 - [PyPI 0.11.0 OpenAPI contract](https://arvadio.github.io/releases/0.11.0/openapi.json)
-- [Development branch signatures including generative_ui, ui_model, get_tools and ui](https://arvadio.github.io/signatures.md)
+- [Development branch signatures including Display, ComponentRegistry and Playground. Check the installed version first](https://arvadio.github.io/signatures.md)
 - [LangGraph UI binding and fallback](https://arvadio.github.io/markdown/first-graph.md)
 - [Configuration and runtime errors](https://arvadio.github.io/markdown/errors.md)
 
@@ -399,6 +399,24 @@ Pass `production` to create_app to install a `Production` policy. A `Principal` 
 | `lease_seconds`, `max_attempts` | Claims expire without a heartbeat. A fencing value prevents stale writes. Distributed graphs require a shared durable saver and one attempt. |
 
 For a real service, start with [single-host requirements](https://arvadio.github.io/production/), [PostgreSQL coordination](https://arvadio.github.io/distributed/) and [operational checks](https://arvadio.github.io/operations/). Test repeated requests and process restarts against your own database and tools.
+
+## Development branch options
+
+These additions require a checkout of the development branch. The 0.11.0 wheel supports the original string modes.
+
+```python
+import arvadio
+
+layout = arvadio.Playground(
+    chat_width=820, new_chat="New case", welcome="Which shipment needs attention?",
+    composer_note="Use a sample tracking number.", attachments=False,
+)
+arvadio.serve(lambda prompt: "Received " + prompt, playground=layout)
+```
+
+FastAPI serializes the validated `Playground` settings into `/api/config`. The `playground` argument configures the browser. The React client applies widths in pixels, labels and language on startup. Disabling attachments removes the browser attachment adapter. Enforce upload authorization separately on the server.
+
+Pass `generative_ui=arvadio.Display(mode="components", intent="explicit")` to offer display tools for requests beginning with `/ui`. A plain function like the one above still returns text. Use a tool-capable model for generation. The `Display` include and exclude lists narrow the server catalog. A `ComponentRegistry` lets trusted Python code compose validated primitives from typed props. Renderers must be pure because validation and replay may run repeatedly.
 
 ---
 

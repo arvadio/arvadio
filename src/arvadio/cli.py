@@ -7,7 +7,7 @@ import threading
 import tomllib
 from pathlib import Path
 
-from . import __version__, terminal
+from . import ConfigurationError, __version__, terminal
 from .browser import open_url
 
 DOCS = "https://arvadio.github.io/"
@@ -323,7 +323,9 @@ def main():
 
         frames = traceback.extract_tb(exc.__traceback__)
         last = frames[-1]
-        if Path(last.filename).parent == Path(__file__).parent and type(exc) in (
+        if isinstance(exc, ConfigurationError):
+            hint = str(exc).removeprefix("CFG01 · ")
+        elif Path(last.filename).parent == Path(__file__).parent and type(exc) in (
             TypeError,
             ValueError,
         ):

@@ -133,3 +133,21 @@ Pass `production` to create_app to install a `Production` policy. A `Principal` 
 | `lease_seconds`, `max_attempts` | Claims expire without a heartbeat. A fencing value prevents stale writes. Distributed graphs require a shared durable saver and one attempt. |
 
 For a real service, start with [single-host requirements](/production/), [PostgreSQL coordination](/distributed/) and [operational checks](/operations/). Test repeated requests and process restarts against your own database and tools.
+
+## Development branch options
+
+These additions require a checkout of the development branch. The 0.11.0 wheel supports the original string modes.
+
+```python
+import arvadio
+
+layout = arvadio.Playground(
+    chat_width=820, new_chat="New case", welcome="Which shipment needs attention?",
+    composer_note="Use a sample tracking number.", attachments=False,
+)
+arvadio.serve(lambda prompt: "Received " + prompt, playground=layout)
+```
+
+FastAPI serializes the validated `Playground` settings into `/api/config`. The `playground` argument configures the browser. The React client applies widths in pixels, labels and language on startup. Disabling attachments removes the browser attachment adapter. Enforce upload authorization separately on the server.
+
+Pass `generative_ui=arvadio.Display(mode="components", intent="explicit")` to offer display tools for requests beginning with `/ui`. A plain function like the one above still returns text. Use a tool-capable model for generation. The `Display` include and exclude lists narrow the server catalog. A `ComponentRegistry` lets trusted Python code compose validated primitives from typed props. Renderers must be pure because validation and replay may run repeatedly.

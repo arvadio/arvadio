@@ -162,7 +162,7 @@ def test_repair_boundary():
         {
             "type": "form",
             "fields": [
-                {"label": "City", "required": True},
+                {"label": "City", "type": "input", "required": True},
                 {"label": "Delivery", "type": "date"},
             ],
         },
@@ -215,3 +215,12 @@ def test_chart_failure_reports_path_without_data():
         surface(message(raw), reg, reg.allowed(), "run", 0)
     assert "spec.props.data[0]" in str(error.value)
     assert "private-text" not in str(error.value)
+
+
+def test_simple_form_requires_field_type():
+    from arvadio._ui.simple import Presentation
+
+    with pytest.raises(ValueError, match="fields.0.type"):
+        Presentation.model_validate(
+            {"type": "form", "fields": [{"label": "Delivery Date"}]}
+        )

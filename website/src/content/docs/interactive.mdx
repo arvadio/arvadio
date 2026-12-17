@@ -159,3 +159,67 @@ The renderer reads data in supplied order. Sort by timestamp before sending a pr
 1. Ask for a loan calculator and change the term. Compare the monthly payment.
 2. Ask for a chart of Jan 10, Feb 20, Mar 15. Check all three plotted values.
 3. Ask for a short definition of revenue. A plain text answer is appropriate when no control helps.
+
+## Choose a model contract on the development branch
+
+These options require the development package. Check `arvadio --version` before copying them. On PyPI 0.11.0 keep using `generative_ui="components"` or `"full"`.
+
+Use a model you already configured in `main.py`. Run the following file with `arvadio run app.py --no-share --debug`.
+
+```python
+from main import llm
+import arvadio
+
+display = arvadio.Display(
+    mode="components",
+    intent="explicit",
+    tool_schema="simple",
+)
+arvadio.serve(llm, generative_ui=display)
+```
+
+Ask **What is a chart?** and check that your model receives no display tools. Then send **/ui Make a form with required city and optional delivery date.** Inspect the result before sending anything. A required field should block submission while empty. An optional date should open a date picker and accept a blank value. Check both properties independently.
+
+| Setting | What the model receives | Limits |
+| --- | --- | --- |
+| `compact` | The existing nested component envelope and examples | The model must supply unique identifiers. |
+| `typed` | A projection of the enabled property schemas | Some providers reject complex tool definitions. Nested children still require server validation. |
+| `simple` | Flat arguments for a chart, table or form | No nested layouts, custom renderers or preview apps. Each form field needs an explicit type. |
+
+Arvadio converts a simple form to the same versioned tree used by the client, assigns stable positional field IDs within that form and validates permissions and field values. Examine the confirmed payload before wiring a business action. A label alone conveys no authorization. The model can still omit records or generate the wrong control. For a known business workflow, return a deterministic component.
+
+### Render a verified tool result without another model call
+
+Put this in a graph module. Return the message from a node with a `messages` state key. Supply the same registry to the application. Use a renderer with no side effects.
+
+```python
+import arvadio
+from pydantic import BaseModel, Field
+
+class Stay(BaseModel):
+    nights: int = Field(gt=0, le=365)
+
+components = arvadio.ComponentRegistry()
+components.register(
+    "stay.summary",
+    schema=Stay,
+    description="Confirmed length of a reservation",
+    example={"nights": 2},
+    render=lambda stay: {
+        "id": "length", "type": "text",
+        "props": {"text": f"{stay.nights} nights"},
+    },
+)
+
+def reservation_node(state):
+    nights = state["confirmed_nights"]
+    answer = components.message(
+        "stay.summary", {"nights": nights}, text=f"Booked for {nights} nights."
+    )
+    return {"messages": [answer]}
+
+# After compiling the graph
+# arvadio.serve(app, components=components, generative_ui="components")
+```
+
+Call `components.preview("stay.summary", {"nights": 3})` in a unit test. Changing the number to a string should fail before the renderer runs. The graph stores a text alternative plus display metadata. The browser receives validated built-in primitives. Preserve message metadata if your state mapper reconstructs messages.

@@ -278,3 +278,18 @@ def test_export_offline(tmp_path):
     assert "arvadio.serve" in guide and "arvadio.invoke_ui" in guide
     assert cli("docs", "--export", str(dest)).returncode != 0
     assert dest.read_text() == guide
+
+
+def test_grouped_options_before_start(tmp_path):
+    script = tmp_path / "bad_options.py"
+    script.write_text(
+        "import arvadio\narvadio.serve(str,stream='do-not-log',threads=1)\n"
+    )
+    result = cli("run", str(script), "--no-share", "--no-browser")
+    assert result.returncode == 2
+    assert "CFG01" in result.stderr
+    assert "stream expects True or False, received str" in result.stderr
+    assert "threads expects True or False, received int" in result.stderr
+    assert "stream=True" in result.stderr and "threads=True" in result.stderr
+    assert "do-not-log" not in result.stderr
+    assert "Ready" not in result.stdout

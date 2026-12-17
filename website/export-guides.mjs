@@ -8,7 +8,7 @@ const version = JSON.parse(readFileSync('package.json', 'utf8')).version
 const docs = 'src/content/docs'
 const intro = `# Arvadio
 
-> Arvadio — Build beyond the prototype. A Python framework for conversational AI with LangChain and LangGraph. Official documentation for the arvadio Python package. Published release: ${version}.
+> Arvadio — Build beyond the prototype. A local development playground for Python agents with LangChain and LangGraph. Official documentation for the arvadio Python package. Published release: ${version}.
 
 ## Install and verify
 
@@ -29,7 +29,7 @@ Arvadio ${version} includes PostgreSQL worker coordination, generative UI and ag
 
 - [PyPI ${version} Python signatures and defaults](${root}releases/${version}/signatures.md)
 - [PyPI ${version} OpenAPI contract](${root}releases/${version}/openapi.json)
-- [Development branch signatures including generative_ui, ui_model, get_tools and ui](${root}signatures.md)
+- [Development branch signatures including Display, ComponentRegistry and Playground. Check the installed version first](${root}signatures.md)
 - [LangGraph UI binding and fallback](${root}markdown/first-graph.md)
 - [Configuration and runtime errors](${root}markdown/errors.md)
 

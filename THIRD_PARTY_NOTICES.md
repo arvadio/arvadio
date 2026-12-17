@@ -76,6 +76,7 @@ The web client includes code and fonts from the following npm dependency tree. T
 - @types/estree-jsx@1.0.5 · MIT
 - @types/hast@3.0.5 · MIT
 - @types/json-schema@7.0.15 · MIT
+- @types/katex@0.16.8 · MIT
 - @types/mdast@4.0.4 · MIT
 - @types/ms@2.1.0 · MIT
 - @types/react@19.3.4 · MIT
@@ -94,6 +95,7 @@ The web client includes code and fonts from the following npm dependency tree. T
 - classnames@2.5.1 · MIT
 - clsx@2.1.1 · MIT
 - comma-separated-tokens@2.0.3 · MIT
+- commander@15.1.0 · MIT
 - cssesc@3.0.0 · MIT
 - csstype@3.2.4 · MIT
 - debug@4.4.3 · MIT
@@ -103,13 +105,20 @@ The web client includes code and fonts from the following npm dependency tree. T
 - devlop@1.1.0 · MIT
 - echarts@6.1.0 · Apache-2.0
 - tslib@2.3.0 · 0BSD
+- entities@9.0.0 · BSD-2-Clause
 - escape-string-regexp@5.0.0 · MIT
 - estree-util-is-identifier-name@3.0.0 · MIT
 - extend@3.0.2 · MIT
 - get-nonce@1.0.1 · MIT
+- hast-util-from-dom@5.0.1 · ISC
+- hast-util-from-html@2.1.0 · MIT
+- hast-util-from-html-isomorphic@2.0.0 · MIT
+- hast-util-from-parse5@8.0.4 · MIT
+- hast-util-parse-selector@4.0.0 · MIT
 - hast-util-to-jsx-runtime@2.3.7 · MIT
 - hast-util-to-text@4.0.5 · MIT
 - hast-util-whitespace@3.0.0 · MIT
+- hastscript@9.0.3 · MIT
 - highlight.js@11.13.0 · BSD-3-Clause
 - html-url-attributes@3.0.1 · MIT
 - inline-style-parser@0.2.9 · MIT
@@ -118,6 +127,7 @@ The web client includes code and fonts from the following npm dependency tree. T
 - is-decimal@2.0.1 · MIT
 - is-hexadecimal@2.0.1 · MIT
 - is-plain-obj@4.1.0 · MIT
+- katex@0.19.1 · MIT
 - longest-streak@3.1.0 · MIT
 - lowlight@3.3.0 · MIT
 - highlight.js@11.11.2 · BSD-3-Clause
@@ -131,6 +141,7 @@ The web client includes code and fonts from the following npm dependency tree. T
 - mdast-util-gfm-strikethrough@2.0.1 · MIT
 - mdast-util-gfm-table@2.0.1 · MIT
 - mdast-util-gfm-task-list-item@2.0.1 · MIT
+- mdast-util-math@3.0.0 · MIT
 - mdast-util-mdx-expression@2.0.1 · MIT
 - mdast-util-mdx-jsx@3.2.2 · MIT
 - mdast-util-mdxjs-esm@2.0.1 · MIT
@@ -147,6 +158,9 @@ The web client includes code and fonts from the following npm dependency tree. T
 - micromark-extension-gfm-table@2.1.2 · MIT
 - micromark-extension-gfm-tagfilter@2.0.0 · MIT
 - micromark-extension-gfm-task-list-item@2.1.0 · MIT
+- micromark-extension-math@3.1.0 · MIT
+- commander@8.3.0 · MIT
+- katex@0.16.47 · MIT
 - micromark-factory-destination@2.0.1 · MIT
 - micromark-factory-label@2.0.1 · MIT
 - micromark-factory-space@2.1.0 · MIT
@@ -171,6 +185,7 @@ The web client includes code and fonts from the following npm dependency tree. T
 - nanoid@6.0.2 · MIT
 - parse-entities@4.0.2 · MIT
 - @types/unist@2.0.11 · MIT
+- parse5@8.1.1 · MIT
 - postcss-selector-parser@6.0.10 · MIT
 - property-information@7.2.0 · MIT
 - radix-ui@1.8.4 · MIT
@@ -182,7 +197,11 @@ The web client includes code and fonts from the following npm dependency tree. T
 - react-style-singleton@2.2.3 · MIT
 - react-textarea-autosize@8.5.9 · MIT
 - rehype-highlight@7.0.2 · MIT
+- rehype-katex@7.0.1 · MIT
+- commander@8.3.0 · MIT
+- katex@0.16.47 · MIT
 - remark-gfm@4.0.1 · MIT
+- remark-math@6.0.0 · MIT
 - remark-parse@11.0.0 · MIT
 - remark-rehype@11.1.2 · MIT
 - remark-stringify@11.0.0 · MIT
@@ -200,6 +219,7 @@ The web client includes code and fonts from the following npm dependency tree. T
 - unified@11.0.5 · MIT
 - unist-util-is@6.0.1 · MIT
 - unist-util-position@5.0.0 · MIT
+- unist-util-remove-position@5.0.0 · MIT
 - unist-util-stringify-position@4.0.0 · MIT
 - unist-util-visit@5.2.0 · MIT
 - unist-util-visit-parents@6.1.0 · MIT
@@ -210,14 +230,16 @@ The web client includes code and fonts from the following npm dependency tree. T
 - use-sidecar@1.1.3 · MIT
 - util-deprecate@1.0.2 · MIT
 - vfile@6.0.3 · MIT
+- vfile-location@5.0.4 · MIT
 - vfile-message@4.0.4 · MIT
+- web-namespaces@2.0.1 · MIT
 - zod@4.6.7 · MIT
 - zrender@6.1.0 · BSD-3-Clause
 - tslib@2.3.0 · 0BSD
 - zustand@5.1.0 · MIT
 - zwitch@2.0.4 · MIT
 
-No standalone notice shipped for use-composed-ref@1.4.0. Consult the package metadata and review before redistribution.
+No standalone notice shipped for rehype-katex@7.0.1, remark-math@6.0.0, use-composed-ref@1.4.0. Consult the package metadata and review before redistribution.
 
 ## @assistant-ui/core@0.3.41, @assistant-ui/react@0.15.40, @assistant-ui/react-markdown@0.14.27, @assistant-ui/store@0.3.26, @assistant-ui/tap@0.9.28, assistant-cloud@0.3.2, assistant-stream@0.3.60, safe-content-frame@0.0.34
 
@@ -395,7 +417,7 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 ~~~~
 
-## @microsoft/fetch-event-source@2.0.1, @types/debug@4.1.13, @types/estree@1.0.11, @types/estree-jsx@1.0.5, @types/hast@3.0.5, @types/json-schema@7.0.15, @types/mdast@4.0.4, @types/ms@2.1.0, @types/react@19.3.4, @types/react-dom@19.3.0, @types/unist@3.0.3, @types/unist@2.0.11
+## @microsoft/fetch-event-source@2.0.1, @types/debug@4.1.13, @types/estree@1.0.11, @types/estree-jsx@1.0.5, @types/hast@3.0.5, @types/json-schema@7.0.15, @types/katex@0.16.8, @types/mdast@4.0.4, @types/ms@2.1.0, @types/react@19.3.4, @types/react-dom@19.3.0, @types/unist@3.0.3, @types/unist@2.0.11
 
 ~~~~text
 MIT License
@@ -781,12 +803,39 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## comma-separated-tokens@2.0.3, hast-util-whitespace@3.0.0, is-alphabetical@2.0.1, is-alphanumerical@2.0.1, is-decimal@2.0.1, is-hexadecimal@2.0.1, space-separated-tokens@2.0.2, unist-util-stringify-position@4.0.0, zwitch@2.0.4
+## comma-separated-tokens@2.0.3, hast-util-parse-selector@4.0.0, hast-util-whitespace@3.0.0, is-alphabetical@2.0.1, is-alphanumerical@2.0.1, is-decimal@2.0.1, is-hexadecimal@2.0.1, space-separated-tokens@2.0.2, unist-util-remove-position@5.0.0, unist-util-stringify-position@4.0.0, web-namespaces@2.0.1, zwitch@2.0.4
 
 ~~~~text
 (The MIT License)
 
 Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+'Software'), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+~~~~
+
+## commander@15.1.0, commander@8.3.0, commander@8.3.0
+
+~~~~text
+(The MIT License)
+
+Copyright (c) 2011 TJ Holowaychuk <tj@vision-media.ca>
 
 Permission is hereby granted, free of charge, to any person obtaining
 a copy of this software and associated documentation files (the
@@ -881,7 +930,7 @@ WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN 
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## decode-named-character-reference@1.3.0, hast-util-to-jsx-runtime@2.3.7, hast-util-to-text@4.0.5, lowlight@3.3.0, markdown-table@3.1.0, mdast-util-find-and-replace@3.0.5, mdast-util-from-markdown@2.1.0, mdast-util-gfm@3.1.0, mdast-util-gfm-autolink-literal@2.1.2, mdast-util-gfm-footnote@2.1.0, mdast-util-gfm-strikethrough@2.0.1, mdast-util-gfm-table@2.0.1, mdast-util-gfm-task-list-item@2.0.1, mdast-util-mdx-jsx@3.2.2, mdast-util-to-hast@13.2.2, mdast-util-to-markdown@2.2.6, micromark@4.0.3, micromark-core-commonmark@2.0.4, micromark-extension-gfm-table@2.1.2, micromark-factory-destination@2.0.1, micromark-factory-label@2.0.1, micromark-factory-space@2.1.0, micromark-factory-title@2.0.1, micromark-factory-whitespace@2.0.1, micromark-util-character@2.1.1, micromark-util-chunked@2.0.1, micromark-util-classify-character@2.0.1, micromark-util-combine-extensions@2.0.1, micromark-util-decode-numeric-character-reference@2.0.2, micromark-util-decode-string@2.0.1, micromark-util-edit-map@1.0.0, micromark-util-encode@2.0.1, micromark-util-html-tag-name@2.0.1, micromark-util-normalize-identifier@2.0.1, micromark-util-resolve-all@2.0.1, micromark-util-sanitize-uri@2.0.1, micromark-util-subtokenize@2.1.0, micromark-util-symbol@2.0.1, micromark-util-types@2.0.3, rehype-highlight@7.0.2, remark-gfm@4.0.1, remark-rehype@11.1.2, unist-util-visit@5.2.0, unist-util-visit-parents@6.1.0, vfile-message@4.0.4
+## decode-named-character-reference@1.3.0, hast-util-from-html@2.1.0, hast-util-from-parse5@8.0.4, hast-util-to-jsx-runtime@2.3.7, hast-util-to-text@4.0.5, hastscript@9.0.3, lowlight@3.3.0, markdown-table@3.1.0, mdast-util-find-and-replace@3.0.5, mdast-util-from-markdown@2.1.0, mdast-util-gfm@3.1.0, mdast-util-gfm-autolink-literal@2.1.2, mdast-util-gfm-footnote@2.1.0, mdast-util-gfm-strikethrough@2.0.1, mdast-util-gfm-table@2.0.1, mdast-util-gfm-task-list-item@2.0.1, mdast-util-mdx-jsx@3.2.2, mdast-util-to-hast@13.2.2, mdast-util-to-markdown@2.2.6, micromark@4.0.3, micromark-core-commonmark@2.0.4, micromark-extension-gfm-table@2.1.2, micromark-factory-destination@2.0.1, micromark-factory-label@2.0.1, micromark-factory-space@2.1.0, micromark-factory-title@2.0.1, micromark-factory-whitespace@2.0.1, micromark-util-character@2.1.1, micromark-util-chunked@2.0.1, micromark-util-classify-character@2.0.1, micromark-util-combine-extensions@2.0.1, micromark-util-decode-numeric-character-reference@2.0.2, micromark-util-decode-string@2.0.1, micromark-util-edit-map@1.0.0, micromark-util-encode@2.0.1, micromark-util-html-tag-name@2.0.1, micromark-util-normalize-identifier@2.0.1, micromark-util-resolve-all@2.0.1, micromark-util-sanitize-uri@2.0.1, micromark-util-subtokenize@2.1.0, micromark-util-symbol@2.0.1, micromark-util-types@2.0.3, rehype-highlight@7.0.2, remark-gfm@4.0.1, remark-rehype@11.1.2, unist-util-visit@5.2.0, unist-util-visit-parents@6.1.0, vfile-location@5.0.4, vfile-message@4.0.4
 
 ~~~~text
 (The MIT License)
@@ -1240,6 +1289,22 @@ OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 PERFORMANCE OF THIS SOFTWARE.
 ~~~~
 
+## entities@9.0.0
+
+~~~~text
+Copyright (c) Felix Böhm
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following conditions are met:
+
+Redistributions of source code must retain the above copyright notice, this list of conditions and the following disclaimer.
+
+Redistributions in binary form must reproduce the above copyright notice, this list of conditions and the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+THIS IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS,
+EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+~~~~
+
 ## escape-string-regexp@5.0.0, is-plain-obj@4.1.0
 
 ~~~~text
@@ -1254,7 +1319,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ~~~~
 
-## estree-util-is-identifier-name@3.0.0, mdast-util-mdx-expression@2.0.1, mdast-util-mdxjs-esm@2.0.1, micromark-extension-gfm@3.0.0, micromark-extension-gfm-autolink-literal@2.1.0, micromark-extension-gfm-strikethrough@2.1.0, micromark-extension-gfm-tagfilter@2.0.0, micromark-extension-gfm-task-list-item@2.1.0
+## estree-util-is-identifier-name@3.0.0, mdast-util-math@3.0.0, mdast-util-mdx-expression@2.0.1, mdast-util-mdxjs-esm@2.0.1, micromark-extension-gfm@3.0.0, micromark-extension-gfm-autolink-literal@2.1.0, micromark-extension-gfm-strikethrough@2.1.0, micromark-extension-gfm-tagfilter@2.0.0, micromark-extension-gfm-task-list-item@2.1.0, micromark-extension-math@3.1.0
 
 ~~~~text
 (The MIT License)
@@ -1334,6 +1399,53 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ~~~~
 
+## hast-util-from-dom@5.0.1
+
+~~~~text
+(ISC License)
+
+Copyright (c) Keith McKnight <keith@mcknig.ht>
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+~~~~
+
+## hast-util-from-html-isomorphic@2.0.0
+
+~~~~text
+(The MIT License)
+
+Copyright (c) 2023 Remco Haszing <remcohaszing@gmail.com>
+
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of this software and associated documentation files (the
+'Software'), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+The above copyright notice and this permission notice shall be
+included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+~~~~
+
 ## highlight.js@11.13.0, highlight.js@11.11.2
 
 ~~~~text
@@ -1406,6 +1518,32 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+~~~~
+
+## katex@0.19.1, katex@0.16.47, katex@0.16.47
+
+~~~~text
+The MIT License (MIT)
+
+Copyright (c) 2013-2020 Khan Academy and other contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ~~~~
 
 ## longest-streak@3.1.0, trim-lines@3.0.1
@@ -1614,6 +1752,30 @@ IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
 CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+~~~~
+
+## parse5@8.1.1
+
+~~~~text
+Copyright (c) 2013-2019 Ivan Nikulin (ifaaan@gmail.com, https://github.com/inikulin)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
 ~~~~
 
 ## postcss-selector-parser@6.0.10

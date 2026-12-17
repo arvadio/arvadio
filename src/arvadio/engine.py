@@ -26,7 +26,7 @@ from .adapters import (
     transcript,
     visible,
 )
-from .feedback import chain, diagnosis, diagnostics, failure
+from .feedback import chain, debug_record, diagnosis, diagnostics, failure
 from .policy import current_principal
 from .store import JSONStore, Store
 
@@ -537,44 +537,28 @@ class Manager:
         sandbox = bool(ui_prompt and isolated)
         ui_handled = False
 
-        def diagnostic(code, severity, stage, outcome, detail):
+        def diagnostic(code, severity, stage, outcome, detail, exc=None):
             if self.debug:
+                record = debug_record(
+                    code, severity, stage, outcome, detail, execution, exc
+                )
                 with self.store.lock:
-                    self.diagnostics.append(
-                        (
-                            key,
-                            execution,
-                            {
-                                "time": time(),
-                                "code": code,
-                                "severity": severity,
-                                "stage": stage,
-                                "outcome": outcome,
-                                "detail": detail[:2048],
-                            },
-                        )
-                    )
+                    self.diagnostics.append((key, execution, record))
 
-        def warning_trace(detail):
-            diagnostic("UI01", "warning", "display", "fallback requested", detail)
+        def warning_trace(detail, exc=None):
+            if exc is None:
+                diagnostic("UI02", "info", "binding", "skipped", detail)
+            else:
+                diagnostic(
+                    "UI01", "warning", "display", "fallback requested", detail, exc
+                )
             self.warnings[key] = (execution, detail)
 
         def record_limit():
             nonlocal limited
             limited = True
 
-        token = widgets.runtime.set(
-            widgets.RunUI(
-                self.registry if ui_prompt else widgets.disabled,
-                sandbox,
-                progress,
-                self.debug,
-                execution,
-                warning_trace,
-                stop,
-                record_limit,
-            )
-        )
+        token = None
         results = []
         ui = None
         limited = False
@@ -586,19 +570,43 @@ class Manager:
         try:
             if self.production:
                 config["recursion_limit"] = self.production.recursion_limit
+            agent = self.agent
+            display = self.registry.display if ui_prompt else None
+            explicit = display and display.intent != "auto"
+            if (
+                ui_prompt
+                and explicit
+                and not widgets.relevant(ui_prompt, self.registry)
+            ):
+                ui_prompt = None
+                agent = widgets.text_model(agent)
+                if self.debug:
+                    diagnostic(
+                        "UI02",
+                        "info",
+                        "routing",
+                        "text only",
+                        "Display intent policy declined this turn.",
+                    )
+            token = widgets.runtime.set(
+                widgets.RunUI(
+                    self.registry if ui_prompt else widgets.disabled,
+                    sandbox,
+                    progress,
+                    self.debug,
+                    execution,
+                    warning_trace,
+                    stop,
+                    record_limit,
+                )
+            )
             if ui_prompt:
-                if widgets.prebound(self.agent):
+                if widgets.prebound(agent):
                     isolated = sandbox
                     ui = widgets
                 elif (
-                    (
-                        isolated
-                        and self.registry.mode == "full"
-                        and (
-                            not self.registry.display
-                            or self.registry.display.intent == "auto"
-                        )
-                    )
+                    explicit
+                    or (isolated and self.registry.mode == "full")
                     or widgets.relevant(ui_prompt, self.registry)
                 ) and self.registry.allowed(isolated):
                     ui = widgets
@@ -715,7 +723,7 @@ class Manager:
                         fallback=(self.agent, data),
                     )
                     if prepared
-                    else runnable_stream(self.agent, data, config, self.output_mapper)
+                    else runnable_stream(agent, data, config, self.output_mapper)
                 )
                 aggregate = None
                 for chunk in chunks:
@@ -902,7 +910,7 @@ class Manager:
             )
             if self.debug:
                 self.errors[key] = exc
-                diagnostic(code, "error", stage, "failed", detail)
+                diagnostic(code, "error", stage, "failed", detail, exc)
             update(
                 status="failed",
                 hint=hint,
@@ -911,7 +919,8 @@ class Manager:
                 partial=partial,
             )
         finally:
-            widgets.runtime.reset(token)
+            if token is not None:
+                widgets.runtime.reset(token)
             finished.set()
             with self.store.lock:
                 if self.active.get(key) is stop:

@@ -441,6 +441,15 @@ def application(
                 store.delete(owner, id)
         except ValueError:
             raise HTTPException(409, "Stop the response before deleting this chat.")
+        with store.lock:
+            manager.errors.pop((owner, id), None)
+            manager.warnings.pop((owner, id), None)
+            if manager.debug:
+                retained = [
+                    entry for entry in manager.diagnostics if entry[0] != (owner, id)
+                ]
+                manager.diagnostics.clear()
+                manager.diagnostics.extend(retained)
         return {"ok": True}
 
     @app.get("/api/chat")

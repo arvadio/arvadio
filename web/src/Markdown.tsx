@@ -3,6 +3,9 @@ import {
   type CodeHeaderProps,
 } from "@assistant-ui/react-markdown";
 import { useState } from "react";
+import remarkMath from "remark-math";
+import katex from "rehype-katex";
+import "katex/dist/katex.min.css";
 import remarkGfm from "remark-gfm";
 import highlight from "rehype-highlight";
 import "highlight.js/styles/github-dark.css";
@@ -32,9 +35,12 @@ export default function Markdown() {
     <MarkdownTextPrimitive
       defer
       smooth={false}
-      remarkPlugins={[remarkGfm]}
+      remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }]]}
       className="prose prose-invert max-w-none"
-      rehypePlugins={[[highlight, { detect: false }]]}
+      rehypePlugins={[
+        [katex, { trust: false, maxExpand: 500, maxSize: 10 }],
+        [highlight, { detect: false }],
+      ]}
       components={{
         CodeHeader,
         img: ({ alt }) => <span>{alt}</span>,

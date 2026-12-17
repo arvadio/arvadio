@@ -2,7 +2,7 @@
 title: HTTP and streaming contracts
 description: Use the Arvadio HTTP API with owner-scoped threads, idempotent submissions, replay cursors, export and cooperative stop.
 ---
-**Protocol 1 · 0.10.0**. [Download OpenAPI](/openapi.json) and [Python signatures](/signatures.md). The wire format can change before 1.0. The bundled [TypeScript client](https://github.com/arvadio/arvadio/blob/main/web/src/api.ts) and [Python example](https://github.com/arvadio/arvadio/blob/main/examples/company/client.py) use relative paths.
+**Protocol 1 · 0.11.0**. [Download OpenAPI](/openapi.json) and [Python signatures](/signatures.md). The wire format can change before 1.0. The bundled [TypeScript client](https://github.com/arvadio/arvadio/blob/main/web/src/api.ts) and [Python example](https://github.com/arvadio/arvadio/blob/main/examples/company/client.py) use relative paths.
 
 ```python title="app.py"
 import arvadio
@@ -65,3 +65,11 @@ This extension uses Arvadio's own protocol. It does not claim wire compatibility
 1. Create a chat and retain its returned ID for later requests.
 2. Submit a short prompt and track its run ID separately from the chat ID.
 3. Reconnect after a partial stream using the last processed event cursor. Check the final text for duplicates.
+
+## Recovery in the development client
+
+The browser posts a turn, then reads its execution over SSE. For an interrupted connection the bundled client reconnects four times. After the fifth failed connection it reads the owner-scoped chat snapshot with GET. It also reads a snapshot when the server reports completion. The snapshot replaces transient text and carries the currently authorized components. A disconnected browser cannot infer cancellation from a closed stream.
+
+Polling starts at 500 ms between successful reads. Failed reads use increasing delays. After five consecutive failures, reopen the same thread and check the last execution before submitting any further action. A read never resends a tool action.
+
+For distributed runs and generated form actions send an `Idempotency-Key` with the original request. Reuse that key only with the same body. The sample React hook handles prompts and approvals. It does not submit generated forms. A key deduplicates admission within the store's retention window. Your business service must enforce its own action identifiers across worker crashes.

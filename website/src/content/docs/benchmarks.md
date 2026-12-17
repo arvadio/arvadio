@@ -99,3 +99,19 @@ MODEL_DIR="$PWD/model" INFERENCE_RESULTS="$PWD/inference.jsonl" MODEL_EVERY=20 \
 ```
 
 To recalculate the short-run tables, extract the [data archive](/benchmarks-0.11.0.zip) and run `python scripts/benchmark_summary.py field-results`. The archive also contains the two-user inference check under `model-smoke/`.
+
+## Check a streaming response locally
+
+Before adding traffic, run this small control with `arvadio run app.py --no-share`. Send **shipping**. The final reply should read **Received shipping** exactly once. The two yields let you check that both fragments reach the transcript. A browser may paint them in one frame.
+
+```python title="app.py"
+import arvadio
+
+def control(prompt):
+    yield "Received "
+    yield prompt
+
+arvadio.serve(control, stream=True)
+```
+
+This control checks the response path. Use the linked cluster scripts to reproduce the measurements above.

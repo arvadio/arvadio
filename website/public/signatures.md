@@ -1,4 +1,4 @@
-# Arvadio 0.11.0 · Python signatures
+# Arvadio 0.12.0.dev0 · Python signatures
 
 ## arvadio.create_app
 
@@ -8,10 +8,10 @@ Build an ASGI app around a compiled graph or runnable.
 create_app(
     agent: Any,
     *,
-    generative_ui: Literal['off', 'components', 'full'] = 'off',
+    generative_ui: Union[Literal['off', 'components', 'full'], arvadio.display.Display] = 'off',
     theme: Literal['dark', 'light', 'system'] = 'dark',
     ui_model: Any = None,
-    components: dict[str, dict[str, str]] | None = None,
+    components: dict[str, dict[str, str]] | arvadio.display.ComponentRegistry | None = None,
     assets: dict[str, str] | None = None,
     font: Literal['system', 'inter', 'serif', 'mono'] = 'inter',
     custom_css: str | None = None,
@@ -20,6 +20,7 @@ create_app(
     brand: str = 'Arvadio',
     logo: str = './logo.png',
     title: str = 'Arvadio',
+    playground: arvadio.display.Playground | None = None,
     db: Any = None,
     history: str = 'auto',
     thread_ids: collections.abc.Callable[[], collections.abc.Iterable[str]] | None = None,
@@ -63,10 +64,10 @@ for history, storage, workflow and branding options.
 serve(
     agent: Any,
     *,
-    generative_ui: Literal['off', 'components', 'full'] = 'off',
+    generative_ui: Union[Literal['off', 'components', 'full'], arvadio.display.Display] = 'off',
     theme: Literal['dark', 'light', 'system'] = 'dark',
     ui_model: Any = None,
-    components: dict[str, dict[str, str]] | None = None,
+    components: dict[str, dict[str, str]] | arvadio.display.ComponentRegistry | None = None,
     assets: dict[str, str] | None = None,
     font: Literal['system', 'inter', 'serif', 'mono'] = 'inter',
     custom_css: str | None = None,
@@ -77,8 +78,37 @@ serve(
     host: str | None = None,
     port: int | None = None,
     open_browser: bool | None = None,
+    brand: str = 'Arvadio',
+    logo: str = './logo.png',
     share: bool | None = None,
-    **options,
+    playground: arvadio.display.Playground | None = None,
+    db: Any = None,
+    history: str = 'auto',
+    thread_ids: collections.abc.Callable[[], collections.abc.Iterable[str]] | None = None,
+    accent: str = '#af92ff',
+    placeholder: str = 'Ask anything',
+    suggestions: list[str] | None = None,
+    description: str | None = None,
+    stream: bool = True,
+    stream_nodes: list[str] | None = None,
+    threads: bool = True,
+    title_model: Any = None,
+    agent_names: dict[str, str] | None = None,
+    show_tool_details: bool = False,
+    redact: collections.abc.Callable[[str], str] | None = None,
+    storage: str | os.PathLike | None = None,
+    debug: bool = False,
+    max_chars: int = 16000,
+    max_active: int = 3,
+    requests_per_minute: int = 30,
+    allow_regenerate: bool = False,
+    async_loop: asyncio.events.AbstractEventLoop | None = None,
+    max_workers: int = 32,
+    file_mapper: collections.abc.Callable[[str, tuple[arvadio.UploadedFile, ...]], typing.Any] | None = None,
+    input_mapper: collections.abc.Callable[[str], typing.Any] | None = None,
+    output_mapper: collections.abc.Callable[[typing.Any], str] | None = None,
+    context: Any = None,
+    history_mapper: collections.abc.Callable[[typing.Any], list[tuple[str, str]]] | None = None,
 )
 ```
 
@@ -113,6 +143,56 @@ invoke_ui(
     *,
     mode: Optional[Literal['off', 'components', 'full']] = None,
     config=None,
+)
+```
+
+## arvadio.Display
+
+Server-side ceilings. A model can never expand the selected catalog.
+
+```python
+Display(
+    *,
+    mode: Literal['off', 'components', 'full'] = 'off',
+    include: list[str] | None = None,
+    exclude: list[str] = <factory>,
+    tool_schema: Literal['compact', 'typed', 'simple'] = 'compact',
+    instructions: Annotated[str, MaxLen(max_length=2000)] = '',
+    intent: Union[Literal['auto', 'always', 'explicit'], collections.abc.Callable[[str], bool]] = 'auto',
+    repair: collections.abc.Callable[[dict, str], dict] | None = None,
+    project: collections.abc.Callable[[str, str], str] | None = None,
+    max_bytes: Annotated[int, Ge(ge=256), Le(le=32768)] = 32768,
+)
+```
+
+## arvadio.Playground
+
+Stable shell options. The server still enforces all access policies.
+
+```python
+Playground(
+    *,
+    sidebar_width: Annotated[int, Ge(ge=200), Le(le=360)] = 268,
+    chat_width: Annotated[int, Ge(ge=480), Le(le=1200)] = 760,
+    radius: Annotated[int, Ge(ge=0), Le(le=32)] = 26,
+    spacing: Annotated[int, Ge(ge=8), Le(le=32)] = 15,
+    new_chat: Annotated[str, MinLen(min_length=1), MaxLen(max_length=48)] = 'New chat',
+    search: Annotated[str, MinLen(min_length=1), MaxLen(max_length=48)] = 'Search chats',
+    welcome: Annotated[str, MaxLen(max_length=256)] = '',
+    composer_note: Annotated[str, MaxLen(max_length=180)] = '',
+    locale: Annotated[str, _PydanticGeneralMetadata(pattern='^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$')] = 'en',
+    attachments: bool = True,
+    inspector: Literal['left', 'right'] = 'right',
+    favicon: Annotated[str | None, _PydanticGeneralMetadata(pattern='^(?:\\./|/)[a-zA-Z0-9_-][a-zA-Z0-9_/-]*\\.(png|svg|webp|ico)$')] = None,
+)
+```
+
+## arvadio.ComponentRegistry
+
+Trusted Python renderers must be pure. They receive only validated props.
+
+```python
+ComponentRegistry(
 )
 ```
 

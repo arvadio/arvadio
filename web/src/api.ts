@@ -1,5 +1,19 @@
 import { fetchEventSource } from "@microsoft/fetch-event-source";
 export type Config = {
+  playground: {
+    sidebar_width: number;
+    chat_width: number;
+    radius: number;
+    spacing: number;
+    new_chat: string;
+    search: string;
+    welcome: string;
+    composer_note: string;
+    locale: string;
+    attachments: boolean;
+    inspector: "left" | "right";
+    favicon: string | null;
+  };
   assets: Record<string, string>;
   theme: string;
   font: string;
@@ -27,6 +41,7 @@ export type Chat = {
 };
 export type Row = Chat & {
   traceEnabled?: boolean;
+  displayNotice?: string;
   surfaces?: import("./Interactive").Surface[];
   execution: string;
   history: ["user" | "assistant", string][];
@@ -58,30 +73,40 @@ export const headers: Record<string, string> = {
     : {}),
   "Content-Type": "application/json",
 };
+export class UnknownAdmission extends Error {}
 export async function api<T>(
   path: string,
   method = "GET",
   data?: unknown,
-  idempotent = false,
+  key?: string,
 ): Promise<T> {
   const init = {
     method,
-    headers: idempotent
+    headers: key
       ? {
           ...headers,
-          "Idempotency-Key": Array.from(
-            crypto.getRandomValues(new Uint8Array(16)),
-          ).join("-"),
+          "Idempotency-Key": key,
         }
       : headers,
     body: JSON.stringify(data),
   };
   const send = () => fetch("./api/" + path, init);
-  const r = await send().catch((err) => {
-    if (idempotent) return send();
-    throw err;
-  });
+  const unknown = () =>
+    new UnknownAdmission(
+      "Submission status unknown. Check the saved thread before sending again.",
+    );
+  const r = await send()
+    .catch((err) => {
+      if (key) return send();
+      throw err;
+    })
+    .catch((err) => {
+      if (path === "run") throw unknown();
+      throw err;
+    });
+  if (path === "run" && r.status >= 500) throw unknown();
   const json = await r.json().catch(() => {
+    if (path === "run") throw unknown();
     throw Error(
       "The server returned an unreadable reply. Check the server address and reload.",
     );
@@ -89,7 +114,16 @@ export async function api<T>(
   if (!r.ok)
     throw Error(
       typeof json.detail === "string"
-        ? json.detail
+        ? [
+            json.code,
+            json.detail,
+            ...(json.issues || []).map(
+              (issue: { field: string; reason: string }) =>
+                issue.field + " " + issue.reason,
+            ),
+          ]
+            .filter(Boolean)
+            .join(" · ")
         : "Check your input and try again.",
     );
   return json;
@@ -102,6 +136,7 @@ export function subscribe(
   onActivity: (events: Row["events"]) => void,
   onDone: () => void,
   onError: (s: string) => void,
+  recover: () => void,
 ) {
   let text = "",
     retries = 0,
@@ -143,9 +178,9 @@ export function subscribe(
         return 1200;
       },
     },
-  ).catch(() =>
-    onError("Connection lost. Refresh to recover the saved reply."),
-  );
+  ).catch(() => {
+    if (!signal.aborted && !finished) recover();
+  });
 }
 
 export function explain(e: unknown) {

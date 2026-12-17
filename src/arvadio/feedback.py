@@ -370,3 +370,35 @@ def diagnostics(exc):
                 f"{Path(frame.filename).name} · {frame.name} · line {frame.lineno}"
             )
     return "\n".join(lines)
+
+
+def debug_record(code, severity, stage, outcome, detail, execution, exc=None):
+    """Allowlisted fields for the owner-only development trace."""
+    from time import time
+
+    from . import __version__
+
+    record = {
+        "time": time(),
+        "code": code,
+        "severity": severity,
+        "stage": stage,
+        "outcome": outcome,
+        "detail": detail[:2048],
+        "run_id": execution,
+        "retry_safe": None,
+        "versions": {"arvadio": __version__},
+        "help_url": "https://arvadio.github.io/errors/",
+    }
+    if exc is not None:
+        causes = list(chain(exc))
+        info = failure(causes[-1])
+        record.update(
+            exception_type=type(exc).__name__,
+            causes=[type(c).__name__ for c in causes],
+            http_status=info.status,
+            provider_code=info.code or None,
+            request_id=info.request_id or None,
+            fixes=[diagnosis(exc)[1]] if severity == "error" else [],
+        )
+    return record

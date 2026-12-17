@@ -9,7 +9,7 @@ from .schema import Name, Strict, Text, Value
 
 class FieldSpec(Strict):
     label: Text = Field(min_length=1)
-    type: Literal["input", "date", "number", "checkbox"] = "input"
+    type: Literal["input", "date", "number", "checkbox"]
     required: bool = False
 
 

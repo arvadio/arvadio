@@ -56,7 +56,7 @@ nav {
 }
 aside {
   background: #111113;
-  width: 268px;
+  width: var(--sidebar_width, 268px);
   padding: 0 12px;
   border-right: 1px solid #ffffff08;
   z-index: 5;
@@ -252,7 +252,7 @@ header h1 {
 }
 .welcome,
 .column {
-  width: min(760px, 100% - 44px);
+  width: min(var(--chat_width, 760px), 100% - 44px);
   margin-inline: auto;
 }
 .welcome {
@@ -277,7 +277,7 @@ header h1 {
   background: #27272c;
   padding: 15px 13px 11px;
   border: 1px solid #414147;
-  border-radius: 26px;
+  border-radius: var(--radius, 26px);
   box-shadow: 0 8px 28px #0002;
   transition: border-color 0.2s;
 }
@@ -358,7 +358,7 @@ header h1 {
   color: #9abffd;
 }
 .scroll .column {
-  padding: 15px 0 28px;
+  padding: var(--spacing, 15px) 0 28px;
   overflow-wrap: anywhere;
 }
 .bubble {
@@ -948,4 +948,52 @@ dialog .danger {
   .surface.artifact {
     width: calc(100vw - 2rem);
   }
+}
+.trace {
+  padding: 12px;
+  border: 1px solid #8885;
+  border-radius: 12px;
+}
+.trace pre,
+.trace ol {
+  max-height: 18rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.trace button,
+.trace input {
+  padding: 6px 10px;
+  margin-block: 8px;
+  border: 1px solid #8886;
+  border-radius: 8px;
+}
+.trace section {
+  border-inline-start: 3px solid var(--accent);
+  padding-inline: 8px;
+}
+[data-inspector="right"] .trace button {
+  float: right;
+}
+[data-inspector="left"] .trace button {
+  float: left;
+  margin-right: 12px;
+}
+.surface dialog {
+  padding: 20px;
+  max-height: 80dvh;
+  overflow: auto;
+}
+.surface dialog dl {
+  margin-block: 14px;
+  overflow-wrap: anywhere;
+}
+.surface dialog dt {
+  font-weight: 600;
+}
+.surface dialog dd {
+  white-space: pre-wrap;
+  margin-bottom: 6px;
+}
+.surface [role="tab"][aria-selected="true"] {
+  box-shadow: inset 0 -2px var(--accent);
 }

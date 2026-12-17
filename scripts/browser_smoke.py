@@ -39,5 +39,41 @@ with sync_playwright() as pl:
     for width in (390, 768, 1280):
         p.set_viewport_size({"width": width, "height": 800})
         assert p.evaluate("document.documentElement.scrollWidth<=window.innerWidth")
+    # Lose every SSE connection. Only snapshot reads may recover the turn.
+    runs, outages = [], []
+
+    def interrupt(route):
+        outages.append(route.request.url)
+        route.abort()
+
+    p.route("**/api/events?*", interrupt)
+    p.on(
+        "request",
+        lambda req: runs.append(req.url) if req.url.endswith("/api/run") else None,
+    )
+    p.get_by_role("button", name="New chat", exact=True).click()
+    box.fill("Recover this answer")
+    box.press("Enter")
+    p.get_by_text("Turn 1 · You said Recover this answer", exact=True).wait_for(
+        timeout=20000
+    )
+    assert len(runs) == 1 and len(outages) == 5, (runs, outages)
+    p.unroute("**/api/events?*")
+    admissions = []
+
+    def drop_response(route):
+        reply = route.fetch()
+        assert reply.ok
+        admissions.append(
+            (route.request.headers["idempotency-key"], reply.json()["execution"])
+        )
+        route.abort()
+
+    p.route("**/api/run", drop_response)
+    p.get_by_role("button", name="New chat", exact=True).click()
+    box.fill("Lost acknowledgment")
+    box.press("Enter")
+    p.get_by_text("Turn 1 · You said Lost acknowledgment", exact=True).wait_for()
+    assert len(admissions) == 2 and len(set(admissions)) == 1, admissions
     b.close()
 print("Streaming, refresh, attachment, switching, cancellation and widths passed.")

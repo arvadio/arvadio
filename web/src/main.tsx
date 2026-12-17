@@ -42,6 +42,7 @@ import { Button } from "./components/ui/button";
 import { ChatDialog, type Edit } from "./ChatDialog";
 import {
   api,
+  UnknownAdmission,
   explain,
   subscribe,
   type Row,
@@ -134,19 +135,23 @@ function Composer({ config, busy }: { config: Config; busy: boolean }) {
           rows={1}
         />
         <div className="flex items-center justify-between">
-          <C.AddAttachment
-            className="tool"
-            aria-label={
-              config.uploads ? "Attach PDF or text file" : "Attach text file"
-            }
-            title={
-              config.uploads
-                ? "PDF, TXT, CSV, Markdown or JSON · 5 files, 10 MiB total"
-                : "Attach text, CSV, Markdown or JSON"
-            }
-          >
-            <Plus />
-          </C.AddAttachment>
+          {config.playground.attachments ? (
+            <C.AddAttachment
+              className="tool"
+              aria-label={
+                config.uploads ? "Attach PDF or text file" : "Attach text file"
+              }
+              title={
+                config.uploads
+                  ? "PDF, TXT, CSV, Markdown or JSON · 5 files, 10 MiB total"
+                  : "Attach text, CSV, Markdown or JSON"
+              }
+            >
+              <Plus />
+            </C.AddAttachment>
+          ) : (
+            <span />
+          )}
           {busy ? (
             <C.Cancel
               className="send"
@@ -162,6 +167,9 @@ function Composer({ config, busy }: { config: Config; busy: boolean }) {
           )}
         </div>
       </C.AttachmentDropzone>
+      {config.playground.composer_note && (
+        <small>{config.playground.composer_note}</small>
+      )}
     </C.Root>
   );
 }
@@ -229,22 +237,84 @@ function Review({
     </form>
   );
 }
+type Trace = {
+  execution: string;
+  events: { type: string; label: string; status: string }[];
+  diagnostics: {
+    code: string;
+    severity: string;
+    stage: string;
+    outcome: string;
+    detail: string;
+    time: number;
+  }[];
+  usage: unknown;
+};
 function Inspector({ id }: { id: string }) {
-  const [info, set] = useState("");
+  const [info, set] = useState<Trace>();
+  const [error, fail] = useState("");
+  const [filter, search] = useState("");
+  const request = useRef(0);
+  async function load() {
+    const key = ++request.current;
+    fail("");
+    try {
+      const result = await api<Trace>("trace?id=" + encodeURIComponent(id));
+      if (key === request.current) set(result);
+    } catch (e) {
+      if (key === request.current)
+        fail(e instanceof Error ? e.message : "Trace unavailable.");
+    }
+  }
   return (
     <details
-      onToggle={async (e) => {
-        if (e.currentTarget.open)
-          try {
-            const data = await api("trace?id=" + encodeURIComponent(id));
-            set(JSON.stringify(data, null, 2));
-          } catch {
-            set("Trace unavailable.");
-          }
+      className="trace"
+      onToggle={(e) => {
+        if (e.currentTarget.open) void load();
       }}
     >
       <summary>Developer trace</summary>
-      <pre style={{ overflow: "auto", maxHeight: 320 }}>{info}</pre>
+      <button type="button" onClick={load}>
+        Refresh
+      </button>
+      {error && <p role="alert">{error}</p>}
+      {info && (
+        <>
+          <p>Run {info.execution.slice(0, 10)}</p>
+          {info.diagnostics.map((item, i) => (
+            <section key={i}>
+              <strong>
+                {item.code} · {item.stage} · {item.outcome}
+              </strong>
+              <pre>{item.detail}</pre>
+            </section>
+          ))}
+          <input
+            type="search"
+            placeholder="Filter steps"
+            aria-label="Filter steps"
+            value={filter}
+            onChange={(e) => search(e.target.value)}
+          />
+          <ol>
+            {info.events.map(
+              (e, i) =>
+                [e.type, e.label, e.status]
+                  .join(" ")
+                  .toLowerCase()
+                  .includes(filter.toLowerCase()) && (
+                  <li key={i}>
+                    {e.type} · {e.label} · {e.status}
+                  </li>
+                ),
+            )}
+          </ol>
+          <details>
+            <summary>Trace JSON</summary>
+            <pre>{JSON.stringify(info, null, 2)}</pre>
+          </details>
+        </>
+      )}
     </details>
   );
 }
@@ -283,65 +353,109 @@ function Room({
   useEffect(() => {
     if (!busy || !row) return;
     const ac = new AbortController();
-    if (location.hostname.endsWith(".trycloudflare.com")) {
-      let timer: number;
-      async function poll() {
-        try {
-          const next = await api<Row>(chatPath(id));
-          if (ac.signal.aborted) return;
-          set(next);
-          if (next.status !== "running") {
-            refresh();
-            return;
-          }
-        } catch (e) {
-          if (!ac.signal.aborted) fail(explain(e));
+    let timer: number;
+    let failures = 0;
+    const execution = row.execution;
+
+    async function poll() {
+      try {
+        const next = await api<Row>(chatPath(id));
+        if (ac.signal.aborted) return;
+        if (failures) fail("");
+        failures = 0;
+        set(next);
+        if (next.status !== "running" || next.execution !== execution) {
+          refresh();
+          return;
         }
-        if (!ac.signal.aborted) timer = window.setTimeout(poll, 500);
+      } catch (e) {
+        if (ac.signal.aborted) return;
+        if (++failures >= 5) {
+          fail(
+            "Connection lost. Reload this thread to check the run before sending again.",
+          );
+          return;
+        }
+        fail(explain(e));
       }
-      void poll();
-      return () => {
-        ac.abort();
-        clearTimeout(timer);
-      };
+      timer = window.setTimeout(poll, 500 * 2 ** failures);
     }
-    void subscribe(
-      id,
-      row.execution,
-      ac.signal,
-      (text) => set((r) => r && { ...r, partial: text }),
-      (events) => set((r) => r && { ...r, events }),
-      () => {
-        void load();
-        refresh();
-      },
-      fail,
-    );
-    return () => ac.abort();
+    if (location.hostname.endsWith(".trycloudflare.com")) void poll();
+    else
+      void subscribe(
+        id,
+        row.execution,
+        ac.signal,
+        (text) => set((r) => r && { ...r, partial: text }),
+        (events) => set((r) => r && { ...r, events }),
+        poll,
+        fail,
+        poll,
+      );
+    return () => {
+      ac.abort();
+      clearTimeout(timer);
+    };
   }, [busy, row?.execution, id]);
+  const inFlight = useRef(false);
+  type Submission = {
+    target: string;
+    body: object;
+    previous: string;
+    key?: string;
+  };
+  const [uncertain, remember] = useState<Submission>();
+  async function check(submission: Submission, retry = false) {
+    const { target, previous, body, key } = submission;
+    try {
+      const snapshot = await api<Row>(chatPath(target));
+      if (!mounted.current) return;
+      if (snapshot.execution === previous) {
+        if (!retry || !key) {
+          fail("No new execution visible yet. Check again before submitting.");
+          return;
+        }
+        await api("run", "POST", body, key);
+      }
+      if (!mounted.current) return;
+      remember(undefined);
+      fail("");
+      if (id) await load();
+      else onChange(target);
+      refresh();
+    } catch (e) {
+      if (mounted.current) fail(explain(e));
+    }
+  }
   async function run(data: object) {
-    if (sending || busy) return;
+    if (inFlight.current || uncertain || busy) return;
+    inFlight.current = true;
     lock(true);
     fail("");
+    let submission: Submission | undefined;
     try {
       const target = id || (await api<{ id: string }>("chats", "POST")).id;
-      await api(
-        "run",
-        "POST",
-        {
-          id: target,
-          execution: row?.execution || "",
-          ...data,
-        },
-        config.idempotency,
-      );
+      if (!mounted.current) return;
+      const previous = row?.execution || "";
+      const key = config.idempotency
+        ? Array.from(crypto.getRandomValues(new Uint8Array(16))).join("-")
+        : undefined;
+      const body = { id: target, execution: previous, ...data };
+      submission = { target, key, body, previous };
+      await api("run", "POST", body, key);
       if (!mounted.current) return;
       if (!id) onChange(target);
       else await load();
       refresh();
     } catch (e) {
+      if (!mounted.current) return;
       fail(explain(e));
+      if (e instanceof UnknownAdmission && submission) {
+        remember(submission);
+        await check(submission);
+      }
     } finally {
+      inFlight.current = false;
       lock(false);
     }
   }
@@ -359,8 +473,10 @@ function Room({
     messages,
     convertMessage: (m) => m,
     isRunning: busy,
-    isDisabled: sending || !!(id && !row),
-    adapters: { attachments: config.uploads ? documents : attachments },
+    isDisabled: !!uncertain || sending || !!(id && !row),
+    adapters: config.playground.attachments
+      ? { attachments: config.uploads ? documents : attachments }
+      : {},
     onNew: async (m) => {
       const prompt = [
         ...m.content,
@@ -415,10 +531,33 @@ function Room({
   );
   return (
     <ResponseContext.Provider
-      value={{ id, config, row, run, busy: busy || sending }}
+      value={{ id, config, row, run, busy: busy || sending || !!uncertain }}
     >
       <AssistantRuntimeProvider runtime={runtime}>
         <T.Root className="room">
+          {uncertain && (
+            <div role="status" className="column">
+              <p>Check whether your last request reached the server.</p>
+              <Button disabled={sending} onClick={() => check(uncertain)}>
+                Check status
+              </Button>
+              {uncertain.key && (
+                <Button
+                  disabled={sending}
+                  onClick={async () => {
+                    lock(true);
+                    try {
+                      await check(uncertain, true);
+                    } finally {
+                      lock(false);
+                    }
+                  }}
+                >
+                  Retry same request
+                </Button>
+              )}
+            </div>
+          )}
           <span role="status" className="sr-only" aria-live="polite">
             {busy
               ? "Generating reply"
@@ -432,7 +571,11 @@ function Room({
                 <img src={config.logo} alt="" width="54" height="54" />
               </div>
               <h1>{config.title}</h1>
-              <p>{config.description || "What can I help with?"}</p>
+              <p>
+                {config.playground.welcome ||
+                  config.description ||
+                  "What can I help with?"}
+              </p>
               <Composer config={config} busy={false} />
               <div className="ideas">
                 {config.suggestions.map((s, i) => {
@@ -526,6 +669,9 @@ function Room({
                       )}
                       {row.status === "interrupted" && (
                         <p>Server stopped before the reply finished.</p>
+                      )}
+                      {row.displayNotice && (
+                        <p role="status">{row.displayNotice}</p>
                       )}
                       {row.limited && (
                         <p>
@@ -623,6 +769,16 @@ function App() {
       .then((c) => {
         configure(c);
         const root = document.documentElement;
+        const p = c.playground;
+        root.lang = p.locale;
+        root.dataset.inspector = p.inspector;
+        for (const key of [
+          "sidebar_width",
+          "chat_width",
+          "radius",
+          "spacing",
+        ] as const)
+          root.style.setProperty("--" + key, p[key] + "px");
         root.dataset.theme =
           c.theme === "system"
             ? matchMedia("(prefers-color-scheme: light)").matches
@@ -636,7 +792,9 @@ function App() {
           document.head.append(css);
         }
         document.title = c.title;
-        document.querySelector("link[rel=icon]")?.setAttribute("href", c.logo);
+        document
+          .querySelector("link[rel=icon]")
+          ?.setAttribute("href", c.playground.favicon || c.logo);
         document.documentElement.style.setProperty("--accent", c.accent);
         void refresh(true, true);
       })
@@ -718,14 +876,14 @@ function App() {
             <Button
               variant="ghost"
               className="new"
-              aria-label="New chat"
+              aria-label={config.playground.new_chat}
               onClick={() => {
                 search("");
                 choose("");
               }}
             >
               <SquarePen />
-              New chat{" "}
+              {config.playground.new_chat}{" "}
               <kbd className="ml-auto">
                 ⇧ {navigator.platform.includes("Mac") ? "⌘" : "Ctrl"} O
               </kbd>
@@ -734,7 +892,7 @@ function App() {
               <Search />
               <input
                 id="search"
-                placeholder="Search chats"
+                placeholder={config.playground.search}
                 value={query}
                 onChange={(e) => search(e.target.value)}
               />

@@ -467,15 +467,20 @@ def report(exc):
         and exc.args[0] in ("label", "spec", "type", "id")
     ):
         reason += f" missing {exc.args[0]}"
-    elif isinstance(exc, DisplayIssue) or isinstance(exc, ValueError) and str(exc) in {
-        "Unsupported component",
-        "Bad series",
-        "Malformed arguments",
-        "Invalid tool",
-        "Use a single root",
-        "Invalid price range",
-        "Invalid identifiers",
-    }:
+    elif (
+        isinstance(exc, DisplayIssue)
+        or isinstance(exc, ValueError)
+        and str(exc)
+        in {
+            "Unsupported component",
+            "Bad series",
+            "Malformed arguments",
+            "Invalid tool",
+            "Use a single root",
+            "Invalid price range",
+            "Invalid identifiers",
+        }
+    ):
         reason += " " + str(exc)
     active = runtime.get()
     prefix = f"Run {active.execution[:10]} · " if active else ""
@@ -483,7 +488,7 @@ def report(exc):
     if active:
         active.progress(note, "warning")
         if active.debug:
-            active.warning_trace(reason.strip() + "\n" + diagnostics(exc))
+            active.warning_trace(reason.strip() + "\n" + diagnostics(exc), exc)
     log.warning(
         "%s%s", note, "\n" + diagnostics(exc) if active and active.debug else ""
     )
@@ -518,7 +523,7 @@ def invoke_ui(
             log.warning(
                 "Run %s · display tools disabled for this turn", active.execution[:10]
             )
-        return model.invoke(messages, config=config)
+        return text_model(model).invoke(messages, config=config)
     if not isinstance(messages, str):
         messages = (
             messages.to_messages()
@@ -527,7 +532,7 @@ def invoke_ui(
         )
     prepared = prepare(model, messages, registry, sandbox and mode == "full")
     if not prepared:
-        return model.invoke(messages, config=config)
+        return text_model(model).invoke(messages, config=config)
     bound, enhanced, allowed = prepared
     from langchain_core.callbacks import BaseCallbackHandler
     from langchain_core.runnables.config import merge_configs
@@ -608,20 +613,27 @@ def invoke_ui(
     )
 
 
+def skipped(reason):
+    active = runtime.get()
+    if active and active.debug:
+        log.info("Run %s · display skipped · %s", active.execution[:10], reason)
+        active.warning_trace(reason)
+
+
 def prepare(model, data, registry, isolated=False, prompt=None):
     allowed = select(prompt, registry.allowed(isolated), registry)
     declarative = tuple(k for k in allowed if k not in ("motion_app", "custom_app"))
     if not allowed:
-        return
+        return skipped("No authorized display types")
     kwargs = {}
     if isinstance(model, RunnableBinding):
         kwargs = dict(model.kwargs)
         if model.config or model.config_factories:
-            return
+            return skipped("Existing model binding has configuration overrides")
         model = model.bound
     existing = kwargs.pop("tools", [])
     if not isinstance(existing, list):
-        return
+        return skipped("Provider tools are not a list")
     existing = [
         t
         for t in existing
@@ -634,11 +646,11 @@ def prepare(model, data, registry, isolated=False, prompt=None):
     elif hasattr(data, "to_messages"):
         messages = data.to_messages()
     else:
-        return
+        return skipped("Unsupported message shape")
     prefix = instructions(registry, declarative)
     tools = definitions(allowed, registry)
     if not tools:
-        return
+        return skipped("No tools match this catalog")
     if "motion_app" in allowed:
         prefix += (
             " For motion only, create_mini_app supports a restricted numeric path."
@@ -647,7 +659,7 @@ def prepare(model, data, registry, isolated=False, prompt=None):
         prefix += " For custom layouts, games, simulations or tools beyond the catalog, call create_custom_app once. Use inline scripts and styles, accessible controls, reset, and a responsive layout. Keep all data local. Never print HTML in chat."
     if messages and isinstance(messages[0], SystemMessage):
         if not isinstance(messages[0].content, str):
-            return
+            return skipped("Structured system message preserved")
         messages[0] = messages[0].model_copy(
             update={"content": messages[0].content + "\n" + prefix}
         )

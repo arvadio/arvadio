@@ -4,6 +4,7 @@ import {
   lazy,
   Suspense,
   useContext,
+  useId,
   useRef,
   useState,
   type ReactNode,
@@ -153,23 +154,60 @@ function Table({ data }: { data: RecordRow[] }) {
     </>
   );
 }
-function Tabs({ children }: { children: ReactNode[] }) {
+function Tabs({
+  children,
+  labels,
+}: {
+  children: ReactNode[];
+  labels: string[];
+}) {
+  const id = useId();
   const [tab, set] = useState(0);
   return (
     <>
-      <div>
+      <div role="tablist" aria-label="Views">
         {children.map((_, i) => (
           <button
             type="button"
             key={i}
-            aria-pressed={tab === i}
+            role="tab"
+            id={id + "-tab" + i}
+            aria-controls={id + "-panel" + i}
+            aria-selected={tab === i}
+            tabIndex={tab === i ? 0 : -1}
+            onKeyDown={(e) => {
+              const count = children.length;
+              const next = (
+                {
+                  Home: 0,
+                  End: count - 1,
+                  ArrowLeft: (i + count - 1) % count,
+                  ArrowRight: (i + 1) % count,
+                } as Record<string, number>
+              )[e.key];
+              if (next === undefined) return;
+              e.preventDefault();
+              set(next);
+              document.getElementById(id + "-tab" + next)?.focus();
+            }}
             onClick={() => set(i)}
           >
-            View {i + 1}
+            {labels[i]}
           </button>
         ))}
       </div>
-      {children[tab]}
+      {children.map((child, i) => (
+        <div
+          key={i}
+          hidden={tab !== i}
+          role="tabpanel"
+          id={id + "-panel" + i}
+          aria-labelledby={id + "-tab" + i}
+          tabIndex={0}
+        >
+          {tab === i && child}
+        </div>
+      ))}
     </>
   );
 }
@@ -184,36 +222,50 @@ function CustomApp({ label, html }: { label: string; html: string }) {
       <div className="space-y-3 p-4">
         <strong>{label}</strong>
         <p className="text-sm opacity-80">
-          Generated code runs in an isolated frame. Review it first. Never enter passwords or private data.
+          Generated code runs in an isolated frame. Review it first. Never enter
+          passwords or private data.
         </p>
         <details>
           <summary className="cursor-pointer text-sm">View source</summary>
-          <pre className="max-h-64 overflow-auto text-xs"><code>{html}</code></pre>
+          <pre className="max-h-64 overflow-auto text-xs">
+            <code>{html}</code>
+          </pre>
         </details>
         <div className="flex flex-wrap gap-2">
           <button className={button} onClick={() => setRunning(!running)}>
             {running ? "Stop preview" : "Run preview"}
           </button>
-          {running && <>
-            <button className={button} onClick={() => setRevision(revision + 1)}>Restart</button>
-            <button className={button} onClick={() => setExpanded(!expanded)}>{expanded ? "Compact" : "Expand"}</button>
-          </>}
+          {running && (
+            <>
+              <button
+                className={button}
+                onClick={() => setRevision(revision + 1)}
+              >
+                Restart
+              </button>
+              <button className={button} onClick={() => setExpanded(!expanded)}>
+                {expanded ? "Compact" : "Expand"}
+              </button>
+            </>
+          )}
         </div>
       </div>
-      {running && <iframe
-        key={revision}
-        title={label}
-        className="block w-full border-t bg-white"
-        style={{ height: expanded ? "80vh" : "min(480px, 60vh)" }}
-        sandbox="allow-scripts"
-        referrerPolicy="no-referrer"
-        src="./arvadio-preview.html"
-        onLoad={({currentTarget: frame}) => {
-          if (sent.current === frame) return;
-          sent.current = frame;
-          frame.contentWindow?.postMessage(html, "*");
-        }}
-      />}
+      {running && (
+        <iframe
+          key={revision}
+          title={label}
+          className="block w-full border-t bg-white"
+          style={{ height: expanded ? "80vh" : "min(480px, 60vh)" }}
+          sandbox="allow-scripts"
+          referrerPolicy="no-referrer"
+          src="./arvadio-preview.html"
+          onLoad={({ currentTarget: frame }) => {
+            if (sent.current === frame) return;
+            sent.current = frame;
+            frame.contentWindow?.postMessage(html, "*");
+          }}
+        />
+      )}
     </section>
   );
 }
@@ -292,6 +344,36 @@ function Motion({
 function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
   const [expanded, expand] = useState(false);
   const [notice, show] = useState("");
+  const dialog = useRef<HTMLDialogElement>(null);
+  const sending = useRef(false);
+  const [confirming, confirm] = useState(false);
+  async function submit() {
+    if (sending.current || ctx.busy || !dialog.current?.open) return;
+    sending.current = true;
+    confirm(true);
+    const reviewed = latest.current;
+    try {
+      await persist();
+      if (
+        reviewed === saved.current &&
+        reviewed === latest.current &&
+        !ctx.busy &&
+        dialog.current?.open
+      ) {
+        dialog.current.close();
+        await ctx.run({
+          action: {
+            ...envelope(reviewed),
+            action_id: "submit",
+            confirmed: true,
+          },
+        });
+      } else dialog.current?.close();
+    } finally {
+      sending.current = false;
+      confirm(false);
+    }
+  }
   const [state, set] = useState<Values>(() => {
     const result: Values = Object.create(null);
     function visit(n: Node) {
@@ -348,6 +430,7 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
       const payload = latest.current;
       if (saved.current === payload) return;
       try {
+        show("Saving…");
         const reply = await api<{ revision: number }>(
           "ui?id=" + encodeURIComponent(ctx.id),
           "PUT",
@@ -355,9 +438,14 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
         );
         revision.current = reply.revision;
         saved.current = payload;
-        show("");
-      } catch {
-        show("Changes are local. Check the values or reload this chat.");
+        show("Saved");
+      } catch (e) {
+        show(
+          "Changes are local. " +
+            (e instanceof Error
+              ? e.message
+              : "Check the values or reload this chat."),
+        );
       }
     });
     return saving.current;
@@ -365,6 +453,7 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
   function change(key: string, v: Values[string]) {
     latest.current = { ...latest.current, [key]: v };
     set(latest.current);
+    show("Unsaved changes");
     clearTimeout(timer.current);
     timer.current = window.setTimeout(persist, 300);
   }
@@ -392,7 +481,11 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
           </>
         );
       case "tabs":
-        return <Tabs>{children}</Tabs>;
+        return (
+          <Tabs labels={(n.children || []).map((c) => c.props?.label || c.id)}>
+            {children}
+          </Tabs>
+        );
       case "slider":
       case "number":
         return (
@@ -667,25 +760,37 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
     <form
       className={"surface" + (expanded ? " artifact" : "")}
       onBlur={() => void persist()}
-      onSubmit={async (e) => {
+      onSubmit={(e) => {
         e.preventDefault();
         if (
-          ctx.busy ||
-          item.spec.props?.action !== "submit" ||
-          !window.confirm("Send these values to the assistant?")
+          !ctx.busy &&
+          !sending.current &&
+          item.spec.props?.action === "submit"
         )
-          return;
-        await persist();
-        if (latest.current === saved.current)
-          await ctx.run({
-            action: {
-              ...envelope(latest.current),
-              action_id: "submit",
-              confirmed: true,
-            },
-          });
+          dialog.current?.showModal();
       }}
     >
+      <dialog ref={dialog} aria-label="Review values">
+        <h2>Send these values to the assistant?</h2>
+        <dl>
+          {Object.entries(state).map(([key, value]) => (
+            <div key={key}>
+              <dt>{key}</dt>
+              <dd>{String(value)}</dd>
+            </div>
+          ))}
+        </dl>
+        <button type="button" onClick={() => dialog.current?.close()}>
+          Cancel
+        </button>
+        <button
+          type="button"
+          disabled={confirming || ctx.busy}
+          onClick={submit}
+        >
+          Confirm and send
+        </button>
+      </dialog>
       {render(item.spec)}
       {item.spec.props?.action === "submit" && (
         <button disabled={ctx.busy} type="submit">
