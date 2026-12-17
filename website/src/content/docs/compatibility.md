@@ -73,7 +73,15 @@ The examples use deterministic models and local stores. They do not certify ever
 
 [Arvadio 0.10.0](/interactive/) accepts a callable adapter that takes your agent and returns an Arvadio-compatible runnable, graph or function. For example, `arvadio.serve(client, adapter=lambda client: lambda text: client.ask(text).answer)` passes only the public answer to chat.
 
-For a stateful third-party agent, pass a zero-argument factory so two conversations don't share a mutable instance. Install your framework separately and configure the agent in your own project.
+Pass a zero-argument factory to the named adapters below. Arvadio calls it **once per turn**, including a follow-up in the same thread. Return a fresh instance each time. Returning a global mutable agent from the factory can expose one person's conversation to another.
+
+### What happens on the second turn
+
+Suppose you send “Find shipment 873” and then “Where is it now?” The browser displays both exchanges. The named adapter passes only “Where is it now?” to the second SDK call. The saved transcript does not automatically become model context. A provider may still retain state if you configure its own session.
+
+Use a graph with a [checkpointer](/first-graph/) for conversational state. When integrating a framework's own session store, bind the session to both an authenticated identity and a conversation. Do not use the same global session ID across users. Keep expensive, read-only indexes separate from per-turn agent state.
+
+We exercised two turns through the Pydantic AI final and streaming adapters, the LlamaIndex query engine and the OpenAI Agents SDK with local model doubles. We checked the second OpenAI runner input for prior messages and verified that the previous answer stayed in Arvadio's transcript. This does not verify hosted provider behavior. Install your framework separately.
 
 | Call | Contract per turn | Displayed value |
 | --- | --- | --- |

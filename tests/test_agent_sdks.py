@@ -7,18 +7,35 @@ import arvadio
 
 
 def chat(factory, adapter):
-    app = arvadio.serve(factory, adapter=adapter, asgi=True)
+    instances = []
+
+    def build():
+        value = factory()
+        instances.append(value)
+        return value
+
+    app = arvadio.serve(build, adapter=adapter, asgi=True)
     with TestClient(app, headers={"X-Arvadio": "1"}) as client:
         tid = client.post("/api/chats").json()["id"]
-        response = client.post(
-            "/api/run", json={"id": tid, "execution": "", "prompt": "hello"}
-        )
-        assert response.is_success
-        stream = client.get("/api/events", params={"id": tid, **response.json()})
-        assert '"done":true' in stream.text
-        chat = client.get("/api/chat", params={"id": tid}).json()
-        assert chat["status"] == "completed", chat
-        return chat["history"][-1][1]
+        previous = ""
+        history = []
+        for prompt in ("hello", "Check the second entry"):
+            response = client.post(
+                "/api/run", json={"id": tid, "execution": previous, "prompt": prompt}
+            )
+            assert response.is_success
+            stream = client.get("/api/events", params={"id": tid, **response.json()})
+            assert '"done":true' in stream.text
+            chat = client.get("/api/chat", params={"id": tid}).json()
+            assert chat["status"] == "completed", chat
+            assert chat["execution"] and previous != chat["execution"]
+            previous = chat["execution"]
+            answer = chat["history"][-1][1]
+            assert answer
+            history.extend([["user", prompt], ["assistant", answer]])
+            assert chat["history"] == history
+        assert len(instances) == 2 and instances[0] is not instances[1]
+        return history[1][1]
 
 
 @pytest.mark.parametrize("mode", ["pydantic_ai", "pydantic_ai_stream"])
@@ -55,8 +72,11 @@ def test_openai_agents():
 
     set_tracing_disabled(True)
 
+    observed_inputs = []
+
     class Local(Model):
         async def get_response(self, *args, **kwargs):
+            observed_inputs.append(kwargs["input"])
             return ModelResponse(
                 output=[
                     ResponseOutputMessage(
@@ -82,6 +102,12 @@ def test_openai_agents():
         chat(lambda: Agent(name="Lookup", model=Local()), "openai_agents")
         == "record found"
     )
+
+    assert len(observed_inputs) == 2
+    assert "hello" in str(observed_inputs[0])
+    assert "Check the second entry" in str(observed_inputs[1])
+    assert "hello" not in str(observed_inputs[1])
+    assert "record found" not in str(observed_inputs[1])
 
 
 @pytest.mark.parametrize("provider_stream", [False, True])
