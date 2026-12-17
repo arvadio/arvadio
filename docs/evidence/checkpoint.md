@@ -76,3 +76,7 @@ This work is still under validation. The release process requires a separate rev
 ## Conditional form controls
 
 The initial regression accepted hidden input submitted under an invisible parent and accepted compact and ISO week dates that the browser could not display. The server now computes the reachable field set before applying submission checks. Conditional draft values can be saved without sending them to the agent. A Chromium test typed a draft, hid its parent, checked the review and asserted the exact outgoing action. All 42 tests in tests/test_interactive.py passed. Optional empty dates and valid leap days remain supported.
+
+## Generation limits
+
+A provider can return syntactically valid tool arguments even if generation stopped mid-application. Four provider metadata variants reproduced acceptance of truncated preview HTML. The display boundary now withholds the component on a reported output limit. A compiled LangGraph with an in-memory checkpointer retained the primary text, marked the limit, emitted no UI creation event, exposed no surface and invoked the node once. The complete control still rendered. This cannot detect a provider that silently truncates without stop metadata.

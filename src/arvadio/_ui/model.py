@@ -823,6 +823,13 @@ def surface(message, registry, allowed, execution, index):
     calls = [c for c in message.tool_calls if c["name"] in UI_NAMES]
     if not calls:
         return
+    from ..adapters import reached_limit
+
+    if reached_limit(message):
+        record_limit(message)
+        raise DisplayIssue(
+            "Model output limit reached. Preview withheld. Request a smaller display or increase the provider output limit."
+        )
     if len(calls) != 1:
         raise ValueError("Use a single root")
     args = calls[0]["args"]

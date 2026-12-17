@@ -664,7 +664,7 @@ class Manager:
                     and final_state.get("messages")
                     and not self.history_mapper
                 ):
-                    limited = reached_limit(final_state["messages"][-1])
+                    limited = limited or reached_limit(final_state["messages"][-1])
                 if (
                     ui_prompt
                     and isinstance(final_state, dict)

@@ -700,3 +700,73 @@ def test_secondary_model_receives_only_complete_projection(projection):
         else:
             assert calls == []
             assert "UI03" in events or "UI03" in str(row)
+
+
+@pytest.mark.parametrize(
+    "metadata",
+    [
+        {"finish_reason": "length"},
+        {"stop_reason": "max_tokens"},
+        {"finishReason": "MAX_TOKENS"},
+        {"incomplete_details": {"reason": "max_output_tokens"}},
+    ],
+)
+def test_limit_blocks_parseable_preview(metadata):
+    from arvadio._ui.capabilities import Registry
+    from arvadio._ui.model import surface
+
+    reg = Registry("full", {}, {}, None, None)
+    reply = AIMessage(
+        content="Here is the summary",
+        response_metadata=metadata,
+        tool_calls=[
+            {
+                "name": "create_custom_app",
+                "id": "preview",
+                "args": {"html": "<button>Incomplete", "label": "Overview"},
+            }
+        ],
+    )
+    with pytest.raises(ValueError, match="output limit"):
+        surface(reply, reg, reg.allowed(True), "run", 0)
+    complete = reply.model_copy(update={"response_metadata": {}})
+    assert (
+        surface(complete, reg, reg.allowed(True), "run", 0)["spec"]["type"]
+        == "custom_app"
+    )
+
+
+def test_checkpointed_truncated_app_keeps_text_without_executable_surface():
+    calls = []
+
+    def node(state):
+        calls.append(1)
+        return {
+            "messages": [
+                AIMessage(
+                    content="Budget totals are available.",
+                    response_metadata={"finish_reason": "length"},
+                    tool_calls=[
+                        {
+                            "id": "preview",
+                            "name": "create_custom_app",
+                            "args": {
+                                "label": "Budget",
+                                "html": "<script>document.title='partial'",
+                            },
+                        }
+                    ],
+                )
+            ]
+        }
+
+    with TestClient(
+        arvadio.create_app(graph(node), generative_ui="full"), headers=HEAD
+    ) as client:
+        row, stream = turn(client, "Make a budget app")
+        assert row["limited"]
+        assert not row.get("surfaces")
+        assert "ui.create" not in stream
+        assert "Budget totals are available." in str(row["history"])
+        assert "Preview withheld" in str(row["events"])
+        assert calls == [1]
