@@ -470,7 +470,7 @@ function submission(item: Surface, state: Values): Values {
       ? ["amount", "rate", "years"].map(suffix => node.id + "_" + suffix)
       : [node.id];
     for (const key of keys)
-      if (Object.hasOwn(state, key)) result[key] = state[key];
+      if (Object.hasOwn(state, key) && !(item.types[key] === "number" && state[key] === "")) result[key] = state[key];
     node.children?.forEach(visit);
   }
   for (let n = 0; n <= Object.keys(state).length; n++) {
@@ -534,7 +534,7 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
           p.value ??
           (k === "checkbox"
             ? false
-            : k === "slider" || k === "number"
+            : k === "slider" || (k === "number" && !p.required)
               ? (p.min ?? 0)
               : k === "select"
                 ? (p.options?.[0] ?? "")
@@ -561,7 +561,10 @@ function Panel({ item, ctx }: { item: Surface; ctx: Context }) {
     schema_version: "1.0",
     component_id: item.spec.id,
     message_id: item.message_id,
-    payload,
+    // An unanswered number must not become a zero or invalidate other draft fields.
+    payload: Object.fromEntries(Object.entries(payload).filter(
+      ([id, value]) => value !== "" || item.types[id] !== "number"
+    )),
     revision: revision.current,
   });
   function persist() {

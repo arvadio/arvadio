@@ -1,20 +1,47 @@
 ---
 import Title from '@astrojs/starlight/components/PageTitle.astro'
-const entry = Astro.locals.starlightRoute.entry
+import {version} from '../../package.json'
+const {entry} = Astro.locals.starlightRoute
+const path = Astro.url.pathname
+const markdown = '/markdown/' + entry.id + '.md'
 const section = entry.id.split('/')[0]
-const issue = 'https://github.com/arvadio/arvadio/issues/new?' + new URLSearchParams({template:'Documentation.md',title:'Docs · '+entry.data.title,body:'Guide https://arvadio.github.io'+Astro.url.pathname+'\nVersion\nExpected\nActual\nRemove private data before submitting.'})
+const sections:Record<string,string> = {'generative-ui':'Generative UI',customization:'Customization',debugging:'Debugging',quickstart:'Get started',langchain:'LangChain',langgraph:'LangGraph',memory:'Memory',examples:'Examples'}
+const dev = entry.body?.includes(':::caution[Development branch]')
+const issue = 'https://github.com/arvadio/arvadio/issues/new?' + new URLSearchParams({template:'documentation.yml',title:'Docs · '+entry.data.title,page:'https://arvadio.github.io'+path,details:'Documentation '+(dev?'development':version)+'\nInstalled version\nExpected\nActual\nRemove private data before submitting.'})
 ---
-<nav aria-label="Guide location"><a href="/">Arvadio</a> / {entry.id.includes('/') ? section+' / ' : ''}{entry.data.title}</nav>
+{entry.id !== '404' && <nav aria-label="Guide location">
+ <a href="/overview/">Docs</a>
+ {sections[section] && <><span aria-hidden="true">/</span>{sections[section]}</>}
+ <a class="version" href="/versions/">{dev ? 'Development' : 'PyPI v'+version}</a>
+</nav>}
 <Title/>
-<div class="guide-info">
- <a href="/versions/">Upgrade guide</a>
- <a href="/installation/">Install Arvadio</a>
- <a href="/errors/">Errors</a>
- <a href={issue}>Report a docs issue</a>
-</div>
+{entry.id !== '404' && <div class="guide-info">
+ <button data-copy-guide={markdown} type="button" aria-live="polite">Copy page</button>
+ <a href={markdown}>Markdown</a>
+ <a href={issue}>Report an issue</a>
+</div>}
+<script>
+document.querySelectorAll<HTMLButtonElement>('[data-copy-guide]').forEach(button=>{
+ button.addEventListener('click', async()=>{
+  button.disabled=true
+  try {
+    const res=await fetch(button.dataset.copyGuide!)
+    if(!res.ok) throw new Error()
+    const value=await res.text()
+    if(!value.startsWith('# ')) throw new Error()
+    await navigator.clipboard.writeText(value)
+    button.textContent='Copied'
+  } catch { button.textContent='Open Markdown to copy' }
+  finally {setTimeout(()=>{button.disabled=false;button.textContent='Copy page'},2400)}
+ })
+})
+</script>
 <style>
-nav,.guide-info{font-size:.83rem;color:var(--sl-color-gray-3)}
-.guide-info{display:flex;flex-wrap:wrap;gap:.35rem 1.1rem;margin-top:.65rem}
-a{color:var(--sl-color-text-accent);text-decoration:none}
-a:hover{text-decoration:underline}
+nav,.guide-info{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .85rem;color:var(--sl-color-gray-2);font-size:.86rem}
+nav{margin-bottom:.85rem}
+.version{margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.guide-info{margin-top:1rem}
+a,button{color:var(--sl-color-text-accent);text-decoration:none}
+button{font:inherit;cursor:pointer;background:var(--sl-color-bg-sidebar);border:1px solid var(--sl-color-hairline-light);padding:.36rem .72rem;border-radius:.45rem}
+a:hover,button:hover{text-decoration:underline}
 </style>

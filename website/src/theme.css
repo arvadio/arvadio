@@ -48,3 +48,17 @@ h1,h2,h3{letter-spacing:-.04em}
   .sl-markdown-content .load-result {grid-template-columns:repeat(2,1fr)}
   .load-result strong {grid-column:1/-1}
 }
+
+/* Give task pages a quiet reading column and persistent section landmarks. */
+:root{--sl-content-width:46rem;--sl-sidebar-width:18rem;--sl-text-h1:clamp(1.95rem,3.2vw,2.6rem);--sl-text-h2:1.48rem}
+h1,h2,h3,.sl-markdown-content h2{letter-spacing:-.022em;text-wrap:balance}
+.sl-markdown-content{line-height:1.72;overflow-wrap:anywhere}
+.sl-markdown-content>p:first-child{font-size:1.1rem;color:var(--sl-color-gray-1);line-height:1.68}
+.sl-markdown-content h2{margin-block-start:2rem;padding-top:.8rem;border-top:1px solid var(--sl-color-hairline)}
+.sl-markdown-content pre{overflow-wrap:normal}
+.sidebar-content summary{font-weight:630}
+.sidebar-content a[aria-current=page]{box-shadow:inset 3px 0 var(--sl-color-text-accent)}
+.sidebar-content a{padding-block:.45rem}
+.sl-markdown-content a:not(.sl-link-card a){text-decoration-thickness:1px}
+@media(max-width:50rem){.sidebar-content a{min-height:2.6rem;display:flex;align-items:center}.sl-markdown-content>p:first-child{font-size:1rem}}
+@media(prefers-reduced-motion:reduce){.sl-link-card{transition:none}}

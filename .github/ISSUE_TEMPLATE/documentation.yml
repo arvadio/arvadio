@@ -3,11 +3,13 @@ description: Report an unclear instruction or an example that fails.
 title: "[Docs] "
 body:
   - type: input
+    id: page
     attributes:
       label: Page URL or file and section
     validations:
       required: true
   - type: textarea
+    id: details
     attributes:
       label: Where did you get stuck?
       description: Include the installed version and expected result. Use only public example data.

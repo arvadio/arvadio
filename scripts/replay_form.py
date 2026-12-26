@@ -254,6 +254,11 @@ if __name__ == "__main__":
                 print("PASS", row["trial"], row["expected"], flush=True)
         print("eligible", len(valid), "failed", failed, flush=True)
         assert valid and not failed
+    elif "--required-number" in sys.argv:
+        (record,) = rows
+        assert record["trial"] == 43 and record["expected"] == "form"
+        assert '"type": "number", "required": true' in record["raw"]
+        run(record, True, captured=True)
     elif "--branch-chart" in sys.argv:
         assert rows[0]["trial"] == 1 and rows[0]["expected"] == "chart"
         assert "North 0, South 51" in rows[0]["history"][0]["content"]

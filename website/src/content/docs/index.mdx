@@ -28,15 +28,9 @@ uv add arvadio
 </TabItem>
 </Tabs>
 
-[Five-minute offline quickstart](/quickstart/) · [Installation options](/installation/) · [Upgrade guide](/versions/)
+If your `main.py` exports a compiled LangGraph workflow as `app`, save this as `app.py` beside it. Keep terminal input loops under a main guard.
 
-The [arvadio package on PyPI](https://pypi.org/project/arvadio/) includes the React interface and FastAPI server. Version 0.11.0 starts privately. On 0.8.0, use `--no-share` to disable automatic sharing.
-
-## Connect your agent
-
-If `main.py` already exports a compiled LangGraph workflow named `app`, save this beside it.
-
-```python title="playground.py"
+```python title="app.py"
 import arvadio
 from main import app
 
@@ -44,10 +38,33 @@ arvadio.serve(app)
 ```
 
 ```bash
-arvadio run playground.py --no-share
+arvadio run app.py --no-share
 ```
 
-Send a question, open Activity and compare the visible steps with your graph. Start a new chat to test [thread isolation](/chat-history/). If the response stalls, use the [streaming guide](/streaming/) and [error codes](/errors/).
+[Connect an existing agent](/quickstart/existing/) · [Start with ChatOpenAI](/quickstart/openai/) · [Build a graph](/quickstart/langgraph/)
+
+[Five-minute offline quickstart](/quickstart/) · [Installation options](/installation/) · [Upgrade guide](/versions/)
+
+The [arvadio package on PyPI](https://pypi.org/project/arvadio/) includes the React interface and FastAPI server. Version 0.11.0 starts privately. On 0.8.0, use `--no-share` to disable automatic sharing.
+
+## Follow a tool call
+
+![Warehouse answer alongside Developer trace, showing the stock node, inventory tool and streamed model output](/warehouse-trace.png)
+
+[Warehouse example](https://github.com/arvadio/arvadio/blob/main/examples/warehouse.py) · Development build 0.12.0.dev0 · LangGraph with an offline LangChain model fixture.
+
+From the source checkout, run `arvadio run examples/warehouse.py --debug --no-share`. Ask **How many T12 units are available?** and open **Developer trace**. Look for one inventory call and one model call. The example streams a fixed response based on a real local lookup. Its timing does not predict hosted performance.
+
+## Explore the playground
+
+<CardGrid>
+<LinkCard title="Streaming" description="Choose the graph node your users hear from." href="/streaming/" />
+<LinkCard title="Threads" description="Reopen a chat and check what the agent remembers." href="/threads/" />
+<LinkCard title="Generative UI" description="Turn a model tool call into an interactive view." href="/interactive/" />
+<LinkCard title="Tools and approvals" description="Pause before a tool changes a record." href="/workflows/" />
+<LinkCard title="Debugging" description="Trace a failed turn from browser to model." href="/debugging/" />
+<LinkCard title="Customization" description="Change the welcome screen, colors and prompts." href="/customize/" />
+</CardGrid>
 
 ## See what you can build
 
@@ -116,19 +133,6 @@ arvadio run kyoto.py
 </CardGrid>
 
 
-## Already have a graph?
-
-If `main.py` exports a compiled graph called `app`, add this file beside it.
-
-```python title="app.py"
-import arvadio
-from main import app
-
-arvadio.serve(app, title="Support desk")
-```
-
-[Install Arvadio](/installation/), then run `uv run arvadio run app.py --no-share`. The Python package includes the browser client.
-
 ## Find your integration
 
 <CardGrid>
@@ -173,16 +177,6 @@ For 0.11.0, use https://arvadio.github.io/releases/0.11.0/signatures.md.
 Connect my existing Python workflow in app.py and show how to run it locally.
 ```
 
-## Measured limits
+## Project resources
 
-<div class="load-result">
-  <strong>Two-hour load test</strong>
-  <span><b>26,058</b> conversations</span>
-  <span><b>130,290</b> requests</span>
-  <span><b>0</b> recorded failures</span>
-  <span><b>590 ms</b> request p95</span>
-</div>
-
-32 simulated users on one host with synthetic replies. Complete streaming responses took 1.5 seconds at p95. [See the setup, earlier failures and recovery results](/operations/#postgresql-load-and-recovery-exercise).
-
-[Compare concurrency, failures and inference results](/benchmarks/).
+[Benchmarks and limitations](/benchmarks/) · [Versions](/versions/) · [Support](https://github.com/arvadio/arvadio/blob/main/SUPPORT.md) · [Contributing](https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md) · [Security](https://github.com/arvadio/arvadio/security/policy) · [Apache 2.0](https://github.com/arvadio/arvadio/blob/main/LICENSE)

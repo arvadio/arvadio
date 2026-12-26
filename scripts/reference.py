@@ -84,6 +84,30 @@ for line in Path("website/src/content/docs/api-internals.md").read_text().splitl
         for param in re.findall(r"`(\w+)`", line.split("|")[1]):
             if param in routes and routes[param] == "reference":
                 routes[param] = "api-internals/#" + section
+# Exact option searches should land at the working example. The complete
+# signature and grouped implementation details remain in the reference.
+for task, names in {
+    "streaming": ("stream", "stream_nodes"),
+    "threads": ("threads",),
+    "persistence": ("storage", "history", "thread_ids", "history_mapper"),
+    "chat-history": ("db",),
+    "tool-activity": ("show_tool_details", "redact", "agent_names"),
+    "uploads": ("file_mapper",),
+    "run-controls": ("allow_regenerate",),
+    "sharing": ("share", "host"),
+    "debugging": ("debug",),
+    "generative-ui/models": ("ui_model",),
+    "generative-ui/custom-tools": ("get_tools", "tools"),
+    "generative-ui/langgraph": ("ui",),
+    "interactive": ("generative_ui",),
+    "customization/theme": ("theme", "accent", "font"),
+    "customization/branding": ("brand", "title", "description", "suggestions"),
+    "customization/messages": ("placeholder", "max_chars"),
+    "customization/css-localization": ("custom_css",),
+}.items():
+    for name in names:
+        if name in routes:
+            routes[name] = task
 for kind in KINDS:
     routes.setdefault(kind, "components")
 for code in re.findall(

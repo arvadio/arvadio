@@ -1,5 +1,14 @@
 // Search only a local, build-time vocabulary. Never send input to a service.
 const topics = [
+  ['Choose a quickstart','overview','where do i start|which quickstart|getting started'],
+  ['Connect an existing agent','quickstart/existing','already have an agent|existing workflow|connect my graph'],
+  ['ChatOpenAI quickstart','quickstart/openai','openai quickstart|set up chatopenai'],
+  ['Preserve graph memory','persistence','lost history after restart|persist threads|keep chats after restart'],
+  ['Cancel or replay','run-controls','stop generation|regenerate answer|repeat a turn|continue a response'],
+  ['Share privately','sharing','share with phone|private lan|share on local network'],
+  ['Check display output','generative-ui/debugging','missing widget|no interactive response|widget missing'],
+  ['Report a bug','debugging/reports','export debug report|report an error|share diagnostics'],
+  ['Trace a tool','tool-activity','tool events missing|show tool activity'],
   ['Tools and components','interactive/#extend-and-constrain-components','custom components|component sdk|register a component'],
   ['Custom previews','interactive/#custom-apps','generated apps|interactive apps|custom html|mini app'],
   ['Customize the chat','customize','themes|dark mode|custom ui|customization|logo|favicon'],

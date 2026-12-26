@@ -84,6 +84,7 @@ jobs:
           trap 'kill "$server" || true' EXIT
           curl -fsS --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:3030/ready
           python scripts/inspector_smoke.py
+          python scripts/replay_form.py docs/evidence/required-number.jsonl --required-number
           python scripts/replay_form.py docs/evidence/simple-required.jsonl
           python scripts/replay_form.py docs/evidence/extended.jsonl --tables
           python scripts/replay_form.py docs/evidence/recorded-branch-chart.jsonl --branch-chart

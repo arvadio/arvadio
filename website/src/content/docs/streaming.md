@@ -1,7 +1,36 @@
 ---
-title: "Streaming and recovery"
+title: "Streaming"
 description: Stream only the final LangGraph response in Arvadio and keep intermediate workflow messages out of chat.
 ---
+`stream=True` publishes eligible assistant text progressively. Use `stream=False` to wait for a completed answer. Neither option changes what an upstream model can produce.
+
+## Start without a provider
+
+Save this as `progress.py`. Run `arvadio run progress.py --no-share` and send **orders**.
+
+```python
+import time
+import arvadio
+
+def check(service):
+    yield f"Checking {service}…\n\n"
+    time.sleep(1)  # Stand-in for an external status request.
+    yield "All systems operational."
+
+arvadio.serve(check, stream=True)
+```
+
+Expect **Checking orders…** before the final status. Set `stream=False`, restart and compare. In a real project replace the pause with the lookup. Do not split a completed response into characters.
+
+| Parameter | Default | Behavior |
+|---|---|---|
+| `stream: bool` | `True` | Controls progressive publication to the client. |
+| `stream_nodes: list[str] or None` | `None` | For a graph, restrict live text to named nodes, for example `["write"]`. It does not remove messages from checkpoints. |
+
+A provider can emit tokens while a graph node calls `model.invoke()` if its LangChain integration supports the streaming callback path. [LangGraph message events](https://docs.langchain.com/oss/python/langgraph/streaming) carry chunks and metadata. The graph selects its stream modes, the provider supplies available content and Arvadio controls what reaches the browser. A single complete result offers no intermediate text.
+
+### Apply it to an incident workflow
+
 Turn a technical incident timeline into a customer update. Show only tokens from the final writing node while retaining earlier updates in the current thread.
 
 [Configure your provider](/providers/) first. Set `CHAT_MODEL` in the environment where you launch the server.

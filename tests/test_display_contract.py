@@ -493,3 +493,26 @@ def test_display_verification_fails_closed(caplog):
         )
         assert not results
     assert "sensitive customer information" not in caplog.text
+
+
+def test_simple_contract_rejects_ambiguous_records():
+    from arvadio._ui.simple import Presentation
+
+    with pytest.raises(ValueError, match="same column"):
+        Presentation(type="table", data=[{"North": 51}, {"South": 34}])
+    assert (
+        Presentation(
+            type="table",
+            data=[{"region": "North", "n": 51}, {"n": 34, "region": "South"}],
+        ).data[1]["n"]
+        == 34
+    )
+    for label in ["Date de début", " DATE DE DÉBUT ", " "]:
+        with pytest.raises(ValueError, match="distinct"):
+            Presentation(
+                type="form",
+                fields=[
+                    {"type": "date", "label": "Date de début"},
+                    {"type": "date", "label": label},
+                ],
+            )

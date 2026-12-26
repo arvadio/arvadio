@@ -65,6 +65,7 @@ def test_guide(file, tmp_path, monkeypatch):
                 ),
             )
         monkeypatch.setenv("CHAT_MODEL", "test:offline")
+        monkeypatch.setenv("OPENAI_MODEL", "offline-fixture")
         monkeypatch.setenv("EMBEDDING_MODEL", "test:offline")
         monkeypatch.setattr(
             "langchain.chat_models.init_chat_model",
@@ -101,7 +102,10 @@ def test_guide(file, tmp_path, monkeypatch):
             "tools": "express",
             "structured-output": "Duplicate charge",
         }
-        if file.stem == "uploads":
+        if file.relative_to(ROOT).as_posix() == "generative-ui/custom-tools.md":
+            row, waiting, _ = turn(prompt="components")
+            assert row["history"][-1][1] == "render_ui"
+        elif file.stem == "uploads":
             doc = arvadio.UploadedFile(
                 "policy.txt", "text/plain", b"Shipping takes two days."
             )
@@ -128,7 +132,9 @@ def test_guide(file, tmp_path, monkeypatch):
             "workflows": "Rejected",
             "compatibility": "1 words · 8 characters",
         }
-        if file.stem in expected:
+        if file.relative_to(ROOT).as_posix() == "generative-ui/compatibility.md":
+            assert row["history"][-1][1] == "Missing tools: render_ui"
+        elif file.stem in expected:
             assert row["history"][-1][1] == expected[file.stem]
         if file.stem == "agents":
             assert any(

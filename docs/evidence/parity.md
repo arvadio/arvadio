@@ -60,3 +60,18 @@ These are strict checks. An alternate label can fail even if a human understands
 To reproduce interaction checks, run `python scripts/replay_form.py capture.jsonl --captured`. This independently replays all matching, first-pass valid forms, tables and charts through the browser. The tests check field behavior, required validation, confirmation count, row values and filtering, or keyboard access to chart source data on a narrow viewport. Existing corrected-table and original form checks remain separate.
 
 Chromium completed all 48 eligible interaction checks on the recorded initial tool-only runs. Qwen3 0.6B contributed 10 forms and 3 tables. Qwen3 1.7B contributed 18 forms, 5 tables and 12 charts. Every form produced exactly one confirmed submission to the isolated fixture. Charts and tables produced no submissions. The 72 failed display attempts across the two runs are excluded only from this interaction count. They still count against the model selection and first-pass criteria. These checks do not establish authorization guarantees for arbitrary business tools.
+
+## Revised simple tool definitions, 06ee7f8
+
+The paired runs used the same 100 ordered scenarios and pinned local Q4 models as [the previous comparison](checkpoint.md). Greedy decoding, thinking disabled, 192 output tokens, no automated system prompt. No remote provider calls. These runs predate stricter label and row checks.
+
+| Model | Correct selection | First correct valid display | After correction | Unwanted calls on ordinary text | Successful browser checks |
+|---|---:|---:|---:|---:|---:|
+| Qwen3 0.6B | 78/100 | 32/60 | 32/60 | 0/40 | 29/32 |
+| Qwen3 1.7B | 96/100 | 18/60 | 18/60 | 0/40 | 16/18 |
+
+For both runs 20 of 40 ordinary prompts had tools available. Selection counts a matching choice before validating the arguments. The larger model chose more accurately but dropped from 35 to 18 usable displays. The smaller model rose from 13 to 32. Neither clears the initial or final combined gates. Do not extrapolate from Q4 to hosted models.
+
+The smaller model produced 14 wrong components, six validation failures, one incomplete or multiple result, four text answers and three malformed calls on display tasks. The larger model had 38 validation failures, three text answers and one malformed call. Examples include categorical values used as column names, a mapping instead of a list of fields, and axis names missing from chart rows. A brief discriminator can help select a type while leaving the structure of each record underspecified. Changing wording alone did not solve this.
+
+In Chromium, three tables had inconsistent row keys (0.6B trials 82 and 87, 1.7B trial 42). Trial 58 on 1.7B produced duplicate French labels. The simple contract now rejects these ambiguous views before display. Rejection is still a failed generation. The fifth failure was a client defect. Required numeric fields without a default were initialized to zero. The corrected client leaves them empty until answered. The recorded 0.6B trial 43 now blocks empty submission, accepts an explicit number, permits cancellation and sends one confirmation. Reproduce with `python scripts/replay_form.py docs/evidence/required-number.jsonl --required-number`. The original scores above remain unchanged.

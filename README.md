@@ -2,7 +2,7 @@
 
 **Build beyond the prototype.** Run your Python agent in a local playground. Follow its tool calls, interrupt a reply, inspect a failed step and resume a paused LangGraph workflow. Keep your existing model, graph and application infrastructure.
 
-[Documentation](https://arvadio.github.io/) · [Examples](https://arvadio.github.io/examples/) · [PyPI](https://pypi.org/project/arvadio/) · [Report an issue](https://github.com/arvadio/arvadio/issues/new/choose)
+[Documentation](https://arvadio.github.io/overview/) · [Examples](https://arvadio.github.io/examples/) · [PyPI](https://pypi.org/project/arvadio/) · [Report an issue](https://github.com/arvadio/arvadio/issues/new/choose)
 
 ## Quickstart
 
@@ -45,6 +45,16 @@ arvadio.serve(app, title="Support desk")
 
 Keep your existing checkpointer. For [personal SQLite history](https://arvadio.github.io/memory/savers/), run locally. For shared projects, [scope access to authenticated users](https://arvadio.github.io/production/). A temporary link gives its holder access to your app and tools.
 
+### Choose a starting point
+
+| What you already have | What to try first |
+| --- | --- |
+| A Python function | [Check a complete request locally](https://arvadio.github.io/quickstart/) |
+| A runnable or compiled agent | [Keep your existing entry point](https://arvadio.github.io/quickstart/existing/) |
+| A model account | [Stream ChatOpenAI](https://arvadio.github.io/quickstart/openai/) or [choose a provider](https://arvadio.github.io/providers/) |
+| A stateful workflow | [Test two independent threads](https://arvadio.github.io/quickstart/langgraph/) and [choose storage](https://arvadio.github.io/persistence/) |
+| An answer that differs from the terminal | [Compare history, graph output and browser text](https://arvadio.github.io/debugging/streaming-history/) |
+
 ## What you can test
 
 | Question | Try it |
@@ -55,7 +65,15 @@ Keep your existing checkpointer. For [personal SQLite history](https://arvadio.g
 | Can users adjust a result locally? | [Try an interactive response](https://arvadio.github.io/interactive/) and change an input. Model-generated results depend on tool support and valid arguments. |
 | Where did execution fail? | Run locally with `--debug` and match the run ID to the [error guide](https://arvadio.github.io/errors/). |
 
-## Example
+## Trace a stock check locally
+
+From a development checkout with Arvadio installed, run `arvadio run examples/warehouse.py --debug --no-share`. Ask **How many T12 units are available?** Open Developer trace and verify a single inventory lookup followed by one model call.
+
+[![Warehouse stock check with the server stream and tool activity in Developer trace](https://arvadio.github.io/warehouse-trace.png)](https://arvadio.github.io/debugging/)
+
+[Warehouse source](examples/warehouse.py) uses LangGraph and an offline LangChain fixture. The trace shown is from the development branch. No API key is required.
+
+## Review a proposed interview time
 
 The [interview scheduler](examples/conversations/studio.py) pauses before drafting an invitation. Choose Wednesday in London and check both local times when the graph resumes. The example uses fixture data and sends no email.
 

@@ -46,10 +46,17 @@ class Presentation(Strict):
         if self.type == "form":
             if not self.fields or self.model_fields_set - {"type", "fields"}:
                 raise ValueError("Provide only type and nonempty fields for a form")
+            labels = {field.label.strip().casefold() for field in self.fields}
+            if "" in labels or len(labels) != len(self.fields):
+                raise ValueError("Use distinct, nonblank field labels")
         elif not self.data or not all(self.data) or "fields" in self.model_fields_set:
             raise ValueError("Provide nonempty records and no form fields")
         elif self.type == "table" and self.model_fields_set - {"type", "data"}:
             raise ValueError("Provide only type and data for a table")
+        elif self.type == "table" and any(
+            row.keys() != self.data[0].keys() for row in self.data
+        ):
+            raise ValueError("Use the same column names in every table row")
         return self
 
     def spec(self):
@@ -118,7 +125,7 @@ def definition(allowed):
     examples = {
         "chart": 'Chart discriminator example {"type":"chart","kind":"bar"}. Add data with all supplied rows. Set xKey and yKey to row keys. Use numeric y values.',
         "table": 'Table discriminator example {"type":"table"}. Add only data with all supplied rows and columns.',
-        "form": 'Form discriminator example {"type":"form"}. Add fields with label, type and required. Preserve requested field types and required flags.',
+        "form": 'Form discriminator example {"type":"form"}. Use a distinct label for each field. Include type and required. Preserve requested field types and required flags.',
     }
     description = " ".join(examples[k] for k in kinds)
     if len(kinds) == 1:

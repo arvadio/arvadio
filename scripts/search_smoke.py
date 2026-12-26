@@ -49,3 +49,33 @@ with sync_playwright() as pw:
         assert not errors, errors
         print(width, "search checks passed")
         page.close()
+    for width in (320, 768, 1440):
+        page = browser.new_page(
+            viewport={"width": width, "height": 900},
+            permissions=["clipboard-read", "clipboard-write"],
+        )
+        page.set_default_timeout(8000)
+        for path in (
+            "overview",
+            "quickstart/langgraph",
+            "threads",
+            "generative-ui/custom-components",
+            "debugging",
+        ):
+            page.goto(url.rstrip("/") + "/" + path + "/")
+            page.locator("h1").first.wait_for()
+            assert page.evaluate("document.documentElement.scrollWidth<=innerWidth"), (
+                width,
+                path,
+            )
+            if path == "generative-ui/custom-components":
+                page.get_by_role(
+                    "link", name="Development", exact=True
+                ).first.wait_for()
+            button = page.get_by_role("button", name="Copy page", exact=True)
+            button.click()
+            page.get_by_role("button", name="Copied", exact=True).wait_for()
+            copied = page.evaluate("navigator.clipboard.readText()")
+            assert "/" + path + "/" in copied and "import arvadio" in copied
+        print(width, "guide layout and clipboard passed")
+        page.close()

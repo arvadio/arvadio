@@ -3,6 +3,7 @@ import {readFileSync,statSync} from 'node:fs'
 import {lookup} from './src/lookup.mjs'
 const catalog=JSON.parse(readFileSync(new URL('./src/catalog.json',import.meta.url)))
 const groups={
+ tasks:[['keep chats after restart','persistence'],['repeat a turn','run-controls'],['streamnodes','streaming'],['filemapper','uploads'],['already have an agent','quickstart/existing'],['export debug report','debugging/reports'],['show tool activity','tool-activity'],['private lan','sharing'],['missing widget','generative-ui/debugging']],
  separator:[['verifydisplay','interactive/#verify-display-data-against-a-trusted-source'],['renderUI failed','errors/#ui01'],['render-ui','errors/#ui01'],['toolusefailed','errors/#ui01'],['/spec/schema_version','errors/#ui01'],['stream=True','streaming']],
  typo:[['Arvdio strem','streaming'],['arvadio threds','chat-history'],['Arvadio streeming','streaming'],['missing schema versoin','errors/#ui01'],['genrative ui','interactive']],
  symptom:[['response not coming word by word','streaming'],['old chats disappeared','chat-history'],['submit button does nothing','components'],['why is my response different','interactive'],['where can i see tool arguments','diagnostics'],['chart not showing','components']],
