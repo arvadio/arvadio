@@ -4,7 +4,7 @@ description: Reproduce a Groq tool rejection, read sanitized Arvadio diagnostics
 ---
 Start with the result the person saw. A completed answer with a **UI01** warning means the display path encountered a problem. A failed run means the workflow still needs attention. A short answer with a length warning points to the model’s output budget.
 
-The nested provider error handling, automatic display schema version and additional debug fields on this page are in **Arvadio 0.11.0**. The PyPI 0.10.1 implementation predates these fixes. Check the actual environment before comparing results.
+The nested provider error handling, automatic display schema version and additional debug fields on this page are in **Arvadio 0.11.1**. The PyPI 0.10.1 implementation predates these fixes. Check the actual environment before comparing results.
 
 ```bash
 uv run python -c "import arvadio; print(arvadio.__version__, arvadio.__file__)"
@@ -14,11 +14,11 @@ uv pip show arvadio langchain-core langchain-groq langgraph groq
 To try the release in an isolated test project, install with one of these commands. Recheck your lockfile before adopting it in a team project.
 
 ```bash
-uv add "arvadio[sqlite]==0.11.0"
+uv add "arvadio[sqlite]==0.11.1"
 ```
 
 ```bash
-python -m pip install "arvadio[sqlite]==0.11.0"
+python -m pip install "arvadio[sqlite]==0.11.1"
 ```
 
 ## Follow a failure without a provider
@@ -96,7 +96,7 @@ UI01 · Run be72577299 · UI fallback · APIError HTTP 400 · tool_use_failed ·
 
 | What happened | What Arvadio does | What to inspect |
 | --- | --- | --- |
-| Provider rejects a display call before any text | On 0.11.0, the managed path can request one plain answer. Development requires explicit retry consent | Check vendor support and the model-facing schema |
+| Provider rejects a display call before any text | On 0.11.0, the managed path can request one plain answer. 0.11.1 requires explicit retry consent | Check vendor support and the model-facing schema |
 | Provider rejects after emitting text | Keep existing text and skip a second answer | Check whether the text is complete before using it |
 | The model returns text plus an invalid component | Keep the usable answer and report validation | Check the first field path, types and allowed components |
 | The text retry also fails | Surface the failing execution and its cause | Inspect the final error as well as the preceding UI warning |
@@ -104,7 +104,7 @@ UI01 · Run be72577299 · UI fallback · APIError HTTP 400 · tool_use_failed ·
 | Login, quota or transport problem | Handle as a service failure | Check MODEL01, MODEL02 or NET01 |
 | A separate visualization model fails | Preserve the completed primary response | Inspect UI01 before changing the graph |
 
-**Development branch.** A provider rejection without usable text normally ends that model call. Use `generative_ui=arvadio.Display(mode="components", retry_without_ui=True)` only if an additional request is acceptable. The retry uses the same messages. A binding with business tools or a forced tool choice is ineligible. [Review the migration details](/interactive/#recovery-and-migration).
+**Arvadio 0.11.1.** A provider rejection without usable text normally ends that model call. Use `generative_ui=arvadio.Display(mode="components", retry_without_ui=True)` only if an additional request is acceptable. The retry uses the same messages. A binding with business tools or a forced tool choice is ineligible. [Review the migration details](/interactive/#recovery-and-migration).
 
 The retry bound applies to Arvadio's managed display retry. Your SDK, graph and HTTP client may each have separate retry settings. Confirm those before estimating costs.
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arvadio"
-version = "0.12.0.dev0"
+version = "0.11.1"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE", "THIRD_PARTY_NOTICES.md"]
 description = "AI Agent Development Toolkit for Python. Run agents locally, inspect tool calls and test interactive responses."
@@ -28,6 +28,7 @@ classifiers = [
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 dependencies = [
@@ -35,6 +36,9 @@ dependencies = [
 ]
 
 [project.urls]
+Documentation = "https://arvadio.github.io/overview/"
+Changelog = "https://github.com/arvadio/arvadio/blob/main/CHANGELOG.md"
+Issues = "https://github.com/arvadio/arvadio/issues"
 Repository = "https://github.com/arvadio/arvadio"
 Homepage = "https://arvadio.github.io/"
 

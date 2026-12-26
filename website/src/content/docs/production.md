@@ -2,7 +2,7 @@
 title: Deploy on one host
 description: Connect a FastAPI service to an identity provider, protect a mounted chat app and verify storage and readiness.
 ---
-**Arvadio 0.10.0 · single host.** Evaluate this profile in staging. The class named `Production` enables stricter validation. Deployers remain responsible for their threat model, service objectives and release decision.
+**Arvadio 0.11.1 · single host.** Evaluate this profile in staging. The class named `Production` enables stricter validation. Deployers remain responsible for their threat model, service objectives and release decision.
 
 ## Choose a profile
 
@@ -15,7 +15,7 @@ description: Connect a FastAPI service to an identity provider, protect a mounte
 
 ## Start with the private interface
 
-This offline smoke test runs on 0.8 or 0.9. Keep this launcher off shared endpoints.
+This offline smoke test runs on 0.11.1. Keep this launcher off shared endpoints.
 
 ```python title="app.py"
 import arvadio
@@ -26,7 +26,7 @@ def answer(text):
 arvadio.serve(answer, share=False, title="Support desk")
 ```
 
-Run `arvadio run app.py --no-share` or `uv run arvadio run app.py --no-share`. Then replace the launcher with a mounted service. Install `python -m pip install 'arvadio[oidc]==0.10.0'` or `uv add 'arvadio[oidc]==0.10.0'` in your service environment.
+Run `arvadio run app.py --no-share` or `uv run arvadio run app.py --no-share`. Then replace the launcher with a mounted service. Install `python -m pip install 'arvadio[oidc]==0.11.1'` or `uv add 'arvadio[oidc]==0.11.1'` in your service environment.
 
 ```python title="server.py"
 import os

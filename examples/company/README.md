@@ -10,14 +10,14 @@ With uv, run
 
 ```bash
 uv venv
-uv pip install "arvadio[sqlite,oidc]==0.9.0" pytest httpx
+uv pip install "arvadio[sqlite,oidc]==0.11.1" pytest httpx
 uv run --no-sync python -m pytest tests/test_company.py tests/test_operations.py
 ```
 
 With pip, activate your virtual environment, then run
 
 ```bash
-python -m pip install "arvadio[sqlite,oidc]==0.9.0" pytest httpx
+python -m pip install "arvadio[sqlite,oidc]==0.11.1" pytest httpx
 python -m pytest tests/test_company.py tests/test_operations.py
 ```
 

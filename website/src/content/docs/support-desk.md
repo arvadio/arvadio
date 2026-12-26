@@ -6,7 +6,7 @@ description: Follow a test refund through LangGraph state, checkpoint recovery, 
 
 ## Save a decision across restarts
 
-Install `python -m pip install "arvadio[sqlite]==0.10.1"` or `uv add "arvadio[sqlite]==0.10.1"`. Save both files in an empty folder.
+Install `python -m pip install "arvadio[sqlite]==0.11.1"` or `uv add "arvadio[sqlite]==0.11.1"`. Save both files in an empty folder.
 
 ```python title="main.py"
 import sqlite3
@@ -50,11 +50,11 @@ LangGraph re-enters the node when you resume. Put irreversible operations after 
 
 ```bash
 uv venv
-uv pip install "arvadio[sqlite,oidc]==0.10.1" pytest httpx
+uv pip install "arvadio[sqlite,oidc]==0.11.1" pytest httpx
 uv run --no-sync python -m pytest tests/test_company.py tests/test_operations.py
 ```
 
-With pip, activate a virtual environment, run `python -m pip install "arvadio[sqlite,oidc]==0.10.1" pytest httpx` then `python -m pytest tests/test_company.py tests/test_operations.py`. See the included README for the Docker setup and gateway configuration.
+With pip, activate a virtual environment, run `python -m pip install "arvadio[sqlite,oidc]==0.11.1" pytest httpx` then `python -m pytest tests/test_company.py tests/test_operations.py`. See the included README for the Docker setup and gateway configuration.
 
 The test identity owns A104. The workflow reads only that tenant and customer, pauses for a manager, then writes a simulated refund once. The same owner needs both roles. Independent supervisor delegation requires a separate domain approval service. No payment API is called. The database record is the source of truth for this demonstration. Real payments require provider idempotency keys, an outbox and reconciliation.
 

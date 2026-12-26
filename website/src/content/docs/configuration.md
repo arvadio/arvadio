@@ -46,4 +46,4 @@ For an unexpected keyword error, run `python -c "import arvadio; print(arvadio._
 
 ## Next steps
 
-[All settings and defaults](/api-internals/) · [Release signature](/releases/0.11.0/signatures.md) · [CLI flags](/cli/)
+[All settings and defaults](/api-internals/) · [Release signature](/releases/0.11.1/signatures.md) · [CLI flags](/cli/)

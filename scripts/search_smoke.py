@@ -1,11 +1,16 @@
 """Exercise the built documentation with a synthetic local-only traceback."""
 
+import json
 import shutil
 import sys
+from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
 url = sys.argv[1]
+version = json.loads(
+    (Path(__file__).resolve().parents[1] / "website/package.json").read_text()
+)["version"]
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("chromium"))
     for width in (375, 1280):
@@ -70,7 +75,7 @@ with sync_playwright() as pw:
             )
             if path == "generative-ui/custom-components":
                 page.get_by_role(
-                    "link", name="Development", exact=True
+                    "link", name=f"PyPI v{version}", exact=True
                 ).first.wait_for()
             button = page.get_by_role("button", name="Copy page", exact=True)
             button.click()

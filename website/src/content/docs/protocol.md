@@ -2,7 +2,7 @@
 title: HTTP and streaming contracts
 description: Use the Arvadio HTTP API with owner-scoped threads, idempotent submissions, replay cursors, export and cooperative stop.
 ---
-**Protocol 1 · 0.11.0**. [Download OpenAPI](/openapi.json) and [Python signatures](/signatures.md). The wire format can change before 1.0. The bundled [TypeScript client](https://github.com/arvadio/arvadio/blob/main/web/src/api.ts) and [Python example](https://github.com/arvadio/arvadio/blob/main/examples/company/client.py) use relative paths.
+**Protocol 1 · 0.11.1**. [Download OpenAPI](/openapi.json) and [Python signatures](/signatures.md). The wire format can change before 1.0. The bundled [TypeScript client](https://github.com/arvadio/arvadio/blob/main/web/src/api.ts) and [Python example](https://github.com/arvadio/arvadio/blob/main/examples/company/client.py) use relative paths.
 
 ```python title="app.py"
 import arvadio
@@ -66,7 +66,9 @@ This extension uses Arvadio's own protocol. It does not claim wire compatibility
 2. Submit a short prompt and track its run ID separately from the chat ID.
 3. Reconnect after a partial stream using the last processed event cursor. Check the final text for duplicates.
 
-## Recovery in the development client
+<span id="recovery-in-the-development-client"></span>
+
+## Recovery in the 0.11.1 client
 
 The browser posts a turn, then reads its execution over SSE. For an interrupted connection the bundled client reconnects four times. After the fifth failed connection it reads the owner-scoped chat snapshot with GET. It also reads a snapshot when the server reports completion. The snapshot replaces transient text and carries the currently authorized components. A disconnected browser cannot infer cancellation from a closed stream.
 

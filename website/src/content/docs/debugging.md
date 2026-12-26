@@ -29,7 +29,7 @@ Send **timeout**, then **T12**. Compare the failed turn with the successful one.
 
 ## How it works
 
-Arvadio separates the short user-facing hint from local diagnostics. On the development branch open **Developer trace** to inspect the selected execution. The STREAM entry reports text timing at the server. Model usage can be unavailable for a Python function. A zero chunk count alone does not identify a provider fault.
+Arvadio separates the short user-facing hint from local diagnostics. In Arvadio 0.11.1 open **Developer trace** to inspect the selected execution. The STREAM entry reports text timing at the server. Model usage can be unavailable for a Python function. A zero chunk count alone does not identify a provider fault.
 
 ## If it fails
 

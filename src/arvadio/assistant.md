@@ -1,12 +1,12 @@
 # Arvadio
 
-> Arvadio — AI Agent Development Toolkit. Build beyond the prototype. A local development playground for Python agents with LangChain and LangGraph. Official documentation for the arvadio Python package. Published release: 0.11.0.
+> Arvadio — AI Agent Development Toolkit. Build beyond the prototype. A local development playground for Python agents with LangChain and LangGraph. Official documentation for the arvadio Python package. Published release: 0.11.1.
 
 ## Install and verify
 
 - [Official PyPI package](https://pypi.org/project/arvadio/)
 - [Live release metadata](https://pypi.org/pypi/arvadio/json)
-- [Release 0.11.0](https://pypi.org/project/arvadio/0.11.0/)
+- [Release 0.11.1](https://pypi.org/project/arvadio/0.11.1/)
 - [Shipment lookup with LangGraph](https://arvadio.github.io/markdown/examples.md)
 - [SQLite refund approval and resumption](https://arvadio.github.io/markdown/support-desk.md)
 - [Interactive finance dashboard](https://arvadio.github.io/markdown/meridian.md)
@@ -17,16 +17,16 @@
 Use Python 3.11–3.14. Install with pip install arvadio or uv add arvadio.
 Check the installed version with arvadio --version. The import is arvadio.
 The PyPI wheel includes the React UI and FastAPI server. Node.js is unnecessary.
-Arvadio 0.11.0 includes PostgreSQL worker coordination, generative UI and agent adapters. Use generative_ui="full" for user-run custom HTML previews with create_custom_app. Review generated code before running it.
+Arvadio 0.11.1 includes PostgreSQL worker coordination, generative UI and agent adapters. Use generative_ui="full" for user-run custom HTML previews with create_custom_app. Review generated code before running it.
 
-- [PyPI 0.11.0 Python signatures and defaults](https://arvadio.github.io/releases/0.11.0/signatures.md)
-- [PyPI 0.11.0 OpenAPI contract](https://arvadio.github.io/releases/0.11.0/openapi.json)
-- [Development branch signatures including Display, ComponentRegistry and Playground. Check the installed version first](https://arvadio.github.io/signatures.md)
+- [PyPI 0.11.1 Python signatures and defaults](https://arvadio.github.io/releases/0.11.1/signatures.md)
+- [PyPI 0.11.1 OpenAPI contract](https://arvadio.github.io/releases/0.11.1/openapi.json)
+- [Current Python signatures including Display, ComponentRegistry and Playground. Check the installed version first](https://arvadio.github.io/signatures.md)
 - [LangGraph UI binding and fallback](https://arvadio.github.io/markdown/first-graph.md)
 - [Configuration and runtime errors](https://arvadio.github.io/markdown/errors.md)
 
 For interactive UI install the PyPI release:
-python -m pip install -U "arvadio==0.11.0"
+python -m pip install -U "arvadio==0.11.1"
 Wrap your chat model once with model = arvadio.ui(llm). Inside the graph call model.invoke(state["messages"]).
 Pass the entire AIMessage through state and serve the graph with generative_ui="components".
 The separate ui_model is optional. For manual binding inside a served node use llm.bind_tools(arvadio.get_tools()).
@@ -66,7 +66,7 @@ For FastAPI integration, use arvadio.create_app(app). Keep model keys on the ser
 
 ---
 
-# Arvadio 0.11.0 · Python signatures
+# Arvadio 0.11.1 · Python signatures
 
 ## arvadio.create_app
 
@@ -76,18 +76,19 @@ Build an ASGI app around a compiled graph or runnable.
 create_app(
     agent: Any,
     *,
-    generative_ui: Literal['off', 'components', 'full'] = 'off',
+    generative_ui: Union[Literal['off', 'components', 'full'], arvadio.display.Display] = 'off',
     theme: Literal['dark', 'light', 'system'] = 'dark',
     ui_model: Any = None,
-    components: dict[str, dict[str, str]] | None = None,
+    components: dict[str, dict[str, str]] | arvadio.display.ComponentRegistry | None = None,
     assets: dict[str, str] | None = None,
     font: Literal['system', 'inter', 'serif', 'mono'] = 'inter',
     custom_css: str | None = None,
-    adapter: Union[collections.abc.Callable[[Any], Any], Literal['crewai', 'autogen', 'pydantic_ai', 'pydantic_ai_stream', 'llama_index', 'openai_agents'], NoneType] = None,
+    adapter: Union[collections.abc.Callable[[Any], Any], Literal['crewai', 'autogen', 'pydantic_ai', 'pydantic_ai_stream', 'llama_index', 'llama_index_stream', 'openai_agents_stream', 'openai_agents'], NoneType] = None,
     production: arvadio.policy.Production | None = None,
     brand: str = 'Arvadio',
     logo: str = './logo.png',
     title: str = 'Arvadio',
+    playground: arvadio.display.Playground | None = None,
     db: Any = None,
     history: str = 'auto',
     thread_ids: collections.abc.Callable[[], collections.abc.Iterable[str]] | None = None,
@@ -131,22 +132,51 @@ for history, storage, workflow and branding options.
 serve(
     agent: Any,
     *,
-    generative_ui: Literal['off', 'components', 'full'] = 'off',
+    generative_ui: Union[Literal['off', 'components', 'full'], arvadio.display.Display] = 'off',
     theme: Literal['dark', 'light', 'system'] = 'dark',
     ui_model: Any = None,
-    components: dict[str, dict[str, str]] | None = None,
+    components: dict[str, dict[str, str]] | arvadio.display.ComponentRegistry | None = None,
     assets: dict[str, str] | None = None,
     font: Literal['system', 'inter', 'serif', 'mono'] = 'inter',
     custom_css: str | None = None,
-    adapter: Union[collections.abc.Callable[[Any], Any], Literal['crewai', 'autogen', 'pydantic_ai', 'pydantic_ai_stream', 'llama_index', 'openai_agents'], NoneType] = None,
+    adapter: Union[collections.abc.Callable[[Any], Any], Literal['crewai', 'autogen', 'pydantic_ai', 'pydantic_ai_stream', 'llama_index', 'llama_index_stream', 'openai_agents_stream', 'openai_agents'], NoneType] = None,
     asgi: bool = False,
     production: arvadio.policy.Production | None = None,
     title: str = 'Arvadio',
     host: str | None = None,
     port: int | None = None,
     open_browser: bool | None = None,
+    brand: str = 'Arvadio',
+    logo: str = './logo.png',
     share: bool | None = None,
-    **options,
+    playground: arvadio.display.Playground | None = None,
+    db: Any = None,
+    history: str = 'auto',
+    thread_ids: collections.abc.Callable[[], collections.abc.Iterable[str]] | None = None,
+    accent: str = '#af92ff',
+    placeholder: str = 'Ask anything',
+    suggestions: list[str] | None = None,
+    description: str | None = None,
+    stream: bool = True,
+    stream_nodes: list[str] | None = None,
+    threads: bool = True,
+    title_model: Any = None,
+    agent_names: dict[str, str] | None = None,
+    show_tool_details: bool = False,
+    redact: collections.abc.Callable[[str], str] | None = None,
+    storage: str | os.PathLike | None = None,
+    debug: bool = False,
+    max_chars: int = 16000,
+    max_active: int = 3,
+    requests_per_minute: int = 30,
+    allow_regenerate: bool = False,
+    async_loop: asyncio.events.AbstractEventLoop | None = None,
+    max_workers: int = 32,
+    file_mapper: collections.abc.Callable[[str, tuple[arvadio.UploadedFile, ...]], typing.Any] | None = None,
+    input_mapper: collections.abc.Callable[[str], typing.Any] | None = None,
+    output_mapper: collections.abc.Callable[[typing.Any], str] | None = None,
+    context: Any = None,
+    history_mapper: collections.abc.Callable[[typing.Any], list[tuple[str, str]]] | None = None,
 )
 ```
 
@@ -172,7 +202,7 @@ ui(
 
 ## arvadio.invoke_ui
 
-Call one unbound chat model in a graph node. Retry rejected UI only as text.
+Call one unbound chat model in a graph node. Preserve developer messages exactly.
 
 ```python
 invoke_ui(
@@ -181,6 +211,58 @@ invoke_ui(
     *,
     mode: Optional[Literal['off', 'components', 'full']] = None,
     config=None,
+)
+```
+
+## arvadio.Display
+
+Server-side ceilings. A model can never expand the selected catalog.
+
+```python
+Display(
+    *,
+    mode: Literal['off', 'components', 'full'] = 'off',
+    include: list[str] | None = None,
+    exclude: list[str] = <factory>,
+    tool_schema: Literal['compact', 'typed', 'simple'] = 'compact',
+    drop_table_chart_hints: bool = False,
+    retry_without_ui: bool = False,
+    intent: Union[Literal['auto', 'always', 'explicit'], collections.abc.Callable[[str], bool]] = 'auto',
+    verify_display: collections.abc.Callable[[dict], bool] | None = None,
+    repair: collections.abc.Callable[[dict, str], dict] | None = None,
+    project: collections.abc.Callable[[str, str], str] | None = None,
+    max_bytes: Annotated[int, Ge(ge=256), Le(le=32768)] = 32768,
+)
+```
+
+## arvadio.Playground
+
+Stable shell options. The server still enforces all access policies.
+
+```python
+Playground(
+    *,
+    sidebar_width: Annotated[int, Ge(ge=200), Le(le=360)] = 268,
+    chat_width: Annotated[int, Ge(ge=480), Le(le=1200)] = 760,
+    radius: Annotated[int, Ge(ge=0), Le(le=32)] = 26,
+    spacing: Annotated[int, Ge(ge=8), Le(le=32)] = 15,
+    new_chat: Annotated[str, MinLen(min_length=1), MaxLen(max_length=48)] = 'New chat',
+    search: Annotated[str, MinLen(min_length=1), MaxLen(max_length=48)] = 'Search chats',
+    welcome: Annotated[str, MaxLen(max_length=256)] = '',
+    composer_note: Annotated[str, MaxLen(max_length=180)] = '',
+    locale: Annotated[str, _PydanticGeneralMetadata(pattern='^[a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8})*$')] = 'en',
+    attachments: bool = True,
+    inspector: Literal['left', 'right'] = 'right',
+    favicon: Annotated[str | None, _PydanticGeneralMetadata(pattern='^(?:\\./|/)[a-zA-Z0-9_-][a-zA-Z0-9_/-]*\\.(png|svg|webp|ico)$')] = None,
+)
+```
+
+## arvadio.ComponentRegistry
+
+Trusted Python renderers must be pure. They receive only validated props.
+
+```python
+ComponentRegistry(
 )
 ```
 
@@ -400,9 +482,11 @@ Pass `production` to create_app to install a `Production` policy. A `Principal` 
 
 For a real service, start with [single-host requirements](https://arvadio.github.io/production/), [PostgreSQL coordination](https://arvadio.github.io/distributed/) and [operational checks](https://arvadio.github.io/operations/). Test repeated requests and process restarts against your own database and tools.
 
-## Development branch options
+<span id="development-branch-options"></span>
 
-These additions require a checkout of the development branch. The 0.11.0 wheel supports the original string modes.
+## Options added in 0.11.1
+
+These additions are available in Arvadio 0.11.1. The 0.11.0 wheel supports the original string modes.
 
 ```python
 import arvadio
@@ -579,11 +663,11 @@ arvadio.serve(lambda prompt: "Server is ready.", title="Local app")
 | --share | Request LAN and Cloudflare links |
 | --network | Bind to all IPv4 interfaces for a trusted network |
 | --host 127.0.0.1 | Bind to a specific address |
-| arvadio docs | Open https://arvadio.github.io/ and print guide links in 0.10.0 |
-| arvadio docs --export arvadio.md | Save an offline copy for a coding assistant or a laptop without internet (0.10.1+) |
-| arvadio docs cli | Open [server flags](https://arvadio.github.io/cli/#commands-and-flags) in 0.10.0 |
-| arvadio docs errors | Open [error explanations](https://arvadio.github.io/errors/) in 0.10.0 |
-| arvadio docs first-graph | Open the [LangGraph guide](https://arvadio.github.io/first-graph/#interactive-tools) in 0.10.0 |
+| arvadio docs | Open https://arvadio.github.io/ and print guide links in 0.11.1 |
+| arvadio docs --export arvadio.md | Save an offline copy for a coding assistant or a laptop without internet (0.11.1+) |
+| arvadio docs cli | Open [server flags](https://arvadio.github.io/cli/#commands-and-flags) in 0.11.1 |
+| arvadio docs errors | Open [error explanations](https://arvadio.github.io/errors/) in 0.11.1 |
+| arvadio docs first-graph | Open the [LangGraph guide](https://arvadio.github.io/first-graph/#interactive-tools) in 0.11.1 |
 | arvadio --version | Print the installed version |
 
 Save defaults in arvadio.toml beside the script. CLI flags override file settings. Explicit values passed to serve take priority. For an app using `db=conn`, follow [private LAN migration](https://arvadio.github.io/chat-history/#private-lan) before enabling network access.
@@ -594,7 +678,7 @@ Save defaults in arvadio.toml beside the script. CLI flags override file setting
 
 ## Share a running app
 
-**Version 0.10.0 defaults to localhost.** Version 0.8.0 opens links automatically unless you use `--no-share`. In both versions use `uv run arvadio run app.py --share` to request all three routes. Keep the terminal running while others use the app.
+**Version 0.11.1 defaults to localhost.** Version 0.8.0 opens links automatically unless you use `--no-share`. In both versions use `uv run arvadio run app.py --share` to request all three routes. Keep the terminal running while others use the app.
 
 | Terminal row | Who can open it |
 | --- | --- |
@@ -615,7 +699,7 @@ Personal database history and debug mode stay local. In 0.9, invitation links ex
 
 ### Cloudflare
 
-In 0.10.1, registration and verification are separate. Arvadio waits for a registered tunnel and checks whether the public HTTPS address reaches this instance. If local DNS repeatedly fails, it keeps the tunnel open and prints an **unverified** link. Try it from a phone on mobile data. The hostname can take time to appear. A registered link alone does not guarantee reachability. If registration itself fails there is no usable link. Press Ctrl+C once and wait for “Arvadio stopped.” before restarting.
+In 0.11.1, registration and verification are separate. Arvadio waits for a registered tunnel and checks whether the public HTTPS address reaches this instance. If local DNS repeatedly fails, it keeps the tunnel open and prints an **unverified** link. Try it from a phone on mobile data. The hostname can take time to appear. A registered link alone does not guarantee reachability. If registration itself fails there is no usable link. Press Ctrl+C once and wait for “Arvadio stopped.” before restarting.
 
 If the browser reports `DNS_PROBE_POSSIBLE`, check that the server is still running and copy its latest complete link. A DNS lookup can work on the server and fail on a different network. If your network blocks temporary tunnel domains, use the Network link on a trusted LAN or a hosted HTTPS deployment. Keep the invitation suffix private. Restart to invalidate a link that was accidentally shared.
 
@@ -639,7 +723,9 @@ The launcher reads the `[server]` section in `arvadio.toml` beside the script. I
 
 The terminal prints a [bug report link](https://github.com/arvadio/arvadio/issues/new?template=bug.yml) above the Ctrl+C shortcut. Include the output of `arvadio --version`, a small example, the expected result and what happened. Remove tokens, share URLs and customer data. For a failed preview include the browser version, UI mode and any Activity code.
 
-## Understand startup on the development branch
+<span id="understand-startup-on-the-development-branch"></span>
+
+## Understand startup
 
 The launcher obtains effective persistence settings after creating the app. **History** describes the audience for conversations. **Chat storage** identifies where Arvadio keeps thread metadata. **Checkpoints** describes the graph saver. A persistent metadata file alone cannot reconstruct an expired in-memory graph. The terminal omits storage paths, credentials and connection strings.
 
@@ -654,7 +740,7 @@ The first command opens the streaming guide. The next two are shortcuts for chat
 
 ## Review display instructions
 
-On the development branch, start your app with `arvadio run app.py`. If your app enables generative UI, read the recommendation printed below the UI settings. The text uses the registered tool schema. It omits unregistered media and restricted types. A specific request can offer fewer tools because of the user's permissions, selected schema or browser capabilities.
+In Arvadio 0.11.1, start your app with `arvadio run app.py`. If your app enables generative UI, read the recommendation printed below the UI settings. The text uses the registered tool schema. It omits unregistered media and restricted types. A specific request can offer fewer tools because of the user's permissions, selected schema or browser capabilities.
 
 To review the standard catalog without importing your app, starting a server or contacting a model, use one of these commands.
 
@@ -700,7 +786,7 @@ Run `arvadio run app.py`. The suggestions are prompts, so the model may choose t
 
 The client advertises a protocol version and supported components. The server intersects them with configured assets, mode and policy. In components mode a direct model uses a local English intent filter to decide when to offer UI tools. A graph wrapper binds inside a served invocation. A plain text-only client cannot request controls. In full mode, a compatible isolated client can also use the motion and [custom app tools](https://arvadio.github.io/interactive/#custom-apps).
 
-The following examples are arguments to render_ui. Arvadio **0.11.0** fills in an omitted root schema_version with 1.0. In the published **0.10.1** release include `"schema_version": "1.0"` inside spec. Explicit incompatible versions fail validation. Persisted events and manually submitted state still require the protocol version.
+The following examples are arguments to render_ui. Arvadio **0.11.1** fills in an omitted root schema_version with 1.0. In the published **0.10.1** release include `"schema_version": "1.0"` inside spec. Explicit incompatible versions fail validation. Persisted events and manually submitted state still require the protocol version.
 
 ```json
 {"spec":{"id":"mortgage","type":"loan_calculator","props":{"principal":100000,"annual_interest_percent":5,"tenure_years":15,"currency":"USD"}}}
@@ -844,7 +930,7 @@ For an unexpected keyword error, run `python -c "import arvadio; print(arvadio._
 
 ## Next steps
 
-[All settings and defaults](https://arvadio.github.io/api-internals/) · [Release signature](https://arvadio.github.io/releases/0.11.0/signatures.md) · [CLI flags](https://arvadio.github.io/cli/)
+[All settings and defaults](https://arvadio.github.io/api-internals/) · [Release signature](https://arvadio.github.io/releases/0.11.1/signatures.md) · [CLI flags](https://arvadio.github.io/cli/)
 
 ---
 
@@ -881,7 +967,7 @@ Send **timeout**, then **T12**. Compare the failed turn with the successful one.
 
 ## How it works
 
-Arvadio separates the short user-facing hint from local diagnostics. On the development branch open **Developer trace** to inspect the selected execution. The STREAM entry reports text timing at the server. Model usage can be unavailable for a Python function. A zero chunk count alone does not identify a provider fault.
+Arvadio separates the short user-facing hint from local diagnostics. In Arvadio 0.11.1 open **Developer trace** to inspect the selected execution. The STREAM entry reports text timing at the server. Model usage can be unavailable for a Python function. A zero chunk count alone does not identify a provider fault.
 
 ## If it fails
 
@@ -952,7 +1038,7 @@ Reproduce a Groq tool rejection, read sanitized Arvadio diagnostics, distinguish
 
 Start with the result the person saw. A completed answer with a **UI01** warning means the display path encountered a problem. A failed run means the workflow still needs attention. A short answer with a length warning points to the model’s output budget.
 
-The nested provider error handling, automatic display schema version and additional debug fields on this page are in **Arvadio 0.11.0**. The PyPI 0.10.1 implementation predates these fixes. Check the actual environment before comparing results.
+The nested provider error handling, automatic display schema version and additional debug fields on this page are in **Arvadio 0.11.1**. The PyPI 0.10.1 implementation predates these fixes. Check the actual environment before comparing results.
 
 ```bash
 uv run python -c "import arvadio; print(arvadio.__version__, arvadio.__file__)"
@@ -962,11 +1048,11 @@ uv pip show arvadio langchain-core langchain-groq langgraph groq
 To try the release in an isolated test project, install with one of these commands. Recheck your lockfile before adopting it in a team project.
 
 ```bash
-uv add "arvadio[sqlite]==0.11.0"
+uv add "arvadio[sqlite]==0.11.1"
 ```
 
 ```bash
-python -m pip install "arvadio[sqlite]==0.11.0"
+python -m pip install "arvadio[sqlite]==0.11.1"
 ```
 
 ## Follow a failure without a provider
@@ -1046,7 +1132,7 @@ UI01 · Run be72577299 · UI fallback · APIError HTTP 400 · tool_use_failed ·
 
 | What happened | What Arvadio does | What to inspect |
 | --- | --- | --- |
-| Provider rejects a display call before any text | On 0.11.0, the managed path can request one plain answer. Development requires explicit retry consent | Check vendor support and the model-facing schema |
+| Provider rejects a display call before any text | On 0.11.0, the managed path can request one plain answer. 0.11.1 requires explicit retry consent | Check vendor support and the model-facing schema |
 | Provider rejects after emitting text | Keep existing text and skip a second answer | Check whether the text is complete before using it |
 | The model returns text plus an invalid component | Keep the usable answer and report validation | Check the first field path, types and allowed components |
 | The text retry also fails | Surface the failing execution and its cause | Inspect the final error as well as the preceding UI warning |
@@ -1054,7 +1140,7 @@ UI01 · Run be72577299 · UI fallback · APIError HTTP 400 · tool_use_failed ·
 | Login, quota or transport problem | Handle as a service failure | Check MODEL01, MODEL02 or NET01 |
 | A separate visualization model fails | Preserve the completed primary response | Inspect UI01 before changing the graph |
 
-**Development branch.** A provider rejection without usable text normally ends that model call. Use `generative_ui=arvadio.Display(mode="components", retry_without_ui=True)` only if an additional request is acceptable. The retry uses the same messages. A binding with business tools or a forced tool choice is ineligible. [Review the migration details](https://arvadio.github.io/interactive/#recovery-and-migration).
+**Arvadio 0.11.1.** A provider rejection without usable text normally ends that model call. Use `generative_ui=arvadio.Display(mode="components", retry_without_ui=True)` only if an additional request is acceptable. The retry uses the same messages. A binding with business tools or a forced tool choice is ineligible. [Review the migration details](https://arvadio.github.io/interactive/#recovery-and-migration).
 
 The retry bound applies to Arvadio's managed display retry. Your SDK, graph and HTTP client may each have separate retry settings. Confirm those before estimating costs.
 
@@ -1157,7 +1243,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## MODEL01
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `The model service rejected the API key. Check the key in your server environment and restart the app.`
 - `The service denied access. Check that your account can use the selected model or tool.`
@@ -1168,7 +1254,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## MODEL02
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `The service reached a request or usage limit. Wait a moment and check your account quota before trying again.`
 <!-- messages:end -->
@@ -1178,7 +1264,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## MODEL03
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `The service couldn’t find the requested resource. Check the model name and service URL.`
 <!-- messages:end -->
@@ -1188,7 +1274,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## MODEL04
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `The model rejected its input. Check the context length, tool definitions and accepted message types.`
 - `The provider rejected a tool call. Check the tool schema and wrap the final chat model with arvadio.ui(model).`
@@ -1199,7 +1285,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## NET01
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `The service didn’t respond. Check your connection and the service status before trying again.`
 - `The service is temporarily unavailable. Check its status and try again later.`
@@ -1210,7 +1296,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## GRAPH01
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `The graph reached its step limit. Check the loop’s exit condition and how the last node updates state.`
 <!-- messages:end -->
@@ -1220,7 +1306,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## GRAPH02
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `A graph node returned an invalid state update. Check its return keys and add a reducer for fields written by parallel nodes.`
 <!-- messages:end -->
@@ -1230,7 +1316,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## DATA01
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `Check the response schema. Return an assistant message from the graph or map the runnable’s completed result to text.`
 <!-- messages:end -->
@@ -1244,7 +1330,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## DB01
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `Another process is using the database. Finish any open database edits, then try again.`
 - `Arvadio can’t open the chat folder. Make sure your account can read and write the folder containing the database.`
@@ -1264,7 +1350,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 
 ## UI01
 
-On the development branch, **Application rejected display data** means your [display verifier](https://arvadio.github.io/interactive/#verify-display-data-against-a-trusted-source) did not return True. **Application verification failed** means it raised an exception. Compare the proposed records with the authorized source and test the callback in isolation. Keep sensitive records out of logs.
+In Arvadio 0.11.1, **Application rejected display data** means your [display verifier](https://arvadio.github.io/interactive/#verify-display-data-against-a-trusted-source) did not return True. **Application verification failed** means it raised an exception. Compare the proposed records with the authorized source and test the callback in isolation. Keep sensitive records out of logs.
 
 **The model could not produce a usable widget.** Activity shows the exception class, provider status or validation location when available. A Groq `tool_use_failed` response can indicate incorrect arguments. Check the model's tool support, spelling of component types and the [component schema](https://arvadio.github.io/ui-component-v1.json). Keep a plain-text answer in the prompt. On a direct model or with `invoke_ui`, Arvadio keeps valid text, or tries once without UI tools when no answer was returned. A second failure surfaces as a model or runtime error. A separate rendering model never replaces a successful graph reply.
 
@@ -1273,7 +1359,7 @@ For an exception raised inside a manually bound graph, Arvadio cannot retry arbi
 ## RUN01
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `A calculation divided by zero. Check empty totals and denominators before computing ratios.`
 - `Check the failing function’s argument types, required fields and return value. Use local debug mode to find the source line.`
@@ -1292,7 +1378,9 @@ Include the error code, run ID, Arvadio and Python versions, and a small example
 2. A chat fails after submission. Match its run ID to Activity before changing the model.
 3. A chart becomes text. Check UI01 and the provider’s tool support before retrying the same request.
 
-## Inspect a run locally on the development branch
+<span id="inspect-a-run-locally-on-the-development-branch"></span>
+
+## Inspect a run locally
 
 Run `arvadio run examples/interactive.py --debug --no-share` from a checkout. Send **Sales dashboard**. Open **Developer trace** and filter by a step name or status. The drawer shows the latest execution, measured timing, available token counts, display permissions and storage configuration. If the model omits usage, the drawer reports it as unavailable. Counts can be partial when several calls use different providers.
 
@@ -1308,7 +1396,7 @@ A custom `Display.project` callback must return a complete string of 1 to 6,000 
 
 ## UI02
 
-The development Inspector records UI02 when the configured intent policy skips display tools. With `intent="explicit"`, prefix a visualization request with `/ui `. If a custom policy returns false, inspect its decision for the exact user request. A text response to an ordinary question is expected. [Review the available tools](https://arvadio.github.io/interactive/#components-mode).
+The Inspector records UI02 when the configured intent policy skips display tools. With `intent="explicit"`, prefix a visualization request with `/ui `. If a custom policy returns false, inspect its decision for the exact user request. A text response to an ordinary question is expected. [Review the available tools](https://arvadio.github.io/interactive/#components-mode).
 
 ## UI03
 
@@ -1501,16 +1589,16 @@ Replace `Hello` with `Welcome` in the node, restart and try again. The interface
 
 ## Interactive tools
 
-For the Groq streaming fix and a complete SQLite example, see [model diagnostics](https://arvadio.github.io/diagnostics/). Version 0.11.0 includes nested-error fallback.
+For Groq error handling and a complete SQLite example, see [model diagnostics](https://arvadio.github.io/diagnostics/). Version 0.11.1 makes text-only retries opt-in.
 
 **Requires Arvadio 0.11.0 or newer.** Choose one upgrade command.
 
 ```bash
-python -m pip install -U "arvadio==0.11.0"
+python -m pip install -U "arvadio==0.11.1"
 ```
 
 ```bash
-uv add "arvadio==0.11.0"
+uv add "arvadio==0.11.1"
 ```
 
 Verify the environment that runs your app with `python -c "import arvadio; print(arvadio.__version__, arvadio.ui)"`. In a uv project, prefix this command with `uv run`. See the [source signatures](https://arvadio.github.io/signatures.md).
@@ -1545,7 +1633,7 @@ Ask “Show a loan calculator for $12,000 at 5% over two years.” Change `gener
 
 `arvadio.ui` binds the permitted definitions and preserves a validated result in the returned AIMessage metadata. Return the entire message in state. Converting it to `answer.content` loses the widget. On the next turn the provider sees a normal assistant message with no outstanding display tool request. The server checks the component types again before emitting UI events. One valid answer takes one model call.
 
-In 0.11.0 a rejected schema or malformed arguments can trigger one additional text-only call if no usable text exists. In development this requires explicit [retry consent](https://arvadio.github.io/interactive/#recovery-and-migration). The helper retries only the model. A completed graph or business action is never repeated for rendering. Open Activity for `UI01`. For debugging, run locally with `arvadio run app.py --debug --no-share`. See [UI fallback](https://arvadio.github.io/errors/#ui01).
+In 0.11.0 a rejected schema or malformed arguments can trigger one additional text-only call if no usable text exists. In 0.11.1 this requires explicit [retry consent](https://arvadio.github.io/interactive/#recovery-and-migration). The helper retries only the model. A completed graph or business action is never repeated for rendering. Open Activity for `UI01`. For debugging, run locally with `arvadio run app.py --debug --no-share`. See [UI fallback](https://arvadio.github.io/errors/#ui01).
 
 ### Example with ChatGroq
 
@@ -1686,7 +1774,7 @@ arvadio run app.py --no-share
 
 ## Check the result
 
-Send **A104**. Expect **Packed**. This function cannot emit a model tool call. Enabling components alone cannot turn a string into a widget. On the development branch open the Inspector and use the display validator to try a valid chart and then a missing axis.
+Send **A104**. Expect **Packed**. This function cannot emit a model tool call. Enabling components alone cannot turn a string into a widget. In Arvadio 0.11.1 open the Inspector and use the display validator to try a valid chart and then a missing axis.
 
 ## How it works
 
@@ -1796,7 +1884,7 @@ Run `arvadio run app.py` or `uv run arvadio run app.py`. Enter `dec` to see $42,
 
 ## Move from lookup to exploration
 
-[Download Meridian](https://arvadio.github.io/meridian.zip), extract both Python files into the same folder and stop the previous server with Ctrl+C. From that folder run `arvadio run graph_ui.py` or `uv run arvadio run graph_ui.py`. Use Arvadio 0.10.1 or later.
+[Download Meridian](https://arvadio.github.io/meridian.zip), extract both Python files into the same folder and stop the previous server with Ctrl+C. From that folder run `arvadio run graph_ui.py` or `uv run arvadio run graph_ui.py`. Use Arvadio 0.11.1 or later.
 
 ![Meridian showing monthly revenue and filtering the table to December](https://arvadio.github.io/meridian.gif)
 
@@ -1879,7 +1967,7 @@ arvadio run app.py --no-share
 | Why did a chart become text? | [Display diagnostics](https://arvadio.github.io/generative-ui/debugging/) |
 | Can I open it on a phone? | [Sharing and privacy](https://arvadio.github.io/sharing/) |
 
-Check [your installed version](https://arvadio.github.io/versions/) before using development-only examples. Keep the local server private while testing with customer data.
+Check [your installed version](https://arvadio.github.io/versions/) before using examples added in 0.11.1. Keep the local server private while testing with customer data.
 
 ---
 
@@ -2257,17 +2345,17 @@ Graph execution requests LangGraph v2 events with subgraphs enabled. An explicit
 
 | LangGraph event | Arvadio behavior |
 | --- | --- |
-| messages | Append visible assistant content. Ignore UI tool chunks, excluded node names and messages tagged nostream. On the development branch, append the native text in order without inserting separators between IDs. |
+| messages | Append visible assistant content. Ignore UI tool chunks, excluded node names and messages tagged nostream. In Arvadio 0.11.1, append the native text in order without inserting separators between IDs. |
 | values | Keep the latest root state. At completion use the saved snapshot when one exists. |
 | custom | A dictionary with type status and a string message becomes a progress item in Activity. |
 
-**PyPI 0.11.0.** The worker batches draft writes at about 50 ms intervals. Short answers can go straight to the completed snapshot. A fast final fragment can be absent from the durable event log even when the saved reply is complete.
+**Earlier behavior in 0.11.0.** The worker batches draft writes at about 50 ms intervals. Short answers can go straight to the completed snapshot. A fast final fragment can be absent from the durable event log even when the saved reply is complete.
 
-**Development branch.** The worker sends text to connected local subscribers immediately. A separate writer stores cumulative snapshots and flushes the tail before the terminal status. The [native delivery guide](https://arvadio.github.io/streaming/#native-delivery-on-the-development-branch) explains the differences between the local feed, a remote replica and Quick Tunnel polling.
+**Arvadio 0.11.1.** The worker sends text to connected local subscribers immediately. A separate writer stores cumulative snapshots and flushes the tail before the terminal status. The [native delivery guide](https://arvadio.github.io/streaming/#native-delivery-on-the-development-branch) explains the differences between the local feed, a remote replica and Quick Tunnel polling.
 
 ## 4. How SSE reaches React
 
-For an active same-process execution, the development client subscribes after admission. A live ID such as `live-5` identifies an event on that execution, not a position in the database. A reconnect can use a different server. Always pass the original Last-Event-ID unchanged, handle replacement text and fetch the final snapshot after `done`.
+For an active same-process execution, the 0.11.1 client subscribes after admission. A live ID such as `live-5` identifies an event on that execution, not a position in the database. A reconnect can use a different server. Always pass the original Last-Event-ID unchanged, handle replacement text and fetch the final snapshot after `done`.
 
 The SQLite [store](https://github.com/arvadio/arvadio/blob/main/src/arvadio/store.py) compares the new partial with the previous one. When the old string is a prefix it emits the suffix as a delta. A rewrite emits replacement text. The following is a simplified wire example.
 
@@ -2459,7 +2547,9 @@ Use the [offline three-chunk generator](https://arvadio.github.io/runtime/) to i
 
 A saved graph can show an answer that differs from its live draft. Live text uses eligible assistant chunks. The final transcript uses the saved snapshot and the history mapper. Filtering a node out of live streaming alone does not remove it from state. To hide intermediate model reasoning from chat, store approved display messages separately and expose those through a history mapper.
 
-## Native delivery on the development branch
+<span id="native-delivery-on-the-development-branch"></span>
+
+## Native delivery
 
 A compiled graph runs once. Arvadio requests LangGraph v2 message, state and custom events together. The SQLite path iterates `graph.stream()`. The async path uses `graph.astream()` on the configured event loop or a worker loop where supported. In a streaming LangGraph run, a node can call `llm.invoke(state["messages"])` and still produce message chunks if the model supports streaming and callback propagation. A provider returning one completed message gives the UI one update.
 
@@ -2491,7 +2581,7 @@ The [SDK adapter guide](https://arvadio.github.io/compatibility/) distinguishes 
 
 ## Locate a slow first response
 
-On the development branch, run locally with `arvadio run app.py --no-share --debug`. Open the Inspector for a finished streaming turn and find **STREAM**. The server measures elapsed time from execution start to the first and last nonempty visible text updates, the longest gap between them, and character and chunk counts. A chunk can contain many tokens. No visible text is possible for a tool-only turn. A single chunk has no inter-chunk gap.
+In Arvadio 0.11.1, run locally with `arvadio run app.py --no-share --debug`. Open the Inspector for a finished streaming turn and find **STREAM**. The server measures elapsed time from execution start to the first and last nonempty visible text updates, the longest gap between them, and character and chunk counts. A chunk can contain many tokens. No visible text is possible for a tool-only turn. A single chunk has no inter-chunk gap.
 
 Compare the server timings with the first text event in the browser network panel and a browser performance recording. If the first server update is late, check retrieval and model startup. If updates arrive together in the browser, compare a direct connection with your proxy and check buffering. If the browser receives events early but paints late, inspect main-thread work. Server timing alone cannot measure provider generation or browser paint.
 
@@ -2509,7 +2599,7 @@ Follow a test refund through LangGraph state, checkpoint recovery, role checks a
 
 ## Save a decision across restarts
 
-Install `python -m pip install "arvadio[sqlite]==0.10.1"` or `uv add "arvadio[sqlite]==0.10.1"`. Save both files in an empty folder.
+Install `python -m pip install "arvadio[sqlite]==0.11.1"` or `uv add "arvadio[sqlite]==0.11.1"`. Save both files in an empty folder.
 
 **main.py**
 
@@ -2557,11 +2647,11 @@ LangGraph re-enters the node when you resume. Put irreversible operations after 
 
 ```bash
 uv venv
-uv pip install "arvadio[sqlite,oidc]==0.10.1" pytest httpx
+uv pip install "arvadio[sqlite,oidc]==0.11.1" pytest httpx
 uv run --no-sync python -m pytest tests/test_company.py tests/test_operations.py
 ```
 
-With pip, activate a virtual environment, run `python -m pip install "arvadio[sqlite,oidc]==0.10.1" pytest httpx` then `python -m pytest tests/test_company.py tests/test_operations.py`. See the included README for the Docker setup and gateway configuration.
+With pip, activate a virtual environment, run `python -m pip install "arvadio[sqlite,oidc]==0.11.1" pytest httpx` then `python -m pytest tests/test_company.py tests/test_operations.py`. See the included README for the Docker setup and gateway configuration.
 
 The test identity owns A104. The workflow reads only that tenant and customer, pauses for a manager, then writes a simulated refund once. The same owner needs both roles. Independent supervisor delegation requires a separate domain approval service. No payment API is called. The database record is the source of truth for this demonstration. Real payments require provider idempotency keys, an outbox and reconciliation.
 

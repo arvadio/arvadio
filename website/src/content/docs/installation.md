@@ -8,7 +8,7 @@ Use Python 3.11–3.14. The wheel includes the React client. Node.js is required
 
 The official distribution is [arvadio on PyPI](https://pypi.org/project/arvadio/). The package name, Python import and command are all `arvadio`. Check the [PyPI release metadata](https://pypi.org/pypi/arvadio/json) for the latest published version and supported Python versions.
 
-**0.10.0 starts privately.** If upgrading from 0.8.0, use `--no-share` until the new version is installed. See [the migration guide](/versions/) before opening existing data.
+**0.11.1 starts privately.** If upgrading from 0.8.0, use `--no-share` until the new version is installed. See [the migration guide](/versions/) before opening existing data.
 
 ### pip and venv
 

@@ -71,7 +71,7 @@ The examples use deterministic models and local stores. They do not certify ever
 
 ## Other Python agents
 
-[Arvadio 0.10.0](/interactive/) accepts a callable adapter that takes your agent and returns an Arvadio-compatible runnable, graph or function. For example, `arvadio.serve(client, adapter=lambda client: lambda text: client.ask(text).answer)` passes only the public answer to chat.
+[Arvadio 0.11.1](/interactive/) accepts a callable adapter that takes your agent and returns an Arvadio-compatible runnable, graph or function. For example, `arvadio.serve(client, adapter=lambda client: lambda text: client.ask(text).answer)` passes only the public answer to chat.
 
 Pass a zero-argument factory to the named adapters below. Arvadio calls it **once per turn**, including a follow-up in the same thread. Return a fresh instance each time. Returning a global mutable agent from the factory can expose one person's conversation to another.
 
@@ -92,7 +92,7 @@ We exercised two turns through the Pydantic AI final and streaming adapters, the
 | `arvadio.serve(build_query_engine, adapter="llama_index")` | `await engine.aquery(text)` | `result.response` |
 | `arvadio.serve(build_agent, adapter="openai_agents")` | `await Runner.run(agent, input=text)` | `result.final_output` |
 
-For example, run a streaming Pydantic AI assistant offline with `pip install pydantic-ai-slim` and Arvadio 0.10.0.
+For example, run a streaming Pydantic AI assistant offline with `pip install pydantic-ai-slim` and Arvadio 0.11.1.
 
 ```python
 import arvadio
@@ -113,9 +113,11 @@ Use the streaming adapter for plain text only. Pydantic AI delta streaming skips
 2. Pass two words to check how whitespace affects the counts.
 3. Replace the counter with your own adapter. Verify the final text with a fixed response before enabling provider streaming.
 
-## Native SDK streams in development
+<span id="native-sdk-streams-in-development"></span>
 
-These opt-in adapter names require the development branch. Use a fresh agent or engine per turn. Each SDK controls its own credentials, tools, memory and guardrails.
+## Native SDK streams
+
+These opt-in adapter names require Arvadio 0.11.1. Use a fresh agent or engine per turn. Each SDK controls its own credentials, tools, memory and guardrails.
 
 ```python
 import arvadio

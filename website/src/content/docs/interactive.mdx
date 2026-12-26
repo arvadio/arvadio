@@ -6,7 +6,7 @@ description: Let a chat model choose an editable loan estimate, form, chart or t
 
 import LoanDemo from '../../components/LoanDemo.astro'
 
-**Use Arvadio 0.11.0 for the single-setting graph examples.** Upgrade with `python -m pip install -U arvadio` or `uv add --upgrade arvadio`. See [the release API](/releases/0.11.0/signatures.md).
+**Use Arvadio 0.11.1 for the single-setting graph examples.** Upgrade with `python -m pip install -U arvadio` or `uv add --upgrade arvadio`. See [the release API](/releases/0.11.1/signatures.md).
 
 ## Try a calculation
 
@@ -160,9 +160,11 @@ The renderer reads data in supplied order. Sort by timestamp before sending a pr
 2. Ask for a chart of Jan 10, Feb 20, Mar 15. Check all three plotted values.
 3. Ask for a short definition of revenue. A plain text answer is appropriate when no control helps.
 
-## Choose a model contract on the development branch
+<span id="choose-a-model-contract-on-the-development-branch"></span>
 
-These options require the development package. Check `arvadio --version` before copying them. On PyPI 0.11.0 keep using `generative_ui="components"` or `"full"`.
+## Choose a model contract
+
+These options require Arvadio 0.11.1. Check `arvadio --version` before copying them. On 0.11.0 keep using `generative_ui="components"` or `"full"`.
 
 Use a model you already configured in `main.py`. Run the following file with `arvadio run app.py --no-share --debug`.
 
@@ -224,7 +226,9 @@ def reservation_node(state):
 
 Call `components.preview("stay.summary", {"nights": 3})` in a unit test. Changing the number to a string should fail before the renderer runs. The graph stores a text alternative plus display metadata. The browser receives validated built-in primitives. Preserve message metadata if your state mapper reconstructs messages.
 
-## Edit a generated preview locally on the development branch
+<span id="edit-a-generated-preview-locally-on-the-development-branch"></span>
+
+## Edit a generated preview locally
 
 Run the offline demo and send **custom workshop**. Choose **View source**. Use **Copy source** or **Download text** to inspect a separate copy. The download uses a text extension to avoid launching a document by accident.
 
@@ -234,7 +238,7 @@ Runtime errors can produce a line number in the preview panel. Review the script
 
 ### Keep display requests out of the business tool node
 
-On the development branch, wrap your already configured model once in the graph node. Your graph still owns tool execution, approvals and retries.
+In Arvadio 0.11.1, wrap your already configured model once in the graph node. Your graph still owns tool execution, approvals and retries.
 
 ```python
 from langgraph.prebuilt import ToolNode, tools_condition
@@ -259,7 +263,7 @@ A tool request is never evidence of permission. Check authorization in the busin
 
 ### Recover redundant chart settings on a table
 
-With the development version, you can opt in to one narrow correction for models using the flat schema.
+With Arvadio 0.11.1, you can opt in to one narrow correction for models using the flat schema.
 
 ```python
 display = arvadio.Display(
@@ -274,7 +278,7 @@ Suppose the model sends a table with rows plus `kind="table"` and `xKey="branch"
 
 ### Control what reaches a second model
 
-On the development branch, use `Display.project` when the primary workflow returns text and a separate `ui_model` should see only approved data. If your graph already returns a display, the secondary step is skipped. A direct chat model uses its own tool binding. It does not use this secondary projection.
+In Arvadio 0.11.1, use `Display.project` when the primary workflow returns text and a separate `ui_model` should see only approved data. If your graph already returns a display, the secondary step is skipped. A direct chat model uses its own tool binding. It does not use this secondary projection.
 
 Suppose an internal workflow returns a private explanation and an approved aggregate identified by a report number. Keep the private explanation out of the visualization request. The example uses a small in-process report table for illustration.
 
@@ -300,7 +304,7 @@ arvadio.serve(
 )
 ```
 
-The callback runs on the server with the user prompt and primary answer. Its return value replaces the usual excerpts. On the development branch the second model receives the tool definitions. Supply any instructions yourself. The callback has no automatic access to agent state or tool results. Check authorization before looking up private data. Do not use a model-generated report identifier as proof of access.
+The callback runs on the server with the user prompt and primary answer. Its return value replaces the usual excerpts. In Arvadio 0.11.1 the second model receives the tool definitions. Supply any instructions yourself. The callback has no automatic access to agent state or tool results. Check authorization before looking up private data. Do not use a model-generated report identifier as proof of access.
 
 If the callback returns whitespace, a non-string or over 6,000 characters, Activity shows UI03 and Arvadio keeps the primary answer without invoking the second model. Compact the data or select fewer complete rows. An exception in the callback also prevents the second call. It does not trigger a retry of the primary workflow.
 
@@ -325,13 +329,13 @@ Use `visible_if` to name a controlling input. In this example a visitor can supp
 }
 ```
 
-On the development branch, unchecking the box hides the input and removes its value from both the review dialog and the action sent to the agent. The draft can still retain that value so the user can change their mind. **Hiding a field does not erase its saved draft.** Never collect passwords or secrets in generated forms.
+In Arvadio 0.11.1, unchecking the box hides the input and removes its value from both the review dialog and the action sent to the agent. The draft can still retain that value so the user can change their mind. **Hiding a field does not erase its saved draft.** Never collect passwords or secrets in generated forms.
 
 The server resolves visibility again, including parent containers. A hidden field cannot activate another input with its stale draft value. Submitting a hidden value directly returns HTTP 422. A visible required field must be filled. Date inputs take a real calendar date in `YYYY-MM-DD` form, with no timezone conversion. Optional dates can be empty.
 
 ## Components mode
 
-**Development branch.** For a model you control, set the mode once in the app. Keep your existing graph, system message and business tools. A compiled graph needs an explicit integration inside its node to expose display tools.
+**Arvadio 0.11.1.** For a model you control, set the mode once in the app. Keep your existing graph, system message and business tools. A compiled graph needs an explicit integration inside its node to expose display tools.
 
 ```python
 import arvadio
@@ -360,7 +364,7 @@ Try a sorting demonstration with step and reset controls. Verify that stepping c
 
 ## Recovery and migration
 
-The development branch removes automatic system instructions and synthetic retry requests. If you relied on the earlier guidance, review the terminal text and put the parts you want in your own agent configuration. Tool descriptions still travel with their schemas. Enabling tools can change a model's behavior even with identical messages.
+Arvadio 0.11.1 removes automatic system instructions and synthetic retry requests. If you relied on the earlier guidance, review the terminal text and put the parts you want in your own agent configuration. Tool descriptions still travel with their schemas. Enabling tools can change a model's behavior even with identical messages.
 
 By default a rejected display call does not authorize another model request. For eligible display-only models, explicitly allow one additional call with the original messages and no display tools using `arvadio.Display(mode="components", retry_without_ui=True)`. A second call can add latency and provider cost. Inspect Activity for UI01. Preserve business tool results and avoid replaying your workflow.
 
@@ -372,7 +376,7 @@ Arvadio requests message, custom and state events from LangGraph. The server bat
 
 ## Verify display data against a trusted source
 
-On the development branch, use `Display.verify_display` when a schema-valid number can still be wrong. Suppose an inventory agent returns a table showing 120 items when the warehouse counted 12. Both values are valid numbers. The application knows which one to accept.
+In Arvadio 0.11.1, use `Display.verify_display` when a schema-valid number can still be wrong. Suppose an inventory agent returns a table showing 120 items when the warehouse counted 12. Both values are valid numbers. The application knows which one to accept.
 
 Save this as `app.py` alongside your configured model in `main.py`. Run `arvadio run app.py --no-share --debug`.
 

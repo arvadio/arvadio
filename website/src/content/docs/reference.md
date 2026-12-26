@@ -4,11 +4,11 @@ description: Explore arvadio.serve, arvadio.create_app and UploadedFile with Pyt
 ---
 [Follow the full request path](/runtime/) · [Every Python option](/api-internals/) · [Every UI component](/components/) · [Debug a provider failure](/diagnostics/)
 
-[PyPI 0.11.0 Python signatures](/releases/0.11.0/signatures.md) · [PyPI 0.11.0 OpenAPI](/releases/0.11.0/openapi.json)
+[PyPI 0.11.1 Python signatures](/releases/0.11.1/signatures.md) · [PyPI 0.11.1 OpenAPI](/releases/0.11.1/openapi.json)
 
 [Source signatures and defaults](/signatures.md) · [OpenAPI](/openapi.json) · [HTTP and SSE](/protocol/) · [Version changes](/versions/)
 
-Arvadio 0.11.0 includes [interactive responses](/interactive/), themes, adapters and `asgi=True`. For older installations see [0.9.0 signatures](/releases/0.9.0/signatures.md).
+Arvadio 0.11.1 includes [interactive responses](/interactive/), themes, adapters and `asgi=True`. For older installations see [0.9.0 signatures](/releases/0.9.0/signatures.md).
 
 ## Minimal call
 

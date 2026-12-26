@@ -1,12 +1,18 @@
-# Arvadio — AI Agent Development Toolkit
+# Arvadio
 
-**Build beyond the prototype.** Run your Python agent in a local playground. Follow its tool calls, interrupt a reply, inspect a failed step and resume a paused LangGraph workflow. Keep your existing model, graph and application infrastructure.
+**Build beyond the prototype.**
 
-[Documentation](https://arvadio.github.io/overview/) · [Examples](https://arvadio.github.io/examples/) · [PyPI](https://pypi.org/project/arvadio/) · [Report an issue](https://github.com/arvadio/arvadio/issues/new/choose)
+Arvadio is an AI Agent Development Toolkit for Python. Open your agent in a local chat, watch a tool run, and inspect the step where a reply stalled. Bring a Python function, a LangChain runnable or a compiled LangGraph workflow. The wheel includes the React client and FastAPI server.
 
-## Quickstart
+[Quickstart](https://arvadio.github.io/quickstart/) · [Documentation](https://arvadio.github.io/overview/) · [Examples](https://arvadio.github.io/examples/) · [PyPI 0.11.1](https://pypi.org/project/arvadio/0.11.1/) · [GitHub](https://github.com/arvadio/arvadio)
 
-Use Python 3.11–3.14. The wheel includes the React client and FastAPI server. Choose one install command.
+[![A warehouse stock check showing the answer, tool call and stream timings in Developer trace](https://arvadio.github.io/warehouse-trace.png)](https://arvadio.github.io/debugging/)
+
+The [warehouse example](https://github.com/arvadio/arvadio/blob/main/examples/warehouse.py) checks inventory through a LangGraph node and streams a reply from an offline model fixture. The trace shows one lookup and one model call.
+
+## Run your first chat
+
+Use Python 3.11–3.14. Choose one installation command.
 
 ```bash
 pip install arvadio
@@ -16,7 +22,7 @@ pip install arvadio
 uv add arvadio
 ```
 
-Save this as `app.py`. A suggestion sends the same text you would type. Start without a model key so you can verify the whole round trip.
+Save this as `app.py`. It runs without an API key or Node.js.
 
 ```python
 import arvadio
@@ -30,73 +36,68 @@ def track(message: str) -> str:
 arvadio.serve(track, title="Order lookup", suggestions=["A104", "B225"])
 ```
 
-Run `arvadio run app.py --no-share` or `uv run arvadio run app.py --no-share`. Open the local URL and type `a104`. Expect **Packed**. Type `Z999` to check the missing-order reply.
+```bash
+arvadio run app.py --no-share
+```
 
-### Connect an existing workflow
+Using uv? Run `uv run arvadio run app.py --no-share`. Open the local URL and enter **a104**. You should see **Packed**. Try **Z999** to check the missing-order response.
 
-If `main.py` exports a compiled LangGraph graph or a LangChain runnable, replace the example in `app.py` with this.
+## Connect an existing agent
+
+If your `main.py` exports a compiled graph or runnable named `app`, replace the example in `app.py` with these three lines.
 
 ```python
 import arvadio
 from main import app
 
-arvadio.serve(app, title="Support desk")
+arvadio.serve(app, stream=True, threads=True)
 ```
 
-Keep your existing checkpointer. For [personal SQLite history](https://arvadio.github.io/memory/savers/), run locally. For shared projects, [scope access to authenticated users](https://arvadio.github.io/production/). A temporary link gives its holder access to your app and tools.
+Keep your graph, model settings and checkpointer in `main.py`. Guard any terminal input loop with `if __name__ == "__main__":` so importing the module does not start another conversation.
 
-### Choose a starting point
-
-| What you already have | What to try first |
+| What you want to check | Where to start |
 | --- | --- |
-| A Python function | [Check a complete request locally](https://arvadio.github.io/quickstart/) |
-| A runnable or compiled agent | [Keep your existing entry point](https://arvadio.github.io/quickstart/existing/) |
-| A model account | [Stream ChatOpenAI](https://arvadio.github.io/quickstart/openai/) or [choose a provider](https://arvadio.github.io/providers/) |
-| A stateful workflow | [Test two independent threads](https://arvadio.github.io/quickstart/langgraph/) and [choose storage](https://arvadio.github.io/persistence/) |
-| An answer that differs from the terminal | [Compare history, graph output and browser text](https://arvadio.github.io/debugging/streaming-history/) |
+| Does the graph remember a follow-up? | [Run a two-thread example](https://arvadio.github.io/quickstart/langgraph/) or [reopen SQLite history](https://arvadio.github.io/chat-history/). |
+| Why did the answer arrive all at once? | [Compare provider chunks, graph events and browser updates](https://arvadio.github.io/streaming/). |
+| Which tool failed? | Start with `--debug` on loopback and [inspect the failed run](https://arvadio.github.io/debugging/). |
+| Can a reviewer stop a write? | [Pause before a business action](https://arvadio.github.io/workflows/) and test both approval and rejection. |
+| How does my agent receive a PDF? | [Map uploaded bytes into your own retrieval pipeline](https://arvadio.github.io/langchain/uploads/). |
+| How do I change the interface? | [Customize the welcome screen, layout and theme](https://arvadio.github.io/customize/). |
 
-## What you can test
+## Add interactive responses
 
-| Question | Try it |
-| --- | --- |
-| Did the answer finish after a disconnect? | [Stream a reply](https://arvadio.github.io/streaming/), reload, then compare the saved transcript. |
-| Which messages reach the model? | [Start a second thread](https://arvadio.github.io/chat-history/) and inspect your checkpointer. |
-| Can a person reject the next action? | [Pause a workflow](https://arvadio.github.io/workflows/) and reject a proposed change. |
-| Can users adjust a result locally? | [Try an interactive response](https://arvadio.github.io/interactive/) and change an input. Model-generated results depend on tool support and valid arguments. |
-| Where did execution fail? | Run locally with `--debug` and match the run ID to the [error guide](https://arvadio.github.io/errors/). |
+Generative UI is off by default. For a tool-capable LangChain chat model exported as `llm`, try the following launcher.
 
-## Trace a stock check locally
+```python
+import arvadio
+from main import llm
 
-From a development checkout with Arvadio installed, run `arvadio run examples/warehouse.py --debug --no-share`. Ask **How many T12 units are available?** Open Developer trace and verify a single inventory lookup followed by one model call.
+arvadio.serve(llm, generative_ui="components")
+```
 
-[![Warehouse stock check with the server stream and tool activity in Developer trace](https://arvadio.github.io/warehouse-trace.png)](https://arvadio.github.io/debugging/)
+Ask for a table of two products with known stock counts. Check the values and filter the rows. A model may choose text or return incorrect data. Use [application checks](https://arvadio.github.io/interactive/#verify-display-data-against-a-trusted-source) to verify records before display.
 
-[Warehouse source](examples/warehouse.py) uses LangGraph and an offline LangChain fixture. The trace shown is from the development branch. No API key is required.
+For a compiled graph, [wrap the model inside its node](https://arvadio.github.io/generative-ui/langgraph/) and return the complete assistant message. Full mode can offer [sandboxed HTML apps](https://arvadio.github.io/generative-ui/custom-apps/). Treat generated code as untrusted.
 
-## Review a proposed interview time
+## Upgrading to 0.11.1
 
-The [interview scheduler](examples/conversations/studio.py) pauses before drafting an invitation. Choose Wednesday in London and check both local times when the graph resumes. The example uses fixture data and sends no email.
+```bash
+python -m pip install --upgrade arvadio==0.11.1
+arvadio --version
+```
 
-[![Interview scheduler showing a LangGraph approval](https://arvadio.github.io/studio.png)](https://arvadio.github.io/studio.png)
+With uv, run `uv add arvadio==0.11.1` and `uv run arvadio --version`. Restart your server after upgrading.
 
-[Download the example apps](https://arvadio.github.io/conversations.zip) and run `arvadio run studio.py --no-share` from the extracted folder.
+- Arvadio leaves system instructions to your agent. Run `arvadio prompt components` or `arvadio prompt full` to review optional guidance.
+- A text-only retry after a rejected display requires explicit opt-in. Review the [migration guide](https://arvadio.github.io/versions/) before enabling another provider request.
+- Custom SSE clients should preserve event IDs and handle replacement snapshots. See the [protocol](https://arvadio.github.io/protocol/).
 
-## Integrations and limits
+## Before sharing
 
-Start with a Python function, LangChain runnable or compiled LangGraph graph. Check the [compatibility matrix](COMPATIBILITY.md) for supported input shapes and optional dependencies. A working chat model may still fail tool selection or produce invalid component data. See [development test evidence](docs/evidence/v3.md) for measured failures.
+Keep personal checkpoints and debug traces on loopback. Anyone with a working share link may be able to run your tools. Enforce authorization in the service that owns each action.
 
-The playground defaults to local access. Keep production authentication, authorization and deployment in your infrastructure. Review [privacy](PRIVACY.md) and [load measurements](https://arvadio.github.io/benchmarks/) before sharing an app. The two-hour synthetic run covered 32 simulated users on one host. At 1,000 simulated users in a separate burst, the server rejected some requests.
+[Compatibility](https://arvadio.github.io/compatibility/) · [Model evaluation](https://arvadio.github.io/generative-ui/compatibility/) · [Benchmarks and limitations](https://arvadio.github.io/benchmarks/) · [Python API](https://arvadio.github.io/reference/) · [CLI](https://arvadio.github.io/cli/)
 
-## Documentation
+## Contribute
 
-[Python API](https://arvadio.github.io/api-internals/) · [Customization](https://arvadio.github.io/customize/) · [CLI](https://arvadio.github.io/cli/) · [HTTP and streaming](https://arvadio.github.io/protocol/)
-
-## Contributing and support
-
-[Set up a development environment](CONTRIBUTING.md) · [Get help](SUPPORT.md) · [Report a security concern privately](SECURITY.md) · [Changelog](CHANGELOG.md) · [Apache 2.0 license](LICENSE)
-
-## Compare a workflow with its native run
-
-On the development branch, Arvadio leaves system instructions to your agent. Generative UI defaults to off. To try interactive responses, follow the [graph integration](https://arvadio.github.io/interactive/#components-mode) and review the recommended prompt printed for your app. Run `arvadio prompt full` for the standard sandbox catalog. These commands are development features.
-
-For a fair comparison, start both runs from copies of the same checkpoint and compare provider requests before judging answer quality. [Response parity and remaining validation](docs/evidence/parity.md) explains what the tests establish.
+[Contributor guide](https://github.com/arvadio/arvadio/blob/main/CONTRIBUTING.md) · [Report a bug](https://github.com/arvadio/arvadio/issues/new/choose) · [Security policy](https://github.com/arvadio/arvadio/security/policy) · [Changelog](https://github.com/arvadio/arvadio/blob/main/CHANGELOG.md) · [Apache 2.0](https://github.com/arvadio/arvadio/blob/main/LICENSE)

@@ -35,7 +35,7 @@ Paste the tool names from a model request, separated by spaces. With **lookup_or
 
 Read the baseline tool definitions before starting the server. During a turn Arvadio restricts the returned tools to the active registry. A text-only run can correctly return an empty catalog.
 
-On two local Qwen3 Q4 runs with 100 cases each, the revised simple contract selected the expected response on 78 and 96 cases for 0.6B and 1.7B respectively. First-pass matching displays succeeded on 32 and 18 of 60 display requests. Neither met the release target. These measurements concern the development branch.
+On two local Qwen3 Q4 runs with 100 cases each, the revised simple contract selected the expected response on 78 and 96 cases for 0.6B and 1.7B respectively. First-pass matching displays succeeded on 32 and 18 of 60 display requests. Neither met the release target. These pre-release measurements used commit 06ee7f8. They do not certify the published wheel.
 
 Each run included 40 ordinary text requests. Neither attempted a display on those requests. A matching schema can still contain invented data. Test filtered rows, chart values and one form submission against known source data.
 

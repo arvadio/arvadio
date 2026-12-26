@@ -1,14 +1,15 @@
 ---
 title: Versions and migration
-description: Compare Arvadio releases through 0.11.0 and migrate sharing and persistence.
+description: Compare Arvadio releases through 0.11.1 and migrate sharing and persistence.
 ---
 | Channel | Installation | Behavior |
 | --- | --- | --- |
 | [0.8.0 on PyPI](https://pypi.org/project/arvadio/0.8.0/) | `pip install arvadio==0.8.0` or `uv add arvadio==0.8.0` | Sharing enabled by default. Pass `--no-share`. [Archived 0.8 guides](/releases/0.8.0.txt) |
 | [0.9.0 on PyPI](https://pypi.org/project/arvadio/0.9.0/) | `pip install arvadio==0.9.0` or `uv add arvadio==0.9.0` | Private by default, strict ASGI profile, SQLite run ledger and replay. Add `arvadio[agents,sqlite,oidc]` for the company example. |
 | [0.10.0 on PyPI](https://pypi.org/project/arvadio/0.10.0/) | `pip install arvadio==0.10.0` or `uv add arvadio==0.10.0` | [Interactive tools](/first-graph/#interactive-tools), adapters and PostgreSQL workers. |
-| [0.10.1 on PyPI](https://pypi.org/project/arvadio/0.10.1/) | `pip install -U arvadio` or `uv add --upgrade arvadio` | Set the UI mode once, export guides offline and keep registered links during DNS delays. |
-| [0.11.0 on PyPI](https://pypi.org/project/arvadio/0.11.0/) | `pip install -U arvadio` | Full mode now offers [custom HTML apps](/interactive/#custom-apps). Use components mode or deny ui:custom_app to exclude generated scripts. |
+| [0.10.1 on PyPI](https://pypi.org/project/arvadio/0.10.1/) | `pip install arvadio==0.10.1` or `uv add arvadio==0.10.1` | Set the UI mode once, export guides offline and keep registered links during DNS delays. |
+| [0.11.0 on PyPI](https://pypi.org/project/arvadio/0.11.0/) | `pip install arvadio==0.11.0` | Full mode now offers [custom HTML apps](/interactive/#custom-apps). Use components mode or deny ui:custom_app to exclude generated scripts. |
+| [0.11.1 on PyPI](https://pypi.org/project/arvadio/0.11.1/) | `pip install arvadio==0.11.1` | Local native streaming, display validation, custom components and explicit retry controls. |
 
 Use a separate virtual environment for each version. Record the output of `git rev-parse HEAD` for source builds. Check `arvadio --version` before adopting a new API.
 
@@ -31,11 +32,13 @@ Test a suspended approval before switching graph versions. Version mismatches bl
 2. If a 0.9 install rejects generative_ui, upgrade and restart before changing your graph.
 3. On 0.10.1 replace the explicit invocation helper with a wrapped model and verify both text and chart prompts.
 
-## Development branch migration
+<span id="development-branch-migration"></span>
 
-The following changes are unreleased. A PyPI install of 0.11.0 does not include the new CLI commands or retry policy.
+## Upgrade to 0.11.1
 
-1. Compare your agent's native response against Arvadio using the same saved conversation. A new chat starts a different thread. Keep your existing instructions in your agent. The development wrapper no longer inserts system messages or modifies the developer's instructions.
+Install with `python -m pip install --upgrade arvadio==0.11.1` or `uv add arvadio==0.11.1`. Restart the server and confirm `arvadio --version` prints 0.11.1. Review [Python signatures](/releases/0.11.1/signatures.md) and [OpenAPI](/releases/0.11.1/openapi.json).
+
+1. Compare your agent's native response against Arvadio using the same saved conversation. A new chat starts a different thread. Keep your existing instructions in your agent. The 0.11.1 wrapper no longer inserts system messages or modifies the developer's instructions.
 2. If you use display tools, review [the recommendation for your configured catalog](/cli/#review-display-instructions). A compiled graph retains its own model calls. Use the [node integration](/first-graph/#interactive-tools) if the agent should receive UI tools.
 3. Decide whether to allow another provider call after a rejected display. Review [the recovery rules](/interactive/#recovery-and-migration) before enabling `retry_without_ui`.
 4. For a custom SSE client, preserve the complete Last-Event-ID string, support replacement snapshots and reconcile the transcript at completion. [Inspect the wire protocol](/runtime/#4-how-sse-reaches-react).

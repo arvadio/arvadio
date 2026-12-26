@@ -134,9 +134,11 @@ Pass `production` to create_app to install a `Production` policy. A `Principal` 
 
 For a real service, start with [single-host requirements](/production/), [PostgreSQL coordination](/distributed/) and [operational checks](/operations/). Test repeated requests and process restarts against your own database and tools.
 
-## Development branch options
+<span id="development-branch-options"></span>
 
-These additions require a checkout of the development branch. The 0.11.0 wheel supports the original string modes.
+## Options added in 0.11.1
+
+These additions are available in Arvadio 0.11.1. The 0.11.0 wheel supports the original string modes.
 
 ```python
 import arvadio

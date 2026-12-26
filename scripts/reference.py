@@ -172,7 +172,7 @@ for code in re.findall(r"^## ([A-Z]+\d{2})$", content, re.MULTILINE):
     if not hints:
         continue
     block = (
-        "\n<!-- messages:start -->\n**Messages in the development branch**\n\n"
+        "\n<!-- messages:start -->\n**Messages in Arvadio 0.11.1**\n\n"
         + "".join(f"- `{text}`\n" for text in hints)
         + "<!-- messages:end -->\n"
     )

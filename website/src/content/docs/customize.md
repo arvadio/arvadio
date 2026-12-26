@@ -33,7 +33,7 @@ Use Ctrl+K or ⌘K to search conversation titles. Open the menu beside a title t
 
 ## Themes and embedded chat
 
-The following options require [Arvadio 0.10.0](/interactive/). The 0.9.0 release already supports titles, logos and accent colors.
+The following options require [Arvadio 0.11.1](/interactive/). The 0.9.0 release already supports titles, logos and accent colors.
 
 ```python
 from fastapi import FastAPI
@@ -101,7 +101,7 @@ The hook uses browser APIs and requires a client-side React environment. Treat t
 
 ## Try the inventory workflow in two interfaces
 
-This example requires the development branch. In a checkout, run the commands below with Python 3.11–3.14. The stock records are synthetic and no provider key is needed.
+This example requires Arvadio 0.11.1. In a checkout, run the commands below with Python 3.11–3.14. The stock records are synthetic and no provider key is needed.
 
 ```bash
 python -m pip install -e .

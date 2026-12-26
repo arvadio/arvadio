@@ -36,7 +36,7 @@ Send **versions**. Copy the answer into `versions.json`. Open the file and confi
 
 ## How it works
 
-Package metadata identifies the environment that actually launches the script. For a development Inspector export, review the copied trace separately. Include the failing step, a synthetic prompt, expected behavior and a minimal graph in your report.
+Package metadata identifies the environment that actually launches the script. For an Inspector export, review the copied trace separately. Include the failing step, a synthetic prompt, expected behavior and a minimal graph in your report.
 
 ## If it fails
 

@@ -1,4 +1,4 @@
-# Arvadio 0.12.0.dev0 · Python signatures
+# Arvadio 0.11.1 · Python signatures
 
 ## arvadio.create_app
 

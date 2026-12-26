@@ -24,7 +24,7 @@ arvadio run app.py --no-share
 
 ## Check the result
 
-Send **A104**. Expect **Packed**. This function cannot emit a model tool call. Enabling components alone cannot turn a string into a widget. On the development branch open the Inspector and use the display validator to try a valid chart and then a missing axis.
+Send **A104**. Expect **Packed**. This function cannot emit a model tool call. Enabling components alone cannot turn a string into a widget. In Arvadio 0.11.1 open the Inspector and use the display validator to try a valid chart and then a missing axis.
 
 ## How it works
 

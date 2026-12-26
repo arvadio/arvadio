@@ -106,7 +106,9 @@ Use the [offline three-chunk generator](/runtime/) to isolate transport from the
 
 A saved graph can show an answer that differs from its live draft. Live text uses eligible assistant chunks. The final transcript uses the saved snapshot and the history mapper. Filtering a node out of live streaming alone does not remove it from state. To hide intermediate model reasoning from chat, store approved display messages separately and expose those through a history mapper.
 
-## Native delivery on the development branch
+<span id="native-delivery-on-the-development-branch"></span>
+
+## Native delivery
 
 A compiled graph runs once. Arvadio requests LangGraph v2 message, state and custom events together. The SQLite path iterates `graph.stream()`. The async path uses `graph.astream()` on the configured event loop or a worker loop where supported. In a streaming LangGraph run, a node can call `llm.invoke(state["messages"])` and still produce message chunks if the model supports streaming and callback propagation. A provider returning one completed message gives the UI one update.
 
@@ -138,7 +140,7 @@ The [SDK adapter guide](/compatibility/) distinguishes final-output adapters fro
 
 ## Locate a slow first response
 
-On the development branch, run locally with `arvadio run app.py --no-share --debug`. Open the Inspector for a finished streaming turn and find **STREAM**. The server measures elapsed time from execution start to the first and last nonempty visible text updates, the longest gap between them, and character and chunk counts. A chunk can contain many tokens. No visible text is possible for a tool-only turn. A single chunk has no inter-chunk gap.
+In Arvadio 0.11.1, run locally with `arvadio run app.py --no-share --debug`. Open the Inspector for a finished streaming turn and find **STREAM**. The server measures elapsed time from execution start to the first and last nonempty visible text updates, the longest gap between them, and character and chunk counts. A chunk can contain many tokens. No visible text is possible for a tool-only turn. A single chunk has no inter-chunk gap.
 
 Compare the server timings with the first text event in the browser network panel and a browser performance recording. If the first server update is late, check retrieval and model startup. If updates arrive together in the browser, compare a direct connection with your proxy and check buffering. If the browser receives events early but paints late, inspect main-thread work. Server timing alone cannot measure provider generation or browser paint.
 

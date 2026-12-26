@@ -26,11 +26,11 @@ arvadio.serve(lambda prompt: "Server is ready.", title="Local app")
 | --share | Request LAN and Cloudflare links |
 | --network | Bind to all IPv4 interfaces for a trusted network |
 | --host 127.0.0.1 | Bind to a specific address |
-| arvadio docs | Open https://arvadio.github.io/ and print guide links in 0.10.0 |
-| arvadio docs --export arvadio.md | Save an offline copy for a coding assistant or a laptop without internet (0.10.1+) |
-| arvadio docs cli | Open [server flags](/cli/#commands-and-flags) in 0.10.0 |
-| arvadio docs errors | Open [error explanations](/errors/) in 0.10.0 |
-| arvadio docs first-graph | Open the [LangGraph guide](/first-graph/#interactive-tools) in 0.10.0 |
+| arvadio docs | Open https://arvadio.github.io/ and print guide links in 0.11.1 |
+| arvadio docs --export arvadio.md | Save an offline copy for a coding assistant or a laptop without internet (0.11.1+) |
+| arvadio docs cli | Open [server flags](/cli/#commands-and-flags) in 0.11.1 |
+| arvadio docs errors | Open [error explanations](/errors/) in 0.11.1 |
+| arvadio docs first-graph | Open the [LangGraph guide](/first-graph/#interactive-tools) in 0.11.1 |
 | arvadio --version | Print the installed version |
 
 Save defaults in arvadio.toml beside the script. CLI flags override file settings. Explicit values passed to serve take priority. For an app using `db=conn`, follow [private LAN migration](/chat-history/#private-lan) before enabling network access.
@@ -41,7 +41,7 @@ Save defaults in arvadio.toml beside the script. CLI flags override file setting
 
 ## Share a running app
 
-**Version 0.10.0 defaults to localhost.** Version 0.8.0 opens links automatically unless you use `--no-share`. In both versions use `uv run arvadio run app.py --share` to request all three routes. Keep the terminal running while others use the app.
+**Version 0.11.1 defaults to localhost.** Version 0.8.0 opens links automatically unless you use `--no-share`. In both versions use `uv run arvadio run app.py --share` to request all three routes. Keep the terminal running while others use the app.
 
 | Terminal row | Who can open it |
 | --- | --- |
@@ -62,7 +62,7 @@ Personal database history and debug mode stay local. In 0.9, invitation links ex
 
 ### Cloudflare
 
-In 0.10.1, registration and verification are separate. Arvadio waits for a registered tunnel and checks whether the public HTTPS address reaches this instance. If local DNS repeatedly fails, it keeps the tunnel open and prints an **unverified** link. Try it from a phone on mobile data. The hostname can take time to appear. A registered link alone does not guarantee reachability. If registration itself fails there is no usable link. Press Ctrl+C once and wait for “Arvadio stopped.” before restarting.
+In 0.11.1, registration and verification are separate. Arvadio waits for a registered tunnel and checks whether the public HTTPS address reaches this instance. If local DNS repeatedly fails, it keeps the tunnel open and prints an **unverified** link. Try it from a phone on mobile data. The hostname can take time to appear. A registered link alone does not guarantee reachability. If registration itself fails there is no usable link. Press Ctrl+C once and wait for “Arvadio stopped.” before restarting.
 
 If the browser reports `DNS_PROBE_POSSIBLE`, check that the server is still running and copy its latest complete link. A DNS lookup can work on the server and fail on a different network. If your network blocks temporary tunnel domains, use the Network link on a trusted LAN or a hosted HTTPS deployment. Keep the invitation suffix private. Restart to invalidate a link that was accidentally shared.
 
@@ -86,7 +86,9 @@ The launcher reads the `[server]` section in `arvadio.toml` beside the script. I
 
 The terminal prints a [bug report link](https://github.com/arvadio/arvadio/issues/new?template=bug.yml) above the Ctrl+C shortcut. Include the output of `arvadio --version`, a small example, the expected result and what happened. Remove tokens, share URLs and customer data. For a failed preview include the browser version, UI mode and any Activity code.
 
-## Understand startup on the development branch
+<span id="understand-startup-on-the-development-branch"></span>
+
+## Understand startup
 
 The launcher obtains effective persistence settings after creating the app. **History** describes the audience for conversations. **Chat storage** identifies where Arvadio keeps thread metadata. **Checkpoints** describes the graph saver. A persistent metadata file alone cannot reconstruct an expired in-memory graph. The terminal omits storage paths, credentials and connection strings.
 
@@ -101,7 +103,7 @@ The first command opens the streaming guide. The next two are shortcuts for chat
 
 ## Review display instructions
 
-On the development branch, start your app with `arvadio run app.py`. If your app enables generative UI, read the recommendation printed below the UI settings. The text uses the registered tool schema. It omits unregistered media and restricted types. A specific request can offer fewer tools because of the user's permissions, selected schema or browser capabilities.
+In Arvadio 0.11.1, start your app with `arvadio run app.py`. If your app enables generative UI, read the recommendation printed below the UI settings. The text uses the registered tool schema. It omits unregistered media and restricted types. A specific request can offer fewer tools because of the user's permissions, selected schema or browser capabilities.
 
 To review the standard catalog without importing your app, starting a server or contacting a model, use one of these commands.
 

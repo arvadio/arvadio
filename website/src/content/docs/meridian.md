@@ -26,7 +26,7 @@ Run `arvadio run app.py` or `uv run arvadio run app.py`. Enter `dec` to see $42,
 
 ## Move from lookup to exploration
 
-[Download Meridian](/meridian.zip), extract both Python files into the same folder and stop the previous server with Ctrl+C. From that folder run `arvadio run graph_ui.py` or `uv run arvadio run graph_ui.py`. Use Arvadio 0.10.1 or later.
+[Download Meridian](/meridian.zip), extract both Python files into the same folder and stop the previous server with Ctrl+C. From that folder run `arvadio run graph_ui.py` or `uv run arvadio run graph_ui.py`. Use Arvadio 0.11.1 or later.
 
 ![Meridian showing monthly revenue and filtering the table to December](/meridian.gif)
 

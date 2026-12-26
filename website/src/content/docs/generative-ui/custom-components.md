@@ -6,9 +6,7 @@ Define an application-owned data contract and preview its renderer without calli
 
 ## Try it locally
 
-:::caution[Development branch]
-This example targets the [source checkout](/versions/). PyPI 0.11.0 does not include these options.
-:::
+Install `pip install arvadio==0.11.1` or `uv add arvadio==0.11.1`. The registry requires 0.11.1 or later.
 
 ```python title="app.py"
 import arvadio

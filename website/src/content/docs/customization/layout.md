@@ -28,7 +28,7 @@ Check the layout on a narrow phone and a desktop. Confirm there is no thread pic
 
 ## How it works
 
-The threads flag controls navigation. For development-only sizing use arvadio.Playground(sidebar_width=260, chat_width=720) as the playground option. Width values are in pixels.
+The threads flag controls navigation. To set widths in 0.11.1, pass `playground=arvadio.Playground(sidebar_width=260, chat_width=720)` to `serve`. Width values are in pixels.
 
 ## If it fails
 

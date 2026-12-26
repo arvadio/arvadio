@@ -1,7 +1,14 @@
-# Unreleased
+# Arvadio 0.11.1
+
+Upgrade with `python -m pip install --upgrade arvadio==0.11.1` or `uv add arvadio==0.11.1`. Restart the server after upgrading.
+
+- **Migration.** If your app relied on automatically added display instructions or a second model request after an error, review the changes below. Compare the same saved conversation before and after upgrading.
+- Register application components with `ComponentRegistry`, customize the chat with `Playground` and check generated records with `Display.verify_display`.
+- Inspect local server stream timing with `--debug`. Required number fields without defaults now start blank. The simple display contract rejects inconsistent table columns and duplicate form labels.
+- New guides cover connecting agents, choosing storage, diagnosing failures and testing displays. [Read the migration guide](https://arvadio.github.io/versions/).
 
 - Local clients receive native text events independently of draft writes. SSE clients must preserve opaque event IDs and handle replacement snapshots.
-- The development display wrapper leaves system instructions with the developer. Review the suggested text at startup or with `arvadio prompt components` or `arvadio prompt full`.
+- The display wrapper leaves system instructions with the developer. Review the suggested text at startup or with `arvadio prompt components` or `arvadio prompt full`.
 - Text-only retry after a failed display requires explicit consent through `Display(retry_without_ui=True, mode="components")`.
 - Optional OpenAI Agents and LlamaIndex streaming adapters have local SDK tests. Hosted inference remains unverified.
 

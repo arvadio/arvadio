@@ -48,16 +48,16 @@ Replace `Hello` with `Welcome` in the node, restart and try again. The interface
 
 ## Interactive tools
 
-For the Groq streaming fix and a complete SQLite example, see [model diagnostics](/diagnostics/). Version 0.11.0 includes nested-error fallback.
+For Groq error handling and a complete SQLite example, see [model diagnostics](/diagnostics/). Version 0.11.1 makes text-only retries opt-in.
 
 **Requires Arvadio 0.11.0 or newer.** Choose one upgrade command.
 
 ```bash
-python -m pip install -U "arvadio==0.11.0"
+python -m pip install -U "arvadio==0.11.1"
 ```
 
 ```bash
-uv add "arvadio==0.11.0"
+uv add "arvadio==0.11.1"
 ```
 
 Verify the environment that runs your app with `python -c "import arvadio; print(arvadio.__version__, arvadio.ui)"`. In a uv project, prefix this command with `uv run`. See the [source signatures](/signatures.md).
@@ -92,7 +92,7 @@ Ask “Show a loan calculator for $12,000 at 5% over two years.” Change `gener
 
 `arvadio.ui` binds the permitted definitions and preserves a validated result in the returned AIMessage metadata. Return the entire message in state. Converting it to `answer.content` loses the widget. On the next turn the provider sees a normal assistant message with no outstanding display tool request. The server checks the component types again before emitting UI events. One valid answer takes one model call.
 
-In 0.11.0 a rejected schema or malformed arguments can trigger one additional text-only call if no usable text exists. In development this requires explicit [retry consent](/interactive/#recovery-and-migration). The helper retries only the model. A completed graph or business action is never repeated for rendering. Open Activity for `UI01`. For debugging, run locally with `arvadio run app.py --debug --no-share`. See [UI fallback](/errors/#ui01).
+In 0.11.0 a rejected schema or malformed arguments can trigger one additional text-only call if no usable text exists. In 0.11.1 this requires explicit [retry consent](/interactive/#recovery-and-migration). The helper retries only the model. A completed graph or business action is never repeated for rendering. Open Activity for `UI01`. For debugging, run locally with `arvadio run app.py --debug --no-share`. See [UI fallback](/errors/#ui01).
 
 ### Example with ChatGroq
 

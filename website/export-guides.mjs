@@ -29,7 +29,7 @@ Arvadio ${version} includes PostgreSQL worker coordination, generative UI and ag
 
 - [PyPI ${version} Python signatures and defaults](${root}releases/${version}/signatures.md)
 - [PyPI ${version} OpenAPI contract](${root}releases/${version}/openapi.json)
-- [Development branch signatures including Display, ComponentRegistry and Playground. Check the installed version first](${root}signatures.md)
+- [Current Python signatures including Display, ComponentRegistry and Playground. Check the installed version first](${root}signatures.md)
 - [LangGraph UI binding and fallback](${root}markdown/first-graph.md)
 - [Configuration and runtime errors](${root}markdown/errors.md)
 

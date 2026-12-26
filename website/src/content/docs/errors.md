@@ -48,7 +48,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## MODEL01
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `The model service rejected the API key. Check the key in your server environment and restart the app.`
 - `The service denied access. Check that your account can use the selected model or tool.`
@@ -59,7 +59,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## MODEL02
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `The service reached a request or usage limit. Wait a moment and check your account quota before trying again.`
 <!-- messages:end -->
@@ -69,7 +69,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## MODEL03
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `The service couldn’t find the requested resource. Check the model name and service URL.`
 <!-- messages:end -->
@@ -79,7 +79,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## MODEL04
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `The model rejected its input. Check the context length, tool definitions and accepted message types.`
 - `The provider rejected a tool call. Check the tool schema and wrap the final chat model with arvadio.ui(model).`
@@ -90,7 +90,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## NET01
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `The service didn’t respond. Check your connection and the service status before trying again.`
 - `The service is temporarily unavailable. Check its status and try again later.`
@@ -101,7 +101,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## GRAPH01
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `The graph reached its step limit. Check the loop’s exit condition and how the last node updates state.`
 <!-- messages:end -->
@@ -111,7 +111,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## GRAPH02
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `A graph node returned an invalid state update. Check its return keys and add a reducer for fields written by parallel nodes.`
 <!-- messages:end -->
@@ -121,7 +121,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## DATA01
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `Check the response schema. Return an assistant message from the graph or map the runnable’s completed result to text.`
 <!-- messages:end -->
@@ -135,7 +135,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 ## DB01
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `Another process is using the database. Finish any open database edits, then try again.`
 - `Arvadio can’t open the chat folder. Make sure your account can read and write the folder containing the database.`
@@ -155,7 +155,7 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 
 ## UI01
 
-On the development branch, **Application rejected display data** means your [display verifier](/interactive/#verify-display-data-against-a-trusted-source) did not return True. **Application verification failed** means it raised an exception. Compare the proposed records with the authorized source and test the callback in isolation. Keep sensitive records out of logs.
+In Arvadio 0.11.1, **Application rejected display data** means your [display verifier](/interactive/#verify-display-data-against-a-trusted-source) did not return True. **Application verification failed** means it raised an exception. Compare the proposed records with the authorized source and test the callback in isolation. Keep sensitive records out of logs.
 
 **The model could not produce a usable widget.** Activity shows the exception class, provider status or validation location when available. A Groq `tool_use_failed` response can indicate incorrect arguments. Check the model's tool support, spelling of component types and the [component schema](/ui-component-v1.json). Keep a plain-text answer in the prompt. On a direct model or with `invoke_ui`, Arvadio keeps valid text, or tries once without UI tools when no answer was returned. A second failure surfaces as a model or runtime error. A separate rendering model never replaces a successful graph reply.
 
@@ -164,7 +164,7 @@ For an exception raised inside a manually bound graph, Arvadio cannot retry arbi
 ## RUN01
 
 <!-- messages:start -->
-**Messages in the development branch**
+**Messages in Arvadio 0.11.1**
 
 - `A calculation divided by zero. Check empty totals and denominators before computing ratios.`
 - `Check the failing function’s argument types, required fields and return value. Use local debug mode to find the source line.`
@@ -183,7 +183,9 @@ Include the error code, run ID, Arvadio and Python versions, and a small example
 2. A chat fails after submission. Match its run ID to Activity before changing the model.
 3. A chart becomes text. Check UI01 and the provider’s tool support before retrying the same request.
 
-## Inspect a run locally on the development branch
+<span id="inspect-a-run-locally-on-the-development-branch"></span>
+
+## Inspect a run locally
 
 Run `arvadio run examples/interactive.py --debug --no-share` from a checkout. Send **Sales dashboard**. Open **Developer trace** and filter by a step name or status. The drawer shows the latest execution, measured timing, available token counts, display permissions and storage configuration. If the model omits usage, the drawer reports it as unavailable. Counts can be partial when several calls use different providers.
 
@@ -199,7 +201,7 @@ A custom `Display.project` callback must return a complete string of 1 to 6,000 
 
 ## UI02
 
-The development Inspector records UI02 when the configured intent policy skips display tools. With `intent="explicit"`, prefix a visualization request with `/ui `. If a custom policy returns false, inspect its decision for the exact user request. A text response to an ordinary question is expected. [Review the available tools](/interactive/#components-mode).
+The Inspector records UI02 when the configured intent policy skips display tools. With `intent="explicit"`, prefix a visualization request with `/ui `. If a custom policy returns false, inspect its decision for the exact user request. A text response to an ordinary question is expected. [Review the available tools](/interactive/#components-mode).
 
 ## UI03
 

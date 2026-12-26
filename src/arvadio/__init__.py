@@ -28,7 +28,7 @@ class UploadedFile:
         return BytesIO(self.data)
 
 
-__version__ = "0.12.0.dev0"
+__version__ = "0.11.1"
 tools = get_tools()
 __all__ = [
     "ComponentRegistry",
