@@ -86,7 +86,7 @@ langgraph-sdk==0.4.17
     # via langgraph
 langsmith==0.16.12
     # via langchain-core
-markdown-it-py==4.3.0
+markdown-it-py==4.4.0
     # via rich
 mdurl==0.1.2
     # via markdown-it-py
