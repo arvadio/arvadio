@@ -112,3 +112,27 @@ Use the streaming adapter for plain text only. Pydantic AI delta streaming skips
 1. Try the plain Python function with “shipping”. Expect one word and eight characters.
 2. Pass two words to check how whitespace affects the counts.
 3. Replace the counter with your own adapter. Verify the final text with a fixed response before enabling provider streaming.
+
+## Native SDK streams in development
+
+These opt-in adapter names require the development branch. Use a fresh agent or engine per turn. Each SDK controls its own credentials, tools, memory and guardrails.
+
+```python
+import arvadio
+from main import build_agent
+arvadio.serve(build_agent, adapter="openai_agents_stream", stream=True)
+```
+
+The adapter calls `Runner.run_streamed` once. It forwards public text and refusal deltas, skips raw reasoning and tool arguments, and uses the final output if there were no text deltas. Only use this path when intermediate text is safe to display. If you must wait for a final guardrail, structured result or handoff, use `openai_agents` with a suitable final-output policy.
+
+```python
+import arvadio
+from main import index
+
+def build_engine():
+    return index.as_query_engine(streaming=True)
+
+arvadio.serve(build_engine, adapter="llama_index_stream", stream=True)
+```
+
+For LlamaIndex, the adapter awaits `aquery` and consumes the asynchronous response generator. Engines returning a plain response provide one final text update. Pydantic AI's `pydantic_ai_stream` requests text deltas without a debounce interval. These paths have local SDK tests with in-process models. Hosted inference, arbitrary handoffs and every provider version remain unverified.

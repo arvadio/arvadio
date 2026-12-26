@@ -115,3 +115,13 @@ arvadio.serve(control, stream=True)
 ```
 
 This control checks the response path. Use the linked cluster scripts to reproduce the measurements above.
+
+### Completed 24-hour run on 0.11.0
+
+**The zero-failure check failed.** With 32 simulated users, two API processes and two workers, the driver recorded 1,665,769 HTTP requests and two failures. Both were 502 responses during run admission. The exact cause of the upstream resets is unresolved. There were 333,155 run submissions, 316,571 successful synthetic streams and 16,582 successful local-model streams. The aggregate request p50, p95 and p99 were 9, 260 and 480 ms. Local-model stream completion took 650, 1,900 and 4,000 ms at the same percentiles. These are completion times, not first-token latency. This run predates the development streaming changes. [Inspect the full route and memory table](https://github.com/arvadio/arvadio/blob/main/docs/evidence/endurance-011.md).
+
+### Development streaming measurements
+
+Run `python scripts/native_stream.py` from a checkout with development dependencies, Playwright and Chromium. The fixture withholds the second fragment until Chromium displays the first, and blocks a draft write until the second fragment is visible. A separate `--measure` run removes those gates. This test uses a local LangGraph model fixture and SQLite.
+
+In three ungated trials under concurrent workload, first visible text took 250–488 ms from browser submission. The native graph yielded its first message after 15–16 ms. Two browser runs displayed the complete short answer in one update. The browser measurement includes request admission, network, subscription and rendering. These small samples cannot establish a latency guarantee or production capacity.

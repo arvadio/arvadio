@@ -17,6 +17,7 @@ from langgraph.pregel import Pregel
 from langgraph.runtime import RunControl
 from langgraph.types import Command
 
+from ._stream import LiveStream, Snapshots
 from .activity import Activity
 from .adapters import (
     graph_stream,
@@ -98,6 +99,7 @@ class Manager:
         self.warnings = {}
         self.diagnostics = deque(maxlen=128)
         self.live_history = {}
+        self.streams = {}
 
     def messages(self, values):
         if self.history_mapper is None:
@@ -387,6 +389,8 @@ class Manager:
                 return SimpleNamespace(execution=execution)
             self.live_history[key] = (row["history"], prompt)
             self.active[key] = stop
+            if self.stream:
+                self.streams[key, execution] = LiveStream()
             if len(self.requests) > 1024:
                 self.requests = {
                     o: v for o, v in self.requests.items() if v[-1] > now - 60
@@ -418,6 +422,8 @@ class Manager:
                 if self.active.get(key) is stop:
                     self.active.pop(key, None)
                 self.live_history.pop(key, None)
+                if stream := self.streams.pop((key, execution), None):
+                    stream.publish()
                 self.store.update(
                     *key,
                     status="failed",
@@ -476,7 +482,11 @@ class Manager:
         ):
             Thread(target=monitor, daemon=True).start()
 
+        live = self.streams.get((key, execution))
+
         def update(**changes):
+            if live and "events" in changes:
+                live.publish(events=changes["events"])
             if expired.is_set() and "status" in changes:
                 changes.update(
                     status="timed_out",
@@ -520,17 +530,12 @@ class Manager:
         }
         if replay:
             config["configurable"]["checkpoint_id"] = replay
-        last_write = 0.0
-        pending_text = None
+        snapshots = Snapshots(lambda text: update(partial=text))
 
-        def publish_partial(content):
-            nonlocal last_write, pending_text
-            pending_text = content
-            now = monotonic()
-            if now - last_write >= 0.05:
-                update(partial=content)
-                last_write = now
-                pending_text = None
+        def publish_partial(content, node=None):
+            if live:
+                live.publish(content=content, node=node if self.details else None)
+            snapshots.append(content)
 
         from ._ui import model as widgets
 
@@ -620,7 +625,6 @@ class Manager:
             if self.graph:
                 stage = "graph execution"
                 values = {}
-                last_id = None
                 for event in graph_stream(
                     self.agent, data, config, stop, self.loop, self.context
                 ):
@@ -641,11 +645,8 @@ class Manager:
                             )
                             and "nostream" not in meta.get("tags", [])
                         ):
-                            if partial and msg.id != last_id:
-                                partial += "\n\n"
                             partial += visible(msg)
-                            last_id = msg.id
-                            publish_partial(partial)
+                            publish_partial(partial, meta.get("langgraph_node"))
                     elif (
                         kind == "custom"
                         and isinstance(part, dict)
@@ -869,8 +870,7 @@ class Manager:
                 log.warning("%s", note, extra=info)
             stage = "save response"
             # Flush the throttled tail before completion clears partial text.
-            if pending_text is not None:
-                update(partial=pending_text)
+            snapshots.flush()
             additions = {}
             if (
                 status == "completed"
@@ -908,9 +908,16 @@ class Manager:
                 limited=limited,
                 history=[] if self.saved else history,
             )
-        except GraphDrained:
-            update(status="cancelled", partial=partial)
-        except Exception as exc:  # noqa: BLE001 - isolate framework and user errors
+        except Exception as failure_cause:  # noqa: BLE001 - isolate framework and user errors
+            exc = failure_cause
+            try:
+                snapshots.flush()
+            except Exception as write_error:  # noqa: BLE001 - report the storage failure
+                stage = "stream persistence"
+                exc = write_error
+            if isinstance(exc, GraphDrained):
+                update(status="cancelled", partial=partial)
+                return
             code, hint = diagnosis(exc)
             if isinstance(exc, SubmissionError):
                 hint = str(exc)
@@ -969,4 +976,6 @@ class Manager:
                 if self.active.get(key) is stop:
                     self.active.pop(key, None)
                 self.live_history.pop(key, None)
+                if stream := self.streams.pop((key, execution), None):
+                    stream.publish()
                 guard.close()

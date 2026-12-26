@@ -33,7 +33,7 @@ function CodeHeader({ language, code }: CodeHeaderProps) {
 export default function Markdown() {
   return (
     <MarkdownTextPrimitive
-      defer
+      defer={false}
       smooth={false}
       remarkPlugins={[remarkGfm, [remarkMath, { singleDollarTextMath: false }]]}
       className="prose prose-invert max-w-none"

@@ -9,7 +9,7 @@ from .schema import Name, Strict, Text, Value
 
 REQUESTS = {
     "chart": re.compile(
-        r"\b(?:charts?|graphs?|plots?|histograms?|gráfic[oa]s?|grafic[oi]|diagrammes?|grafik(?:en)?|(?:staaf|lijn)?grafiek(?:en)?)\b|चार्ट|图表|グラフ|مخطط",
+        r"\b(?:charts?|graphs?|plots?|histograms?|gráfic[oa]s?|grafic[oi]|diagrammes?|(?:balken|linien|kreis|säulen|punkt|flächen)?(?:grafik(?:en)?|diagramme?)|(?:staaf|lijn)?grafiek(?:en)?)\b|चार्ट|图表|グラフ|مخطط",
         re.IGNORECASE,
     ),
     "table": re.compile(
@@ -77,6 +77,12 @@ def definition(allowed):
     props = schema["properties"]
     kinds = [k for k in ("chart", "table", "form") if k in allowed]
     props["type"]["enum"] = kinds
+    props["type"]["description"] = (
+        "Required component name. Use chart for every chart style. Set the style in kind."
+        if "chart" in kinds
+        else "Required component name."
+    )
+
     if "form" in kinds:
         fields["properties"]["type"]["enum"] = [
             k for k in fields["properties"]["type"]["enum"] if k in allowed
@@ -97,6 +103,9 @@ def definition(allowed):
         del props["data"]
         schema["required"].append("fields")
     if "data" in props:
+        props["data"]["description"] = (
+            "Flat records with the same column keys in each row. Preserve source values and do not nest records."
+        )
         props["data"]["minItems"] = 1
         props["data"]["items"].update(minProperties=1, additionalProperties=False)
     if "fields" in props:
@@ -112,6 +121,13 @@ def definition(allowed):
         "form": 'Form discriminator example {"type":"form"}. Add fields with label, type and required. Preserve requested field types and required flags.',
     }
     description = " ".join(examples[k] for k in kinds)
+    if len(kinds) == 1:
+        kind = kinds[0]
+        props["type"]["description"] = f'Required. Always set type to "{kind}".'
+        description = (
+            f"Render a {kind}. Required arguments: {', '.join(schema['required'])}. "
+            + description
+        )
     return [
         {
             "type": "function",

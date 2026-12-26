@@ -1,5 +1,6 @@
 """Generate public reference artifacts from the actual Python package."""
 
+import ast
 import inspect
 import json
 import re
@@ -79,6 +80,40 @@ for code in re.findall(
     re.MULTILINE,
 ):
     routes[code] = "errors/#" + code.lower()
+# Extract only literal, developer-facing messages from the sanitized failure
+# classifiers. Never copy a live request, untrusted exception or credential.
+tree = ast.parse(Path("src/arvadio/feedback.py").read_text())
+for func in tree.body:
+    if not isinstance(func, ast.FunctionDef) or func.name not in {
+        "storage_error",
+        "service_hint",
+        "_diagnosis",
+    }:
+        continue
+    for statement in ast.walk(func):
+        if not isinstance(statement, ast.Return):
+            continue
+        value = statement.value
+        if isinstance(value, ast.Tuple) and len(value.elts) == 2:
+            code, value = value.elts
+            if (
+                isinstance(code, ast.Constant)
+                and code.value in routes
+                and isinstance(value, ast.Constant)
+                and isinstance(value.value, str)
+            ):
+                routes[value.value] = routes[code.value]
+        elif isinstance(value, ast.Constant) and isinstance(value.value, str):
+            code = "DB01" if func.name == "storage_error" else "NET01"
+            for phrase, target in [
+                ("rejected the API key", "MODEL01"),
+                ("denied access", "MODEL01"),
+                ("usage limit", "MODEL02"),
+                ("requested resource", "MODEL03"),
+            ]:
+                if phrase in value.value:
+                    code = target
+            routes[value.value] = routes[code]
 Path("website/src/catalog.json").write_text(
     json.dumps(routes, indent=2, sort_keys=True) + "\n"
 )

@@ -52,7 +52,8 @@ def test_pydantic(mode):
     )
 
 
-def test_llama_index():
+@pytest.mark.parametrize("mode", ["llama_index", "llama_index_stream"])
+def test_llama_index(mode):
     pytest.importorskip("llama_index.core")
     from llama_index.core import Document, SummaryIndex
     from llama_index.core.llms import MockLLM
@@ -60,12 +61,13 @@ def test_llama_index():
     def build():
         return SummaryIndex.from_documents(
             [Document(text="orange crate")]
-        ).as_query_engine(llm=MockLLM())
+        ).as_query_engine(llm=MockLLM(), streaming=mode.endswith("_stream"))
 
-    assert "orange crate" in chat(build, "llama_index")
+    assert "orange crate" in chat(build, mode)
 
 
-def test_openai_agents():
+@pytest.mark.parametrize("mode", ["openai_agents", "openai_agents_stream"])
+def test_openai_agents(mode):
     pytest.importorskip("agents")
     from agents import Agent, Model, ModelResponse, Usage, set_tracing_disabled
     from openai.types.responses import ResponseOutputMessage, ResponseOutputText
@@ -76,7 +78,7 @@ def test_openai_agents():
 
     class Local(Model):
         async def get_response(self, *args, **kwargs):
-            observed_inputs.append(kwargs["input"])
+            observed_inputs.append(kwargs["input"] if "input" in kwargs else args[1])
             return ModelResponse(
                 output=[
                     ResponseOutputMessage(
@@ -96,12 +98,36 @@ def test_openai_agents():
             )
 
         async def stream_response(self, *args, **kwargs):
-            raise NotImplementedError
+            from openai.types.responses import (
+                Response,
+                ResponseCompletedEvent,
+                ResponseTextDeltaEvent,
+            )
 
-    assert (
-        chat(lambda: Agent(name="Lookup", model=Local()), "openai_agents")
-        == "record found"
-    )
+            raw = await self.get_response(*args, **kwargs)
+            for i, word in enumerate(["record ", "found"]):
+                yield ResponseTextDeltaEvent(
+                    type="response.output_text.delta",
+                    item_id="msg_fixture",
+                    content_index=0,
+                    delta=word,
+                    output_index=0,
+                    logprobs=[],
+                    sequence_number=i,
+                )
+            yield ResponseCompletedEvent(
+                type="response.completed",
+                sequence_number=2,
+                response=Response.model_construct(
+                    id="response-test",
+                    output=raw.output,
+                    usage=None,
+                    model="fixture",
+                    status="completed",
+                ),
+            )
+
+    assert chat(lambda: Agent(name="Lookup", model=Local()), mode) == "record found"
 
     assert len(observed_inputs) == 2
     assert "hello" in str(observed_inputs[0])

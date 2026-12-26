@@ -715,10 +715,15 @@ def application(
     @app.get("/api/events")
     def events(request: Request, id: str, execution: str):
         owner = request.state.owner
-        store.get(owner, id)
+        # An exact owner, thread and execution match was authorized at admission.
+        active_stream = manager.streams.get(((owner, id), execution))
+        if active_stream is None:
+            store.get(owner, id)
 
         try:
-            cursor = int(request.headers.get("last-event-id", "0"))
+            resume = request.headers.get("last-event-id", "0")
+            local_cursor = resume.startswith("live-")
+            cursor = int(resume.removeprefix("live-"))
             if not 0 <= cursor < 2**63:
                 raise ValueError
         except ValueError:
@@ -726,6 +731,16 @@ def application(
 
         async def stream():
             nonlocal cursor
+            # Replay cursors belong either to the local feed or to the durable log.
+            live = active_stream if local_cursor or not cursor else None
+            if live:
+                async for frame in live.read(cursor):
+                    yield frame
+                cursor = 0
+            elif local_cursor:
+                # A different replica or a finished run has only the durable log.
+                cursor = 0
+                yield 'id: 0\ndata: {"replace":""}\n\n'
             if isinstance(store, Store):
                 ticks = 0
                 while True:
@@ -736,8 +751,9 @@ def application(
                     frames = await run_in_threadpool(
                         store.frames, owner, id, execution, cursor
                     )
-                    if cursor > row.get("seq", 0) or (
-                        frames and frames[0][0] > cursor + 1
+                    if not live and (
+                        cursor > row.get("seq", 0)
+                        or (frames and frames[0][0] > cursor + 1)
                     ):
                         cursor = row.get("seq", 0)
                         payload = json.dumps(
@@ -754,6 +770,8 @@ def application(
                         yield f"id: {cursor}\ndata: {payload}\n\n"
                     elif frames:
                         for cursor, payload in frames:
+                            if live and not payload.startswith('{"ui":'):
+                                continue
                             if payload.startswith('{"ui":'):
                                 if (
                                     request.headers.get("x-arvadio-ui") != "1.0"

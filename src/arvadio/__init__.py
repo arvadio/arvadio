@@ -66,6 +66,8 @@ def create_app(
         "pydantic_ai",
         "pydantic_ai_stream",
         "llama_index",
+        "llama_index_stream",
+        "openai_agents_stream",
         "openai_agents",
     ]
     | None = None,
@@ -453,6 +455,8 @@ def serve(
         "pydantic_ai",
         "pydantic_ai_stream",
         "llama_index",
+        "llama_index_stream",
+        "openai_agents_stream",
         "openai_agents",
     ]
     | None = None,

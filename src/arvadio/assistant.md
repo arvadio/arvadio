@@ -1069,6 +1069,22 @@ Local trace diagnostics are held in a bounded process buffer. A restart, evictio
 
 A custom `Display.project` callback must return a complete string of 1 to 6,000 characters containing more than whitespace. Serialize approved records with `json.dumps`. A dictionary is invalid. If no records are approved for the current user, keep the primary text response and skip visualization. The warning explains when Arvadio skipped the optional model. A different UI03 warning indicates that the default prompt or answer excerpt was truncated. [Control the data sent to the second model](https://arvadio.github.io/interactive/#control-what-reaches-a-second-model).
 
+## UI02
+
+The development Inspector records UI02 when the configured intent policy skips display tools. With `intent="explicit"`, prefix a visualization request with `/ui `. If a custom policy returns false, inspect its decision for the exact user request. A text response to an ordinary question is expected. [Review the available tools](https://arvadio.github.io/interactive/#components-mode).
+
+## UI03
+
+Use the [projection checks](#ui03-when-preparing-a-secondary-display) to distinguish invalid input from a truncated excerpt. A separate display model must receive only approved data.
+
+## Searching a traceback
+
+Open Search and choose **Paste an error or traceback**. Remove credentials first. The lookup runs in your browser. It matches known error codes, tool names and message fragments. The spelling option expands likely matches. If the result is ambiguous, compare the last exception, failing operation, installed version and provider before changing configuration.
+
+For example, `tool_use_failed`, `render_ui` and `/spec/schema_version` together point to [UI validation](#ui01). Inspect the exact schema sent and the returned arguments. The local Groq SDK regression simulates a provider rejection. It does not establish which hosted model versions reject the schema. HTTP 400 alone cannot identify this failure.
+
+A service response of 401 or 403 can indicate [access problems](#model01), while 429 may indicate [rate limiting](#model02). For timeouts and 5xx responses, check [connectivity](#net01) and confirm whether a business action already ran before retrying. A browser receiving 403 from Arvadio itself needs a separate check of its session and origin.
+
 ---
 
 # Project examples

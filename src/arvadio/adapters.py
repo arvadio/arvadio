@@ -78,9 +78,19 @@ def visible(value) -> str:
                     return "The model returned invalid tool arguments without a text answer."
                 return "Interactive result"
             return ""
-        if isinstance(value.content, list):
-            return visible(value.content)
-        return str(value.text)
+        text = (
+            visible(value.content)
+            if isinstance(value.content, list)
+            else str(value.text)
+        )
+        # A display label belongs in the view, never in the next model request.
+        if (
+            isinstance(value, AIMessage)
+            and not text
+            and value.response_metadata.get("arvadio_ui")
+        ):
+            return "Interactive result"
+        return text
     if isinstance(value, list):
         return "".join(
             block if isinstance(block, str) else block["text"]

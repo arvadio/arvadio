@@ -11,11 +11,13 @@ def adapt(factory, framework):
         "pydantic_ai",
         "pydantic_ai_stream",
         "llama_index",
+        "llama_index_stream",
+        "openai_agents_stream",
         "openai_agents",
     ) or not callable(factory):
         raise ValueError("Supply a zero-argument factory and a supported adapter name.")
 
-    if framework == "pydantic_ai_stream":
+    if framework.endswith("_stream"):
 
         async def stream(prompt):
             # Pydantic AI opens a task-scoped context. LangChain may advance
@@ -23,10 +25,10 @@ def adapt(factory, framework):
             chunks = asyncio.Queue(maxsize=8)
 
             async def produce():
-                async with factory().run_stream(prompt) as result:
-                    async for chunk in result.stream_text(delta=True, debounce_by=None):
-                        if not isinstance(chunk, str):
-                            raise TypeError("Expected text deltas from Pydantic AI.")
+                async for chunk in native_text(factory(), framework, prompt):
+                    if not isinstance(chunk, str):
+                        raise TypeError("The streaming adapter expects text deltas.")
+                    if chunk:
                         await chunks.put(chunk)
 
             producer = asyncio.create_task(produce())
@@ -84,3 +86,38 @@ def adapt(factory, framework):
         return text
 
     return invoke
+
+
+async def native_text(agent, framework, prompt):
+    """Consume each SDK once. Never split final answers into synthetic tokens."""
+    if framework == "llama_index_stream":
+        result = await agent.aquery(prompt)
+        if hasattr(result, "async_response_gen"):
+            async for chunk in result.async_response_gen():
+                yield chunk
+        else:
+            yield result.response
+    elif framework == "openai_agents_stream":
+        from agents import Runner
+
+        result = Runner.run_streamed(agent, input=prompt)
+        emitted = False
+        try:
+            async for event in result.stream_events():
+                if (
+                    event.type == "raw_response_event"
+                    and event.data.type
+                    in {"response.output_text.delta", "response.refusal.delta"}
+                    and event.data.delta
+                ):
+                    emitted = True
+                    yield event.data.delta
+            if not emitted:
+                yield result.final_output
+        finally:
+            if not result.is_complete:
+                result.cancel()
+    else:
+        async with agent.run_stream(prompt) as result:
+            async for chunk in result.stream_text(delta=True, debounce_by=None):
+                yield chunk

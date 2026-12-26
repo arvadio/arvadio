@@ -9,6 +9,9 @@ from urllib.parse import unquote, urljoin, urlparse
 ROOT = Path("website/dist")
 SITE = "https://arvadio.github.io/"
 errors = []
+titles = set()
+anchors = {}
+references = []
 
 
 class Links(HTMLParser):
@@ -21,9 +24,28 @@ class Links(HTMLParser):
         self.icon = None
         self.schema = None
         self.read_schema = False
+        self.title = ""
+        self.h1 = 0
+        self.in_title = False
+        anchors[file] = set()
+        self.file = file
         self.feed(file.read_text())
         if file.name == "index.html":
             pages.add(self.canonical)
+            if not self.title.strip() or self.title in titles or self.h1 != 1:
+                errors.append(f"Invalid title or H1 count for {self.route}")
+            titles.add(self.title)
+            if self.route == "/":
+                identity = "Arvadio — AI Agent Development Toolkit"
+                if any(
+                    x != identity
+                    for x in [
+                        self.title,
+                        self.meta.get("og:title"),
+                        self.meta.get("twitter:title"),
+                    ]
+                ):
+                    errors.append("Homepage title differs from toolkit identity")
             description = self.meta.get("description")
             if not description or description in descriptions:
                 errors.append(f"Missing or reused description for {self.route}")
@@ -48,15 +70,25 @@ class Links(HTMLParser):
             errors.append(f"{self.route} has canonical {self.canonical}")
 
     def handle_data(self, data):
+        if self.in_title:
+            self.title += data
         if self.read_schema:
             self.schema = json.loads(data)
 
     def handle_endtag(self, tag):
+        if tag == "title":
+            self.in_title = False
         if tag == "script":
             self.read_schema = False
 
     def handle_starttag(self, tag, attrs):
         fields = dict(attrs)
+        if tag == "title":
+            self.in_title = True
+        if tag == "h1":
+            self.h1 += 1
+        if "id" in fields:
+            anchors[self.file].add(fields["id"])
         if tag == "link" and fields.get("rel") == "icon":
             self.icon = fields.get("href"), fields.get("sizes")
         if tag == "meta":
@@ -71,12 +103,16 @@ class Links(HTMLParser):
             self.canonical = fields["href"]
             return
         link = fields.get("href") or fields.get("src")
-        if not link or link.startswith("#"):
+        if not link:
             return
         url = urlparse(urljoin(SITE + self.route.lstrip("/"), link))
         if url.hostname != "arvadio.github.io":
             return
         target = ROOT / unquote(url.path).lstrip("/")
+        if url.fragment and tag == "a":
+            page = target / "index.html" if target.is_dir() else target
+            if page.suffix == ".html":
+                references.append((self.route, page, unquote(url.fragment)))
         if not target.is_file() and not (target / "index.html").is_file():
             errors.append(f"{self.route} links to missing {link}")
 
@@ -123,6 +159,9 @@ listed = set()
 for loc in ET.parse(ROOT / "sitemap-index.xml").iterfind(".//{*}loc"):
     sitemap = ROOT / loc.text.removeprefix(SITE)
     listed.update(url.text for url in ET.parse(sitemap).iterfind(".//{*}loc"))
+for source, target, fragment in references:
+    if fragment not in anchors.get(target, set()):
+        errors.append(f"{source} links to missing {target}#{fragment}")
 if listed != pages:
     errors.append(f"Sitemap and canonical URLs differ: {listed ^ pages}")
 if errors:

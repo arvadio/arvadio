@@ -5,6 +5,7 @@ import {
   useExternalStoreRuntime,
   ThreadPrimitive as T,
   MessagePrimitive as M,
+  MessagePartPrimitive as Part,
   ComposerPrimitive as C,
   AttachmentPrimitive as A,
   SimpleTextAttachmentAdapter,
@@ -74,7 +75,7 @@ const chatPath = (id: string) => "chat?" + new URLSearchParams({ id });
 const RichText = lazy(() => import("./Markdown"));
 function Markdown() {
   return (
-    <Suspense fallback={<span className="muted">Formatting…</span>}>
+    <Suspense fallback={<Part.Text smooth={false} className="prose whitespace-pre-wrap" />}>
       <RichText />
     </Suspense>
   );
@@ -239,6 +240,7 @@ function Review({
 }
 import Inspector from "./Inspector";
 function Room({
+  initial,
   config,
   id,
   onChange,
@@ -247,11 +249,12 @@ function Room({
 }: {
   config: Config;
   id: string;
-  onChange: (id: string) => void;
+  initial?: Row;
+  onChange: (id: string, draft?: Row) => void;
   refresh: () => void;
   fail: (s: string) => void;
 }) {
-  const [row, set] = useState<Row>();
+  const [row, set] = useState<Row | undefined>(initial);
   const [sending, lock] = useState(false);
   const mounted = useRef(true);
   const busy = row?.status === "running";
@@ -265,7 +268,7 @@ function Room({
   }
   useEffect(() => {
     mounted.current = true;
-    if (id) void load();
+    if (id && !initial) void load();
     return () => {
       mounted.current = false;
     };
@@ -362,9 +365,21 @@ function Room({
         : undefined;
       const body = { id: target, execution: previous, ...data };
       submission = { target, key, body, previous };
-      await api("run", "POST", body, key);
+      const accepted = await api<{ execution: string }>("run", "POST", body, key);
       if (!mounted.current) return;
-      if (!id) onChange(target);
+      // Subscribe as soon as the server admits a normal turn. Resume and
+      // regeneration can change history, so reload those authoritative rows.
+      if ("prompt" in data && typeof data.prompt === "string" && accepted.execution) {
+        const draft: Row = {
+          id: target, title: row?.title ?? config.playground.new_chat,
+          pinned: row?.pinned ?? false, history: row?.history ?? [],
+          surfaces: row?.surfaces, traceEnabled: row?.traceEnabled,
+          status: "running", execution: accepted.execution,
+          partial: "", draft: data.prompt, events: [], waiting: [],
+        };
+        if (id) set(draft);
+        else onChange(target, draft);
+      } else if (!id) onChange(target);
       else await load();
       refresh();
     } catch (e) {
@@ -666,7 +681,9 @@ function App() {
     media.addEventListener("change", resize);
     return () => media.removeEventListener("change", resize);
   }, []);
-  function choose(next: string) {
+  const [starter, setStarter] = useState<Row>();
+  function choose(next: string, draft?: Row) {
+    setStarter(draft);
     sessionStorage.setItem("lastChat", next);
     select(next);
     fail("");
@@ -938,6 +955,7 @@ function App() {
             key={id}
             id={id}
             config={config}
+            initial={starter?.id === id ? starter : undefined}
             onChange={choose}
             refresh={refresh}
             fail={fail}

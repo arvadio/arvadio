@@ -76,3 +76,33 @@ Use a provider with token streaming. For a provider that only sends a final mess
 Use the [offline three-chunk generator](/runtime/) to isolate transport from the provider. If its phrases arrive separately, compare the provider stream with the graph's messages events. If the graph produces deltas but the interface only shows the final reply, check stream_nodes, nostream tags, output mapping and proxy buffering in that order. A callable returning one string has no earlier chunk to publish.
 
 A saved graph can show an answer that differs from its live draft. Live text uses eligible assistant chunks. The final transcript uses the saved snapshot and the history mapper. Filtering a node out of live streaming alone does not remove it from state. To hide intermediate model reasoning from chat, store approved display messages separately and expose those through a history mapper.
+
+## Native delivery on the development branch
+
+A compiled graph runs once. Arvadio requests LangGraph v2 message, state and custom events together. The SQLite path iterates `graph.stream()`. The async path uses `graph.astream()` on the configured event loop or a worker loop where supported. In a streaming LangGraph run, a node can call `llm.invoke(state["messages"])` and still produce message chunks if the model supports streaming and callback propagation. A provider returning one completed message gives the UI one update.
+
+Each public text fragment comes from the framework. Arvadio checks `stream_nodes` and the `nostream` tag, keeps display tool arguments out of the text and reports tool activity separately. Reasoning blocks stay out of public reply text. A custom progress event can update Activity while an external tool is running. If your graph uses several agents, select the public writer and map the final history to the same public outputs.
+
+### From model to browser
+
+1. The run endpoint admits the request and returns an execution ID. The client opens `/api/events` with the chat and execution IDs.
+2. For a connected client on the same server, the worker publishes each available text delta to a local feed before submitting a storage snapshot. The feed is scoped to the authenticated owner, chat and execution. The browser can paint plain text while Markdown formatting loads. Several deltas may arrive within one browser paint.
+3. The writer keeps at most one outstanding snapshot and one latest cumulative draft per execution. It flushes pending text before committing the terminal status, including on cancellation and exceptions. The graph's own checkpointer and callbacks can still add latency.
+4. Treat SSE IDs as opaque. Reconnect using Last-Event-ID. Apply `delta` by appending and `replace` by replacing the draft. A slow consumer can receive a complete replacement after falling behind the 256-event live window. When the run finishes, load the authoritative transcript. Never rerun the agent to recover a broken stream.
+5. A different replica reads the durable log. It can deliver grouped updates and has a separate replay cursor. Cloudflare Quick Tunnel clients poll for snapshots because that service does not support SSE. Use a direct connection or an SSE-capable reverse proxy to measure native delivery. The supplied Nginx configuration disables response buffering.
+
+### Plain Python and other SDKs
+
+```python
+import arvadio
+
+def progress(question):
+    yield "Checking available records…\n\n"
+    yield lookup_records(question)  # your existing function returning text
+
+arvadio.serve(progress, stream=True)
+```
+
+A generator can send a first update before a slow lookup. A function returning one string, a structured `output_mapper` or a non-streaming SDK call finishes before text is available. Arvadio does not animate a finished string into fake tokens.
+
+The [SDK adapter guide](/compatibility/) distinguishes final-output adapters from native text streams. Verify that all emitted text can be shown to the user before enabling streaming for a tool-using agent.

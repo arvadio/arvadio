@@ -1,17 +1,19 @@
 // Search only a local, build-time vocabulary. Never send input to a service.
 const topics = [
   ['Generative UI','interactive','generative ui|generativeui|create custom app|create mini app'],
-  ['Rendering and schema validation','errors/#ui01','render ui|renderui|tool use failed|toolusefailed|schema version|schemaversion|missing schema version|tool call failed|model only returns text|not showing chart|ui not generated'],
+  ['Rendering and schema validation','errors/#ui01','render ui|renderui|tool use failed|toolusefailed|schema version|schemaversion|missing schema version|tool call failed|model only returns text|not showing chart|ui not generated|tool call validation failed|component not rendering|invalid props|generative ui not working|schema error|tool calling error'],
   ['Response parity and system prompts','interactive/#why-a-response-can-differ','system prompt|response different|different response|generic response|prompt injection|tool description|answer shorter'],
-  ['Streaming responses','streaming','stream|streaming|all at once|word by word|stops halfway|token by token'],
-  ['Saved conversations','chat-history','threads|chat not saving|old chats disappeared|conversation resets|checkpointer|sqlite|chat history'],
+  ['Streaming responses','streaming','stream|streaming|all at once|word by word|stops halfway|token by token|stream stops|reconnect failed|streaming not working'],
+  ['Saved conversations','chat-history','threads|chat not saving|old chats disappeared|conversation resets|checkpointer|sqlite|chat history|threads not saving|history missing'],
   ['Provider setup and limitations','providers','groq|chatgroq|open ai|chat openai|gpt|gemini|google genai|anthropic|claude|ollama|llama|chatgoogle generative ai'],
-  ['Forms and submission','components/#inputs-and-local-calculations','form|collect user details|submit button|input fields'],
+  ['Forms and submission','components/#inputs-and-local-calculations','form|collect user details|submit button|input fields|form submit not working'],
   ['Charts and plots','components/#charts-and-structured-content','bar graph|plot data|graph not displaying|chart|charts'],
   ['Inspect a run','diagnostics','inspector|agent is doing|tool arguments|activity'],
   ['Start a local server','cli','not starting|website not opening|address already in use|port already in use|connection refused|cloudflare'],
-  ['Install the package','installation','module not found|no module named|pip install|uv add|modulenotfounderror'],
-  ['Configuration and versions','reference','unexpected keyword argument|parameter not working|unknown option|create app'],
+  ['Install the package','installation','module not found|no module named|pip install|uv add|modulenotfounderror|install error|import error'],
+  ['Configuration and versions','reference','unexpected keyword argument|parameter not working|unknown option|create app|type error|typeerror'],
+  ['Database access','errors/#db01','database locked|database is locked|sqlite error|operationalerror|database disk image is malformed'],
+  ['Timeouts and connections','errors/#net01','timeout|readtimeout|apitimeouterror|connection timed out'],
   ['Error diagnosis','errors','400|401|403|404|429|500|502|503|error|exception|traceback'],
   ['LangGraph','first-graph','lang graph|langgraph'],
   ['LangChain','first-chain','lang chain|langchain']
@@ -45,6 +47,10 @@ export function lookup(raw,catalog,approx=true) {
   }
   for(const [name,route] of Object.entries(catalog)){
     const key=normalize(name)
+    if(name.length>32){
+      if(clean.includes(name) || padded.includes(' '+key+' ')) offer('Troubleshoot '+route.split('#').at(-1).toUpperCase(),route,160)
+      continue
+    }
     if(!key) continue
     const exact=clean.trim()===name || clean.trim()==='arvadio.'+name
     const code=/^[A-Z]+\d\d$/.test(name)

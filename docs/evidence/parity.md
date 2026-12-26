@@ -28,3 +28,20 @@ With the inference benchmark dependencies and pinned SmolLM2 assets, run `PYTHON
 - SEO 1–5 and 16–21 partial. Local homepage title changed from Arvadio - Build beyond the prototype. to Arvadio — AI Agent Development Toolkit. Preserved the slogan. Deployment checks, external recrawl, package metadata publication and search appearance remain separate.
 - SEO 6–15 and 22–25 partial. Added generated local lookup alongside Pagefind. Node smoke corpus covers 157 catalog keys and 22 variants. Chromium at 375 and 1280 px exercises pasted synthetic errors and correction opt-out. Complete exact-error inventory, held-out accuracy, accessibility and external monitoring remain open. SEO 26–27 evidence review pending.
 - Baseline verification before the native transport revision: 304 passed, two warnings, disposable PostgreSQL. Browser smoke passed for streaming, reload, cancellation, forms and motion. Local site check passed for 57 HTML pages. Neither the 90% nor the 95% model gate is established. No release approval.
+
+## Zero-instruction model runs
+
+The original 100 cases completed with a simple schema, Q4 CPU inference, greedy decoding, no thinking and a 192-token cap. Each model saw the same 40 ordinary and 60 display requests. The SDK offered tools on 20 ordinary turns. Neither model attempted a display on those 40 turns. Functional browser validation of these generated displays remains separate.
+
+| Model | Correct selection | First valid requested display | After deterministic correction |
+|---|---:|---:|---:|
+| Qwen3 0.6B | 57/100 | 13/60 | 13/60 |
+| Qwen3 1.7B | 82/100 | 35/60 | 35/60 |
+
+Both failed the initial gate. The smaller model missed 15 component types, produced 15 malformed envelopes, four incomplete or multiple calls, four validation failures and eight text replies. The larger model had 12 malformed envelopes, seven validation failures and five text replies. Both also missed one German compound chart request because the router did not offer a tool. The revised router recognizes compound chart names. Tool schemas now explain the difference between chart type and style and require flat records. The original scores remain unchanged until a fresh matched run finishes. Hosted providers unverified.
+
+## Native transport checkpoint
+
+The original 50 ms persistence throttle lost the last text on fast completions. The first repair flushed the tail. The revised same-process feed publishes available text before background snapshots and replays recent events, with replacement on overflow. Cross-process streams still use the durable polling path. A failure-handling regression during development caused nine test failures. Restoring the caught exception and flushing pending text on error corrected the failure path.
+
+The first three [ungated observations](native-stream.jsonl) use milliseconds from each route's start. The controlled test independently verified visible text before the second fragment, delivery while a draft write was held, one invocation per route, correct final text and reload. Browser DOM timing measures visible text insertion, not physical display paint. The local model fixture used invoke inside a SQLite graph. Concurrent async generators, interruption, cancellation, overflow and an async two-node graph have separate regressions. A full multi-host rerun on the eventual candidate is pending.

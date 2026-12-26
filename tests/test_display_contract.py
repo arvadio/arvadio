@@ -405,3 +405,13 @@ def test_startup_catalog(capsys):
             key in text
             for key in ["create_custom_app", "create_mini_app", "chart", "slider"]
         )
+
+
+@pytest.mark.parametrize(
+    "term", ["Balkengrafik", "Liniendiagramm", "Säulendiagramme", "Kreisgrafiken"]
+)
+def test_chart_compounds(term):
+    from arvadio._ui.simple import requested
+
+    assert requested(f"Zeige eine {term} für den Umsatz") == {"chart"}
+    assert not requested("Das Grafikteam ist im Büro.")

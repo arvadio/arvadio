@@ -401,7 +401,7 @@ def ui_call(message):
     )
 
 
-def business_turn(reply):
+def without_display_calls(reply):
     # ToolNode dispatches every normalized call. Keep the original business IDs
     # and provider reasoning blocks but never forward a display as an action.
     def actions(calls):
@@ -420,11 +420,6 @@ def business_turn(reply):
                 and block.get("name") in UI_NAMES
             )
         ]
-    if active := runtime.get():
-        active.progress(
-            "UI01 · Display skipped while your graph handles a business tool. Request the display after the tool result.",
-            "warning",
-        )
     return reply.model_copy(
         update={
             "tool_calls": actions(reply.tool_calls),
@@ -434,6 +429,15 @@ def business_turn(reply):
             "response_metadata": {**reply.response_metadata, "arvadio_ui": []},
         }
     )
+
+
+def business_turn(reply):
+    if active := runtime.get():
+        active.progress(
+            "UI01 · Display skipped while your graph handles a business tool. Request the display after the tool result.",
+            "warning",
+        )
+    return without_display_calls(reply)
 
 
 def final_ui(message):
@@ -648,22 +652,11 @@ def invoke_ui(
                 if call["name"] == "render_ui":
                     call = {**call, "args": {"spec": item["spec"]}}
                 calls.append(call)
-            return AIMessage(
-                content=reply.text
-                or item["spec"].get("props", {}).get("label")
-                or "Interactive result",
-                id=reply.id,
-                usage_metadata=reply.usage_metadata,
-                response_metadata={
-                    **reply.response_metadata,
-                    **(
-                        {"arvadio_component": item["component"]}
-                        if item and "component" in item
-                        else {}
-                    ),
-                    "arvadio_ui": calls,
-                },
-            )
+            cleaned = without_display_calls(reply)
+            metadata = {**reply.response_metadata, "arvadio_ui": calls}
+            if item and "component" in item:
+                metadata["arvadio_component"] = item["component"]
+            return cleaned.model_copy(update={"response_metadata": metadata})
     if active and active.stop.drain_requested:
         return AIMessage(content="", response_metadata={"arvadio_ui": []})
     if not retry_allowed(model, registry):
