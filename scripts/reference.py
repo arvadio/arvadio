@@ -72,6 +72,15 @@ for public in arvadio.__all__:
     if callable(value):
         for name in inspect.signature(value).parameters:
             routes.setdefault(name, "reference")
+# Resolve documented argument names against the sections that describe them.
+# Only existing API entries are eligible, so a prose example cannot add an API.
+for line in Path("website/src/content/docs/api-internals.md").read_text().splitlines():
+    if line.startswith("## "):
+        section = re.sub("[^a-z0-9 ]", "", line[3:].lower()).replace(" ", "-")
+    elif line.startswith("| `"):
+        for param in re.findall(r"`(\w+)`", line.split("|")[1]):
+            if param in routes and routes[param] == "reference":
+                routes[param] = "api-internals/#" + section
 for kind in KINDS:
     routes.setdefault(kind, "components")
 for code in re.findall(

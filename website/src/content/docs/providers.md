@@ -81,3 +81,24 @@ Streaming, structured output and tool calling are independent capabilities. Veri
 1. Choose a local Ollama model already installed on your machine and send a greeting.
 2. Switch CHAT_MODEL to a hosted integration after installing its provider package. Restart to load the new setting.
 3. Send the same short prompt to both models. Compare response time and tool support separately.
+
+## Evaluate another model or endpoint
+
+Qwen and Llama identify model families. Ollama and other inference servers decide which model tags, chat templates and tool formats are available locally. First test a plain answer, then a single schema-bound tool call and a streamed response using the same local runtime. A supported model name alone cannot establish that a server accepts the display schema.
+
+For DeepSeek, Hugging Face, OpenRouter, Cohere or an OpenAI-compatible endpoint, use your provider's maintained SDK or integration. For Azure OpenAI, Amazon Bedrock or Vertex AI, configure the deployment, region and credentials in your application. Arvadio does not provision those services. These names are discovery guidance. Live compatibility remains unverified.
+
+For example, if your existing SDK application already exposes a generator of public text deltas, connect that function directly.
+
+```python
+import arvadio
+from main import stream_answer
+
+def reply(question):
+    for delta in stream_answer(question):
+        yield delta
+
+arvadio.serve(reply, stream=True)
+```
+
+The example expects strings containing new text only. If the SDK emits whole snapshots, map them using its documented event format. Do not forward reasoning, tool arguments or private tracing payloads as answer text. If the endpoint provides only a final string, return that string once.
