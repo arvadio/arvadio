@@ -107,11 +107,12 @@ for (const file of readdirSync(docs, { recursive: true }).sort()) {
     return line.replace(/^<LinkCard title="([^"]+)" description="([^"]+)" href="([^"]+)" \/>$/, '- [$1]($3): $2')
       .replaceAll('](/', '](' + root)
   }).join('\n').trim()
-  const guide = `# ${title}\n\nSource: ${root}${route}\n\n${description}\n\n${body}\n`
+  const article = body.startsWith(description) ? body : description + '\n\n' + body
+  const guide = `# ${title}\n\nSource: ${root}${route}\n\n${article}\n`
   mkdirSync(dirname('dist/' + path), {recursive:true})
   writeFileSync('dist/' + path, guide)
   full.push(guide)
-  if (['quickstart','diagnostics','runtime','api-internals','components','examples','support-desk','meridian','first-graph','chat-history','cli','errors'].includes(slug)) assistant.push(guide)
+  if (['overview','quickstart/existing','quickstart/langgraph','quickstart/openai','configuration','persistence','threads','streaming','tool-activity','debugging','debugging/streaming-history','generative-ui/langgraph','generative-ui/debugging','generative-ui/custom-tools','uploads','run-controls','sharing','quickstart','diagnostics','runtime','api-internals','components','examples','support-desk','meridian','first-graph','chat-history','cli','errors'].includes(slug)) assistant.push(guide)
 }
 const index = [...groups].map(([name, links]) => '## ' + name + '\n\n' + links.join('\n'))
 const offline = assistant.join('\n---\n\n')

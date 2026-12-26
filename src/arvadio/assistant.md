@@ -555,8 +555,6 @@ Source: https://arvadio.github.io/cli/
 
 Run a Python file with project-specific server settings.
 
-Run a Python file with project-specific server settings.
-
 ## Run the example
 
 From the project directory, run `uv run arvadio run app.py --no-share --port 8700 --no-browser` and open http://127.0.0.1:8700.
@@ -793,6 +791,156 @@ Configure `assets={"manual": "/docs/manual.pdf"}` in serve and make that same-or
 5. A confirmed submit uses POST /api/run and a request key. The server verifies the action before constructing a new prompt beginning with Submitted form. This differs from resuming a LangGraph interrupt, which uses a pending interrupt ID.
 
 If a widget becomes text, follow [the diagnostic walkthrough](https://arvadio.github.io/diagnostics/). For transport integrations see the [component schema](https://arvadio.github.io/ui-component-v1.json), [state schema](https://arvadio.github.io/ui-state-v1.json) and [action schema](https://arvadio.github.io/ui-action-v1.json).
+
+---
+
+# Playground configuration
+
+Source: https://arvadio.github.io/configuration/
+
+Choose which settings belong in Python, which belong to the launcher and which change the workflow.
+
+## Try it locally
+
+Use [Python 3.11–3.14 with Arvadio installed](https://arvadio.github.io/installation/). This example runs locally without a provider account.
+
+**app.py**
+
+```python
+import arvadio
+
+def lookup(order):
+    status = {"A104": "Packed", "B225": "In transit"}
+    return status.get(order.strip().upper(), "Order not found.")
+
+arvadio.serve(
+    lookup, title="Fulfillment", suggestions=["A104", "B225"],
+    stream=False, threads=True, max_chars=100,
+)
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+## Check the result
+
+Choose **B225**. Expect **In transit**. Change the title and restart. The lookup code and returned value stay the same.
+
+## How it works
+
+The launcher imports your file and resolves server options. Arvadio validates the application configuration before creating routes. The client reads public values such as the title and suggestions. Server-side limits still apply when another client makes a request.
+
+| Goal | Options | Guide |
+|---|---|---|
+| Choose visible text | `stream`, `stream_nodes` | [Streaming](https://arvadio.github.io/streaming/) |
+| Reopen chats | `threads`, `history`, `db`, `storage` | [Persistence](https://arvadio.github.io/persistence/) |
+| Adapt a graph | `input_mapper`, `output_mapper`, `file_mapper` | [Python options](https://arvadio.github.io/api-internals/) |
+| Add views | `generative_ui`, `components`, `assets` | [Display tools](https://arvadio.github.io/interactive/) |
+
+## If it fails
+
+For an unexpected keyword error, run `python -c "import arvadio; print(arvadio.__version__, arvadio.__file__)"` in the launch environment. Compare the installed release with the reference below.
+
+## Next steps
+
+[All settings and defaults](https://arvadio.github.io/api-internals/) · [Release signature](https://arvadio.github.io/releases/0.11.0/signatures.md) · [CLI flags](https://arvadio.github.io/cli/)
+
+---
+
+# Developer Inspector
+
+Source: https://arvadio.github.io/debugging/
+
+Trace a timeout with a controlled example before debugging a real provider.
+
+## Try it locally
+
+Use [Python 3.11–3.14 with Arvadio installed](https://arvadio.github.io/installation/). This example runs locally without a provider account.
+
+**app.py**
+
+```python
+import arvadio
+
+def lookup(sku):
+    if sku.strip() == "timeout":
+        raise TimeoutError("Simulated inventory timeout")
+    return "Inventory service reachable"
+
+arvadio.serve(lookup, debug=True, host="127.0.0.1")
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+## Check the result
+
+Send **timeout**, then **T12**. Compare the failed turn with the successful one. Record the run ID and NET01 on the failure. The second request should return **Inventory service reachable**.
+
+## How it works
+
+Arvadio separates the short user-facing hint from local diagnostics. On the development branch open **Developer trace** to inspect the selected execution. The STREAM entry reports text timing at the server. Model usage can be unavailable for a Python function. A zero chunk count alone does not identify a provider fault.
+
+## If it fails
+
+Keep debug sessions on loopback. If the trace is unavailable check the installed version, debug flag and browser ownership. Production and shared environments may restrict access. Never put credentials into an error reproduction.
+
+## Next steps
+
+[Export a safe report](https://arvadio.github.io/debugging/reports/) · [Provider diagnostics](https://arvadio.github.io/diagnostics/) · [Errors by code](https://arvadio.github.io/errors/)
+
+---
+
+# Streaming and history failures
+
+Source: https://arvadio.github.io/debugging/streaming-history/
+
+Compare terminal and browser answers using the same input history and observe where output diverges.
+
+## Try it locally
+
+Use [Python 3.11–3.14 with Arvadio installed](https://arvadio.github.io/installation/). This example runs locally without a provider account.
+
+**app.py**
+
+```python
+import arvadio
+from langchain_core.messages import AIMessage
+from langgraph.graph import START, MessagesState, StateGraph
+from langgraph.checkpoint.memory import InMemorySaver
+
+def count(state):
+    turns = sum(m.type == "human" for m in state["messages"])
+    return {"messages": [AIMessage(content=f"Question {turns}")]}
+
+builder = StateGraph(MessagesState)
+builder.add_node("count", count)
+builder.add_edge(START, "count")
+app = builder.compile(checkpointer=InMemorySaver())
+arvadio.serve(app, history="browser", stream=True)
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+## Check the result
+
+Send **Hello**, then **What changed?** in the same chat. Expect **Question 2**. Start a new chat and send only **What changed?**. Expect **Question 1**. Same final input, different state.
+
+## How it works
+
+A terminal loop with a hardcoded thread ID may carry a greeting or earlier instructions. Browser conversations can use different IDs. For parity use isolated copies of one checkpoint, the same model settings and identical messages in order. Record the native chunks, graph final value, SSE events and browser text independently.
+
+## If it fails
+
+If the final state is complete but the browser text is short, inspect SSE reconnects and proxy buffering. If the model stopped early, inspect its finish reason. Preserve the original credentials and prompts privately. Never assume an unexpected answer proves injection.
+
+## Next steps
+
+[Streaming](https://arvadio.github.io/streaming/) · [SQLite history](https://arvadio.github.io/chat-history/)
 
 ---
 
@@ -1460,6 +1608,162 @@ With manual binding, a provider can reject the request before your node returns 
 
 ---
 
+# Custom display tools
+
+Source: https://arvadio.github.io/generative-ui/custom-tools/
+
+Inspect the display functions before combining them with business tools.
+
+## Try it locally
+
+Use [Python 3.11–3.14 with Arvadio installed](https://arvadio.github.io/installation/). This example runs locally without a provider account.
+
+**app.py**
+
+```python
+import arvadio
+
+catalog = {mode: arvadio.get_tools(mode) for mode in ("off", "components", "full")}
+
+def inspect_tools(mode):
+    if mode not in ("off", "components", "full"):
+        return "Choose off, components or full."
+    names = [t["function"]["name"] for t in catalog[mode]]
+    return ", ".join(names) or "No display tools"
+
+arvadio.serve(inspect_tools, suggestions=["off", "components", "full"])
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+## Check the result
+
+Choose **off**. Expect **No display tools**. Components includes `render_ui`. Full also includes the app tools. No model call is required.
+
+## How it works
+
+The example builds its catalog at startup. Inside a live run, `get_tools()` respects the active mode, permissions and client capabilities. Do not reuse a global catalog to bypass those filters.
+
+For explicit binding use `bound = llm.bind_tools([lookup_order, *arvadio.get_tools("components")])`, where lookup_order is a LangChain tool. Keep the definitions aligned with the server mode. These are display schemas. A business executor must handle only business calls.
+
+## If it fails
+
+Avoid name collisions. Do not force a tool choice on ordinary turns. If a provider rejects a schema inspect its support for nested objects and optional parameters. Prefer the graph wrapper when you want the server to choose available tools.
+
+## Next steps
+
+[Graph wrapper](https://arvadio.github.io/generative-ui/langgraph/) · [Custom components](https://arvadio.github.io/generative-ui/custom-components/)
+
+---
+
+# Debug a missing display
+
+Source: https://arvadio.github.io/generative-ui/debugging/
+
+Reproduce a rejected display without rerunning a production workflow.
+
+## Try it locally
+
+Use [Python 3.11–3.14 with Arvadio installed](https://arvadio.github.io/installation/). This example runs locally without a provider account.
+
+**app.py**
+
+```python
+import arvadio
+
+def lookup(order):
+    status = {"A104": "Packed", "B225": "In transit"}
+    return status.get(order.strip().upper(), "Order not found.")
+
+arvadio.serve(lookup, debug=True, generative_ui="components")
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+## Check the result
+
+Send **A104**. Expect **Packed**. This function cannot emit a model tool call. Enabling components alone cannot turn a string into a widget. On the development branch open the Inspector and use the display validator to try a valid chart and then a missing axis.
+
+## How it works
+
+Check four boundaries in order. Was the tool offered? Did the model call it? Did the server accept the arguments? Did the browser render the returned tree? UI01 can accompany a completed text turn. A provider rejecting the request before generation may leave no usable text.
+
+## If it fails
+
+Check the configured mode, supported client, provider response and field path. For a schema-valid view with wrong values, [verify display data](https://arvadio.github.io/interactive/#verify-display-data-against-a-trusted-source). Never repeat a graph with side effects just to obtain a chart.
+
+## Next steps
+
+[Error codes](https://arvadio.github.io/errors/) · [Developer Inspector](https://arvadio.github.io/debugging/)
+
+---
+
+# Use UI inside LangGraph
+
+Source: https://arvadio.github.io/generative-ui/langgraph/
+
+Bind display tools at the model call inside an existing graph and keep a single model invocation.
+
+## Try it locally
+
+If you have a tool-capable model called `llm` in `main.py`, keep it. Otherwise install `arvadio`, `langchain` and your [provider package](https://arvadio.github.io/providers/). Configure its credentials and set `CHAT_MODEL` to the provider and model ID, for example `openai:gpt-4.1-mini`. Model requests can incur charges.
+
+**main.py**
+
+```python
+import os
+from langchain.chat_models import init_chat_model
+
+llm = init_chat_model(os.environ["CHAT_MODEL"])
+```
+
+Save the launcher alongside it.
+
+**app.py**
+
+```python
+from main import llm
+import arvadio
+from langgraph.graph import START, MessagesState, StateGraph
+
+model = arvadio.ui(llm)
+
+def respond(state):
+    return {"messages": [model.invoke(state["messages"])]}
+
+graph = StateGraph(MessagesState)
+graph.add_node("reply", respond)
+graph.add_edge(START, "reply")
+app = graph.compile()
+arvadio.serve(app, generative_ui="components")
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+## Check the result
+
+Ask for **a bar chart of Monday 2 and Tuesday 5**. Verify the labels and values. Check your model trace for a single invocation.
+
+## How it works
+
+The graph owns the model call. The wrapper can use the active display configuration at invocation time. Return the whole AIMessage so metadata survives the graph reducer. Extracting only content can discard a tool-only reply. To permit generated previews change the serve mode to `"full"`.
+
+## If it fails
+
+If a business ToolNode tries to execute a display call, separate the two kinds of call before routing. Preserve business calls and their matching results. Do not execute the entire graph again to obtain a view.
+
+## Next steps
+
+[Tool definitions](https://arvadio.github.io/generative-ui/custom-tools/) · [Diagnose a missing view](https://arvadio.github.io/generative-ui/debugging/)
+
+---
+
 # Build a finance dashboard with LangGraph
 
 Source: https://arvadio.github.io/meridian/
@@ -1521,6 +1825,107 @@ model = arvadio.ui(llm)
 The model now needs a source for the numbers. For a practice run, send “Chart monthly revenue for Oct 36600, Nov 38300, Dec 42800.” For company data, have an authorized [lookup tool](https://arvadio.github.io/langchain/tools/) select the rows before the display node. Compute financial totals in Python and compare the output with those totals. A model can miscopy a figure.
 
 If you see text instead of a chart, open Activity and check [UI01](https://arvadio.github.io/errors/#ui01). For the underlying message format see [interactive tools](https://arvadio.github.io/first-graph/#interactive-tools).
+
+---
+
+# What is Arvadio?
+
+Source: https://arvadio.github.io/overview/
+
+Choose a starting point for an existing Python agent, a new LangGraph workflow or an offline chat. Trace the first request from browser to Python.
+
+Arvadio is an AI Agent Development Toolkit. Run an existing Python workflow in a browser, follow its tool calls and inspect how it responds before sharing it.
+
+## Choose your starting point
+
+
+- [I have an agent](https://arvadio.github.io/quickstart/existing/): Import a callable or compiled graph without rebuilding it.
+- [I want a local demo](https://arvadio.github.io/quickstart/): Run a working order lookup with no account or API key.
+- [I use LangGraph](https://arvadio.github.io/quickstart/langgraph/): Watch a graph retain state across turns.
+- [I use ChatOpenAI](https://arvadio.github.io/quickstart/openai/): Stream a model response with your own credentials.
+
+
+## Follow one request
+
+Install with `pip install arvadio` or `uv add arvadio`. Save this as `app.py`.
+
+**app.py**
+
+```python
+import arvadio
+
+def route(question):
+    return "Billing team" if "invoice" in question.lower() else "Support team"
+
+arvadio.serve(route, suggestions=["Where is my invoice?"])
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+1. Select **Where is my invoice?** in the browser. The client submits the message for the active thread.
+2. The Python server invokes your function. Here a string check chooses the answer. No model runs.
+3. The client displays **Billing team**. Ask **Can I change my address?** to take the other branch.
+4. Replace the function with your own workflow. Your application still owns retrieval, model selection, prompts and business actions.
+
+## What to inspect next
+
+| Question | Where to look |
+|---|---|
+| Why did the answer arrive all at once? | [Streaming and buffering](https://arvadio.github.io/streaming/) |
+| Where are my previous messages? | [Threads](https://arvadio.github.io/threads/) and [storage](https://arvadio.github.io/persistence/) |
+| Can the user approve a write? | [Human-in-the-loop](https://arvadio.github.io/workflows/) |
+| Why did a chart become text? | [Display diagnostics](https://arvadio.github.io/generative-ui/debugging/) |
+| Can I open it on a phone? | [Sharing and privacy](https://arvadio.github.io/sharing/) |
+
+Check [your installed version](https://arvadio.github.io/versions/) before using development-only examples. Keep the local server private while testing with customer data.
+
+---
+
+# Persistence and storage
+
+Source: https://arvadio.github.io/persistence/
+
+Decide where to store UI history, graph checkpoints and facts shared across conversations.
+
+## Try it locally
+
+Use [Python 3.11–3.14 with Arvadio installed](https://arvadio.github.io/installation/). This example runs locally without a provider account.
+
+**app.py**
+
+```python
+import arvadio
+
+def lookup(order):
+    status = {"A104": "Packed", "B225": "In transit"}
+    return status.get(order.strip().upper(), "Order not found.")
+
+arvadio.serve(lookup, history="browser", storage="orders-ui.sqlite3")
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+## Check the result
+
+Send **A104**, stop the server and start it again in the same folder. Use the original browser profile and address. Reopen the order and check the saved answer.
+
+## How it works
+
+Arvadio storage tracks conversation metadata and execution state. A plain function receives the current input. Saving the transcript does not give that function memory. A compiled graph uses its own checkpointer for resumable state. A LangGraph store is a separate location for longer-lived application data.
+
+Use `storage=":memory:"` for disposable UI storage. For old checkpoints, use [personal history](https://arvadio.github.io/chat-history/) with your existing connection. `thread_ids` supplies IDs and `history_mapper` maps nonstandard graph state into visible turns.
+
+## If it fails
+
+A new empty file often means a changed working directory. Resolve the path before reopening. Do not delete a database to fix a missing sidebar. Check independent retention policies for UI records, source documents and graph checkpoints.
+
+## Next steps
+
+[Saver choices](https://arvadio.github.io/memory/savers/) · [Async databases](https://arvadio.github.io/memory/async/) · [Private sharing](https://arvadio.github.io/sharing/)
 
 ---
 
@@ -1596,6 +2001,198 @@ arvadio.serve(app, title="Support desk")
 A plain function sees the latest message. For free-form questions like “Where is B225?”, try [the LangGraph shipment example](https://arvadio.github.io/examples/). For follow-up questions that refer to earlier messages, add a [checkpointer](https://arvadio.github.io/memory/savers/). Before using real customer data, check that the signed-in customer can access each requested order.
 
 [Build a LangChain workflow](https://arvadio.github.io/first-chain/) · [Build a graph](https://arvadio.github.io/first-graph/) · [Troubleshoot startup](https://arvadio.github.io/troubleshooting/)
+
+---
+
+# Connect an existing agent
+
+Source: https://arvadio.github.io/quickstart/existing/
+
+Keep your agent code in its current module and launch Arvadio from a separate entry point.
+
+## Try it locally
+
+Install Arvadio in the same environment as your project. Export your existing callable, runnable or compiled graph as `app`. For a working offline example, copy the [counting graph](https://arvadio.github.io/quickstart/langgraph/) into `main.py` without its last serve call. Keep this file beside `main.py`.
+
+For a minimal two-file check, use this temporary agent in a fresh directory. Skip this file when your project already exports `app`.
+
+**main.py**
+
+```python
+def app(question):
+    return "Billing" if "invoice" in question.lower() else "Support"
+```
+
+Save this launcher next to your agent.
+
+**app.py**
+
+```python
+from main import app
+import arvadio
+
+arvadio.serve(agent=app, stream=True, threads=True)
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+## Check the result
+
+Send a question your terminal agent already handles. Compare one turn with a fresh terminal session. Reopen the same chat for a follow-up.
+
+## How it works
+
+Importing main executes its top-level statements. Keep graph construction there and move terminal input loops under `if __name__ == "__main__":`. Arvadio accepts the existing compiled object. It does not need another model to show a text answer. Graph memory still depends on the graph’s own checkpointer.
+
+## If it fails
+
+If startup waits at a terminal prompt, check for an unguarded input loop. If the agent expects a dictionary other than messages, map the input explicitly with [input_mapper](https://arvadio.github.io/api-internals/).
+
+## Next steps
+
+[Existing database](https://arvadio.github.io/chat-history/) · [Compare responses](https://arvadio.github.io/debugging/streaming-history/)
+
+---
+
+# Quickstart with LangGraph
+
+Source: https://arvadio.github.io/quickstart/langgraph/
+
+Watch a compiled graph remember earlier turns without sending messages to a provider.
+
+## Try it locally
+
+Use [Python 3.11–3.14 with Arvadio installed](https://arvadio.github.io/installation/). This example runs locally without a provider account.
+
+**app.py**
+
+```python
+import arvadio
+from langchain_core.messages import AIMessage
+from langgraph.graph import START, MessagesState, StateGraph
+from langgraph.checkpoint.memory import InMemorySaver
+
+def count(state):
+    turns = sum(m.type == "human" for m in state["messages"])
+    return {"messages": [AIMessage(content=f"Question {turns}")]}
+
+builder = StateGraph(MessagesState)
+builder.add_node("count", count)
+builder.add_edge(START, "count")
+app = builder.compile(checkpointer=InMemorySaver())
+arvadio.serve(app, threads=True, history="browser")
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+## Check the result
+
+Send **Hello** twice. Expect **Question 1**, then **Question 2**. Open a new chat and send it again. Expect **Question 1**.
+
+## How it works
+
+Arvadio calls the compiled graph with a human message and a thread ID. LangGraph retrieves the checkpoint for that ID. The MessagesState reducer appends each new message. Returning only the new assistant message keeps the update small. The node produces a complete message in one step.
+
+## If it fails
+
+If the count keeps restarting, check that you reuse one compiled graph and one saver. Restarting Python clears InMemorySaver. For an existing SQLite graph, keep its original saver.
+
+## Next steps
+
+[Connect SQLite](https://arvadio.github.io/chat-history/) · [Stream one node](https://arvadio.github.io/streaming/) · [Use a model in the graph](https://arvadio.github.io/first-graph/)
+
+---
+
+# Quickstart with ChatOpenAI
+
+Source: https://arvadio.github.io/quickstart/openai/
+
+Connect a chat model directly and check a streamed answer before adding a graph.
+
+## Try it locally
+
+This example can incur provider charges. For a free local walkthrough use the [offline quickstart](https://arvadio.github.io/quickstart/). Install `pip install arvadio langchain langchain-openai` or `uv add arvadio langchain langchain-openai`. Set `OPENAI_API_KEY` through your secret manager and `OPENAI_MODEL` to a chat model available to your account.
+
+**app.py**
+
+```python
+import os
+import arvadio
+from langchain.chat_models import init_chat_model
+
+model = init_chat_model("openai:" + os.environ["OPENAI_MODEL"])
+arvadio.serve(model, stream=True, title="Release notes")
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+## Check the result
+
+Ask **Rewrite “Fixed a crash on empty uploads” in plain English.** Expect a short explanation. Exact words and chunk sizes depend on the model.
+
+## How it works
+
+The openai prefix selects ChatOpenAI. LangChain reads credentials from the server environment. The browser sends a message to Arvadio. The chat model receives the conversation and produces message chunks. Arvadio sends available text to the browser and saves the completed turn. This example registers no tools.
+
+## If it fails
+
+For a missing variable, set it in the same shell that starts the server. For a 401 check credentials, for a 403 check model access and for a 429 check quota and retry timing. Never paste a key into chat or an issue.
+
+## Next steps
+
+[Other providers](https://arvadio.github.io/providers/) · [Stream timing](https://arvadio.github.io/streaming/)
+
+---
+
+# Stop, regenerate and continue
+
+Source: https://arvadio.github.io/run-controls/
+
+Cancel an unfinished reply and decide when repeating a turn is safe.
+
+## Try it locally
+
+Use [Python 3.11–3.14 with Arvadio installed](https://arvadio.github.io/installation/). This example runs locally without a provider account.
+
+**app.py**
+
+```python
+import time
+import arvadio
+
+def report(question):
+    for day in ("Monday", "Tuesday", "Wednesday"):
+        yield f"{day} checked.\n\n"
+        time.sleep(1)  # Simulate waiting for each independent read.
+
+arvadio.serve(report, stream=True, allow_regenerate=True)
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+## Check the result
+
+Send **Check this week**. Stop after Monday. Start another turn and let all three days finish. On an eligible completed reply try Regenerate.
+
+## How it works
+
+Stop requests cancellation. Blocking work can finish before Python observes the request. It cannot undo a completed API operation. Regeneration is disabled by default. A checkpointer and standard message state are required to replay eligible graph turns. Continue is available for eligible output-limit interruptions and asks for additional generation.
+
+## If it fails
+
+If a button is absent check the turn state and replay eligibility. Never use regeneration to repeat a transfer. Deduplicate writes in the application and check external state before retrying.
+
+## Next steps
+
+[Checkpoint recovery](https://arvadio.github.io/langgraph/recovery/) · [Interrupted streams](https://arvadio.github.io/debugging/streaming-history/)
 
 ---
 
@@ -1704,6 +2301,204 @@ Continue with [saved conversation discovery](https://arvadio.github.io/chat-hist
 
 ---
 
+# Sharing and privacy
+
+Source: https://arvadio.github.io/sharing/
+
+Move a local demo onto a private network without exposing the developer’s checkpoint history.
+
+## Try it locally
+
+Use [Python 3.11–3.14 with Arvadio installed](https://arvadio.github.io/installation/). This example runs locally without a provider account.
+
+**app.py**
+
+```python
+import arvadio
+
+def lookup(order):
+    status = {"A104": "Packed", "B225": "In transit"}
+    return status.get(order.strip().upper(), "Order not found.")
+
+arvadio.serve(lookup, history="browser", host="127.0.0.1")
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+## Check the result
+
+First verify **A104** locally. For a private LAN demo remove the explicit host and use `arvadio run app.py --host 0.0.0.0 --no-share`. Open the printed network address on another device, keeping any access fragment intact.
+
+## How it works
+
+Binding all interfaces makes the server reachable wherever routing and firewall rules permit. With browser history, separate clients receive separate conversation scopes. This does not enforce permissions on your application data. For a persistent graph keep its compiled saver and remove the personal `db=conn` history index. Existing personal threads stay private.
+
+## If it fails
+
+If startup reports personal database history, check for `history="local"` or `db`. For a temporary public tunnel use the [Cloudflare guide](https://arvadio.github.io/cli/#cloudflare). Anyone holding a live share link can use exposed tools. Test with synthetic data.
+
+## Next steps
+
+[Storage ownership](https://arvadio.github.io/persistence/) · [Authenticated deployment](https://arvadio.github.io/production/)
+
+---
+
+# Streaming
+
+Source: https://arvadio.github.io/streaming/
+
+Stream only the final LangGraph response in Arvadio and keep intermediate workflow messages out of chat.
+
+`stream=True` publishes eligible assistant text progressively. Use `stream=False` to wait for a completed answer. Neither option changes what an upstream model can produce.
+
+## Start without a provider
+
+Save this as `progress.py`. Run `arvadio run progress.py --no-share` and send **orders**.
+
+```python
+import time
+import arvadio
+
+def check(service):
+    yield f"Checking {service}…\n\n"
+    time.sleep(1)  # Stand-in for an external status request.
+    yield "All systems operational."
+
+arvadio.serve(check, stream=True)
+```
+
+Expect **Checking orders…** before the final status. Set `stream=False`, restart and compare. In a real project replace the pause with the lookup. Do not split a completed response into characters.
+
+| Parameter | Default | Behavior |
+|---|---|---|
+| `stream: bool` | `True` | Controls progressive publication to the client. |
+| `stream_nodes: list[str] or None` | `None` | For a graph, restrict live text to named nodes, for example `["write"]`. It does not remove messages from checkpoints. |
+
+A provider can emit tokens while a graph node calls `model.invoke()` if its LangChain integration supports the streaming callback path. [LangGraph message events](https://docs.langchain.com/oss/python/langgraph/streaming) carry chunks and metadata. The graph selects its stream modes, the provider supplies available content and Arvadio controls what reaches the browser. A single complete result offers no intermediate text.
+
+### Apply it to an incident workflow
+
+Turn a technical incident timeline into a customer update. Show only tokens from the final writing node while retaining earlier updates in the current thread.
+
+[Configure your provider](https://arvadio.github.io/providers/) first. Set `CHAT_MODEL` in the environment where you launch the server.
+
+## 1. Build with LangGraph
+
+Save this as `main.py`.
+
+**main.py**
+
+```python
+from os import environ
+from langchain.chat_models import init_chat_model
+
+model = init_chat_model(environ["CHAT_MODEL"])
+
+from langgraph.graph import START, MessagesState, StateGraph
+from langgraph.checkpoint.memory import InMemorySaver
+from langchain_core.messages import SystemMessage
+
+def write(state):
+    instruction = SystemMessage(content="Summarize known impact and next steps. Do not invent an ETA.")
+    return {"messages": [model.invoke([instruction, *state["messages"]])]}
+
+builder = StateGraph(MessagesState)
+builder.add_node("write", write)
+builder.add_edge(START, "write")
+app = builder.compile(checkpointer=InMemorySaver())
+```
+
+
+
+## 2. Stream the customer update
+
+Set `stream_nodes` to the name of the node that writes the public reply. If your graph calls it `compose`, replace `write` below. Save `app.py` beside `main.py`.
+
+**app.py**
+
+```python
+import arvadio
+from main import app
+
+arvadio.serve(app, title="Incident updates", stream=True, stream_nodes=["write"])
+```
+
+## 3. Check the result
+
+**pip environment**
+
+```bash
+arvadio run app.py --no-share
+```
+
+**uv environment**
+
+```bash
+uv run arvadio run app.py --no-share
+```
+
+Send `09:10 checkout errors increased. 09:18 rollback started.` Reload the tab during a long response. The client reconnects to the active run and reads the saved transcript at completion.
+
+## Before deployment
+
+Use a provider with token streaming. For a provider that only sends a final message, the UI displays a waiting indicator. Disable buffering for `/api/events` on reverse proxies. Stop requests are cooperative and a blocking tool may finish first. A model output limit is different from a dropped connection. See [diagnostics](https://arvadio.github.io/errors/).
+
+[Browse project examples](https://arvadio.github.io/examples/) · [Find an error](https://arvadio.github.io/errors/) · [Python reference](https://arvadio.github.io/reference/)
+
+## Three examples to try
+
+1. Ask for a one-line answer to measure the delay before the first text.
+2. Ask for a numbered list of ten items. Check the last number after the stream finishes.
+3. Stop a long answer and send a new message. Check whether the underlying provider also stops generating.
+
+## Debug the boundary that stopped moving
+
+Use the [offline three-chunk generator](https://arvadio.github.io/runtime/) to isolate transport from the provider. If its phrases arrive separately, compare the provider stream with the graph's messages events. If the graph produces deltas but the interface only shows the final reply, check stream_nodes, nostream tags, output mapping and proxy buffering in that order. A callable returning one string has no earlier chunk to publish.
+
+A saved graph can show an answer that differs from its live draft. Live text uses eligible assistant chunks. The final transcript uses the saved snapshot and the history mapper. Filtering a node out of live streaming alone does not remove it from state. To hide intermediate model reasoning from chat, store approved display messages separately and expose those through a history mapper.
+
+## Native delivery on the development branch
+
+A compiled graph runs once. Arvadio requests LangGraph v2 message, state and custom events together. The SQLite path iterates `graph.stream()`. The async path uses `graph.astream()` on the configured event loop or a worker loop where supported. In a streaming LangGraph run, a node can call `llm.invoke(state["messages"])` and still produce message chunks if the model supports streaming and callback propagation. A provider returning one completed message gives the UI one update.
+
+Each public text fragment comes from the framework. Arvadio checks `stream_nodes` and the `nostream` tag, keeps display tool arguments out of the text and reports tool activity separately. Reasoning blocks stay out of public reply text. A custom progress event can update Activity while an external tool is running. If your graph uses several agents, select the public writer and map the final history to the same public outputs.
+
+### From model to browser
+
+1. The run endpoint admits the request and returns an execution ID. The client opens `/api/events` with the chat and execution IDs.
+2. For a connected client on the same server, the worker publishes each available text delta to a local feed before submitting a storage snapshot. The feed is scoped to the authenticated owner, chat and execution. The browser can paint plain text while Markdown formatting loads. Several deltas may arrive within one browser paint.
+3. The writer keeps at most one outstanding snapshot and one latest cumulative draft per execution. It flushes pending text before committing the terminal status, including on cancellation and exceptions. The graph's own checkpointer and callbacks can still add latency.
+4. Treat SSE IDs as opaque. Reconnect using Last-Event-ID. Apply `delta` by appending and `replace` by replacing the draft. A slow consumer can receive a complete replacement after falling behind the 256-event live window. When the run finishes, load the authoritative transcript. Never rerun the agent to recover a broken stream.
+5. A different replica reads the durable log. It can deliver grouped updates and has a separate replay cursor. Cloudflare Quick Tunnel clients poll for snapshots because that service does not support SSE. Use a direct connection or an SSE-capable reverse proxy to measure native delivery. The supplied Nginx configuration disables response buffering.
+
+### Plain Python and other SDKs
+
+```python
+import arvadio
+
+def progress(question):
+    yield "Checking available records…\n\n"
+    yield lookup_records(question)  # your existing function returning text
+
+arvadio.serve(progress, stream=True)
+```
+
+A generator can send a first update before a slow lookup. A function returning one string, a structured `output_mapper` or a non-streaming SDK call finishes before text is available. Arvadio does not animate a finished string into fake tokens.
+
+The [SDK adapter guide](https://arvadio.github.io/compatibility/) distinguishes final-output adapters from native text streams. Verify that all emitted text can be shown to the user before enabling streaming for a tool-using agent.
+
+## Locate a slow first response
+
+On the development branch, run locally with `arvadio run app.py --no-share --debug`. Open the Inspector for a finished streaming turn and find **STREAM**. The server measures elapsed time from execution start to the first and last nonempty visible text updates, the longest gap between them, and character and chunk counts. A chunk can contain many tokens. No visible text is possible for a tool-only turn. A single chunk has no inter-chunk gap.
+
+Compare the server timings with the first text event in the browser network panel and a browser performance recording. If the first server update is late, check retrieval and model startup. If updates arrive together in the browser, compare a direct connection with your proxy and check buffering. If the browser receives events early but paints late, inspect main-thread work. Server timing alone cannot measure provider generation or browser paint.
+
+The stream trace stores counts and timing without copies of the prompt or reply. A burst can share one browser connection wake-up. The server retains up to 256 recent live frames per execution and sends a cumulative replacement to a reader that falls behind that window.
+
+---
+
 # Build a support desk with approvals
 
 Source: https://arvadio.github.io/support-desk/
@@ -1779,3 +2574,164 @@ For deployment use [the HTTPS guide](https://arvadio.github.io/production/). If 
 1. Create a ticket with a distinctive subject and reopen it after refreshing.
 2. Restart using the same database and check that the thread ID stays stable.
 3. Run the supplied isolation test with two identities before moving beyond localhost.
+
+---
+
+# Threads and chat history
+
+Source: https://arvadio.github.io/threads/
+
+Separate the conversation picker from the memory used by your agent.
+
+## Try it locally
+
+Use [Python 3.11–3.14 with Arvadio installed](https://arvadio.github.io/installation/). This example runs locally without a provider account.
+
+**app.py**
+
+```python
+import arvadio
+from langchain_core.messages import AIMessage
+from langgraph.graph import START, MessagesState, StateGraph
+from langgraph.checkpoint.memory import InMemorySaver
+
+def count(state):
+    turns = sum(m.type == "human" for m in state["messages"])
+    return {"messages": [AIMessage(content=f"Question {turns}")]}
+
+builder = StateGraph(MessagesState)
+builder.add_node("count", count)
+builder.add_edge(START, "count")
+app = builder.compile(checkpointer=InMemorySaver())
+arvadio.serve(app, threads=True, history="browser")
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+## Check the result
+
+Send **First**, then **Second**. Start another chat, then reopen the first and send **Third**. Its counter should reach 3. Change `threads` to `False` and restart. The chat picker disappears.
+
+## How it works
+
+The default `threads=True` exposes the picker. A new thread gets its own identifier. Reopening a thread reuses its identity for subsequent graph turns. Hiding navigation does not delete messages, disable the checkpointer or anonymize stored data. Browser history scopes access by browser identity. It is separate from the graph’s state.
+
+## If it fails
+
+A different browser profile, origin or cleared site data can change the visible list. Check the original profile first. An in-memory saver also loses graph state when Python exits.
+
+## Next steps
+
+[Persistence and storage](https://arvadio.github.io/persistence/) · [Reopen old SQLite threads](https://arvadio.github.io/chat-history/)
+
+---
+
+# Tools and activity
+
+Source: https://arvadio.github.io/tool-activity/
+
+Follow a read-only tool call from a user question to its result without opening up sensitive arguments.
+
+## Try it locally
+
+Use [Python 3.11–3.14 with Arvadio installed](https://arvadio.github.io/installation/). This example runs locally without a provider account.
+
+**app.py**
+
+```python
+import arvadio
+from langchain_core.tools import tool
+
+@tool
+def stock(sku: str) -> str:
+    """Look up stock for an exact product code."""
+    return {"T12": "12 available"}.get(sku, "Unknown SKU")
+
+def check(sku, config):
+    return stock.invoke({"sku": sku.strip()}, config=config)
+
+from langchain_core.runnables import RunnableLambda
+arvadio.serve(RunnableLambda(check), show_tool_details=False)
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+## Check the result
+
+Send **T12** and open Activity. Look for the stock call and the answer **12 available**. Send **X99** to see a successful lookup with no matching record.
+
+## How it works
+
+RunnableLambda forwards the invocation configuration to the tool. The callback records its start and finish. A tool can complete normally even if it finds no match. Keep `show_tool_details=False` when inputs may contain private data. `agent_names` labels steps. Use `redact` to sanitize displayed details.
+
+## If it fails
+
+If there is an answer but no tool event, check whether the call used the framework tool interface and received the active callbacks. A direct Python dictionary lookup emits no tool event.
+
+## Next steps
+
+[Approval gates](https://arvadio.github.io/workflows/) · [Tool failures](https://arvadio.github.io/debugging/tools-graphs/)
+
+---
+
+# File uploads
+
+Source: https://arvadio.github.io/uploads/
+
+Accept a CSV attachment in Python without hardcoding a local path or sending the file to a model.
+
+## Try it locally
+
+Use [Python 3.11–3.14 with Arvadio installed](https://arvadio.github.io/installation/). This example runs locally without a provider account.
+
+**app.py**
+
+```python
+import csv
+import io
+import arvadio
+
+def summarize(question, files):
+    rows = []
+    for upload in files:
+        if not upload.name.lower().endswith(".csv"):
+            return "Choose a CSV file."
+        records = csv.DictReader(io.StringIO(upload.data.decode("utf-8-sig")))
+        rows.append(f"{upload.name} contains {sum(1 for _ in records)} records.")
+    return " ".join(rows)
+
+def answer(value):
+    return value
+
+arvadio.serve(answer, file_mapper=summarize)
+```
+
+```bash
+arvadio run app.py --no-share
+```
+
+## Check the result
+
+Attach a UTF-8 file called `items.csv` containing these three lines and send **Count records**. Expect two records.
+
+```csv
+sku,units
+T12,12
+T13,3
+```
+
+## How it works
+
+For a turn with attachments the mapper receives the question and a tuple of UploadedFile objects. Its return value becomes the agent input. For a plain text turn the function receives the normal input. Arvadio does not choose an embedding model or build a permanent index here.
+
+## If it fails
+
+Check the file encoding and header row. Treat filenames and contents as untrusted input. Do not use filenames as server paths. Store an authorized document identifier yourself for later retrieval.
+
+## Next steps
+
+[PDF retrieval and embeddings](https://arvadio.github.io/langchain/uploads/) · [Retrieval tools](https://arvadio.github.io/langchain/rag/)

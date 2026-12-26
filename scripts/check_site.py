@@ -149,6 +149,22 @@ for file in files:
             path = f"releases/{version}/{filename}"
             if SITE + path not in guide_index or not (ROOT / path).is_file():
                 errors.append(f"Missing published contract {path}")
+offline = (ROOT / "arvadio-assistant.md").read_text()
+for guide in [
+    "overview",
+    "quickstart/existing",
+    "quickstart/langgraph",
+    "streaming",
+    "threads",
+    "generative-ui/langgraph",
+    "debugging",
+]:
+    article = (ROOT / "markdown" / (guide + ".md")).read_text()
+    if article not in offline:
+        errors.append(f"Offline guide missing {guide}")
+    paragraphs = article.split("\n\n")
+    if len(paragraphs) > 3 and paragraphs[2] == paragraphs[3]:
+        errors.append(f"Repeated guide introduction in {guide}")
 robots = (ROOT / "robots.txt").read_text()
 if (
     f"Sitemap: {SITE}sitemap-index.xml" not in robots
