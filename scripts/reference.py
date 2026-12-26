@@ -117,3 +117,28 @@ for func in tree.body:
 Path("website/src/catalog.json").write_text(
     json.dumps(routes, indent=2, sort_keys=True) + "\n"
 )
+
+# Expose the same verified wording in HTML, Pagefind and the offline guide.
+# Replace only generated blocks, leaving the human-written remediation intact.
+error_page = Path("website/src/content/docs/errors.md")
+content = re.sub(
+    r"\n<!-- messages:start -->.*?<!-- messages:end -->\n",
+    "",
+    error_page.read_text(),
+    flags=re.DOTALL,
+)
+for code in re.findall(r"^## ([A-Z]+\d{2})$", content, re.MULTILINE):
+    hints = sorted(
+        text
+        for text, route in routes.items()
+        if route == f"errors/#{code.lower()}" and len(text) > 32
+    )
+    if not hints:
+        continue
+    block = (
+        "\n<!-- messages:start -->\n**Messages in the development branch**\n\n"
+        + "".join(f"- `{text}`\n" for text in hints)
+        + "<!-- messages:end -->\n"
+    )
+    content = content.replace(f"## {code}\n", f"## {code}\n" + block, 1)
+error_page.write_text(content)

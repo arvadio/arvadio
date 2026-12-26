@@ -98,3 +98,16 @@ arvadio docs errors
 ```
 
 The first command opens the streaming guide. The next two are shortcuts for chat history and interactive responses. If browser access is unavailable, use `arvadio docs --export guide.md` with a new filename.
+
+## Review display instructions
+
+On the development branch, start your app with `arvadio run app.py`. If your app enables generative UI, read the recommendation printed below the UI settings. The text uses the registered tool schema. It omits unregistered media and restricted types. A specific request can offer fewer tools because of the user's permissions, selected schema or browser capabilities.
+
+To review the standard catalog without importing your app, starting a server or contacting a model, use one of these commands.
+
+```bash
+arvadio prompt components
+arvadio prompt full
+```
+
+Use [components](/interactive/#components-mode) for a form or chart. Choose [full](/interactive/#full-mode) when a sandboxed application is appropriate. If you registered custom types, use your own startup output instead of the standard catalog. Review the text and include the desired guidance in your agent's existing system prompt. Running the command only prints text. It does not configure a provider or add tools to a compiled graph.

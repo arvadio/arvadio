@@ -96,13 +96,15 @@ UI01 · Run be72577299 · UI fallback · APIError HTTP 400 · tool_use_failed ·
 
 | What happened | What Arvadio does | What to inspect |
 | --- | --- | --- |
-| Provider rejects a display call before any text | Managed path requests one plain answer without display tools | Check vendor support and the model-facing schema |
+| Provider rejects a display call before any text | On 0.11.0, the managed path can request one plain answer. Development requires explicit retry consent | Check vendor support and the model-facing schema |
 | Provider rejects after emitting text | Keep existing text and skip a second answer | Check whether the text is complete before using it |
 | The model returns text plus an invalid component | Keep the usable answer and report validation | Check the first field path, types and allowed components |
 | The text retry also fails | Surface the failing execution and its cause | Inspect the final error as well as the preceding UI warning |
 | User-bound tool call raises inside an arbitrary node | Propagate the node failure | Move the final display call into the managed wrapper if appropriate |
 | Login, quota or transport problem | Handle as a service failure | Check MODEL01, MODEL02 or NET01 |
 | A separate visualization model fails | Preserve the completed primary response | Inspect UI01 before changing the graph |
+
+**Development branch.** A provider rejection without usable text normally ends that model call. Use `generative_ui=arvadio.Display(mode="components", retry_without_ui=True)` only if an additional request is acceptable. The retry uses the same messages. A binding with business tools or a forced tool choice is ineligible. [Review the migration details](/interactive/#recovery-and-migration).
 
 The retry bound applies to Arvadio's managed display retry. Your SDK, graph and HTTP client may each have separate retry settings. Confirm those before estimating costs.
 

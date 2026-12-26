@@ -45,3 +45,16 @@ Both failed the initial gate. The smaller model missed 15 component types, produ
 The original 50 ms persistence throttle lost the last text on fast completions. The first repair flushed the tail. The revised same-process feed publishes available text before background snapshots and replays recent events, with replacement on overflow. Cross-process streams still use the durable polling path. A failure-handling regression during development caused nine test failures. Restoring the caught exception and flushing pending text on error corrected the failure path.
 
 The first three [ungated observations](native-stream.jsonl) use milliseconds from each route's start. The controlled test independently verified visible text before the second fragment, delivery while a draft write was held, one invocation per route, correct final text and reload. Browser DOM timing measures visible text insertion, not physical display paint. The local model fixture used invoke inside a SQLite graph. Concurrent async generators, interruption, cancellation, overflow and an async two-node graph have separate regressions. A full multi-host rerun on the eventual candidate is pending.
+
+### Does the content match the request?
+
+The first 50 prompts include ten English requests per display type. Compare the actual values and flags with the request using `python scripts/replay_extended.py capture.jsonl`. A missing or invalid response cannot pass this check. The chart check requires both exact branch values, the correct axis mapping and bar type. The table check requires the right branch, confirmed count and pending count. The form check includes field types, labels and required flags.
+
+| Model | Chart | Table | Form |
+| --- | ---: | ---: | ---: |
+| Qwen3 0.6B | 0/10 | 0/10 | 3/10 |
+| Qwen3 1.7B | 10/10 | 0/10 | 2/10 |
+
+These are strict checks. An alternate label can fail even if a human understands the control. The English table responses include missing branch labels and incorrect pending counts. A working filter does not repair missing facts. The remaining languages still need semantic review. The replay uses recorded calls. It does not contact a provider or prove that a different model would generate the same data.
+
+To reproduce interaction checks, run `python scripts/replay_form.py capture.jsonl --captured`. This independently replays all matching, first-pass valid forms, tables and charts through the browser. The tests check field behavior, required validation, confirmation count, row values and filtering, or keyboard access to chart source data on a narrow viewport. Existing corrected-table and original form checks remain separate.

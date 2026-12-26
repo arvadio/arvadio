@@ -17,11 +17,11 @@ from playwright.sync_api import sync_playwright
 import arvadio
 
 
-def run(record, extended):
+def run(record, extended, *, captured=False):
     table = record["expected"] == "table"
     chart = record["expected"] == "chart"
     assert (
-        record["actual"] == "invalid"
+        record["actual"] == ("table" if captured else "invalid")
         if table
         else record["expected"] in ("chart", "form")
         and record["actual"] == record["expected"]
@@ -60,7 +60,9 @@ def run(record, extended):
     app = arvadio.create_app(
         Replay(),
         generative_ui=arvadio.Display(
-            mode="components", tool_schema="simple", drop_table_chart_hints=table
+            mode="components",
+            tool_schema="simple",
+            drop_table_chart_hints=table and not captured,
         ),
         storage=":memory:",
     )
@@ -94,12 +96,19 @@ def run(record, extended):
                     page.keyboard.press("Enter")
                     table_view = page.get_by_role("table")
                     table_view.wait_for()
-                    assert table_view.locator("tbody td").all_text_contents() == [
-                        "North",
-                        "0",
-                        "South",
-                        "51",
-                    ]
+                    if captured:
+                        args = call["arguments"]
+                        expected_cells = [
+                            str(row[key])
+                            for row in args["data"]
+                            for key in (args["xKey"], args["yKey"])
+                        ]
+                    else:
+                        expected_cells = ["North", "0", "South", "51"]
+                    assert (
+                        table_view.locator("tbody td").all_text_contents()
+                        == expected_cells
+                    )
                     page.set_viewport_size({"width": 360, "height": 760})
                     assert page.evaluate(
                         "document.documentElement.scrollWidth<=window.innerWidth"
@@ -117,11 +126,19 @@ def run(record, extended):
                     grid.wait_for()
                     expected_rows = call["arguments"]["data"]
                     rows = grid.locator("tbody tr")
-                    assert rows.count() == 2
+                    assert rows.count() == (len(expected_rows) if captured else 2)
                     for index, row in enumerate(expected_rows):
                         assert rows.nth(index).locator(
                             "td"
                         ).all_text_contents() == list(map(str, row.values()))
+                    if captured:
+                        search = page.get_by_role("searchbox", name="Filter rows")
+                        search.fill("absent-381")
+                        page.get_by_text("No matching rows.", exact=False).wait_for()
+                        search.fill("")
+                        assert rows.count() == len(expected_rows)
+                        assert not received
+                        return
                     header = grid.get_by_role("button", name="confirmed", exact=True)
                     header.click()
                     header.click()
@@ -160,11 +177,12 @@ def run(record, extended):
                             "checkbox": True,
                             "date": "2027-05-11",
                             "input": "Sample",
+                            "number": 7,
                         }[kind]
                         if kind == "checkbox":
                             control.check()
                         else:
-                            control.fill(value)
+                            control.fill(str(value))
                         expected[f"field{i}"] = value
                     dialog = page.get_by_role("dialog", name="Review values")
                     send.click()
@@ -215,7 +233,28 @@ def run(record, extended):
 
 if __name__ == "__main__":
     rows = list(map(json.loads, Path(sys.argv[1]).read_text().splitlines()))
-    if "--branch-chart" in sys.argv:
+    if "--captured" in sys.argv:
+        assert len(rows) == 100 and [r["trial"] for r in rows] == list(range(100))
+        valid = [
+            r
+            for r in rows
+            if r["actual"] == r["expected"]
+            and r["expected"] in ("chart", "table", "form")
+        ]
+        failed = []
+        for row in valid:
+            try:
+                run(row, True, captured=True)
+            except Exception as exc:  # noqa: BLE001 - report all failures before exiting
+                failed.append(row["trial"])
+                print(
+                    "FAIL", row["trial"], type(exc).__name__, str(exc)[:240], flush=True
+                )
+            else:
+                print("PASS", row["trial"], row["expected"], flush=True)
+        print("eligible", len(valid), "failed", failed, flush=True)
+        assert valid and not failed
+    elif "--branch-chart" in sys.argv:
         assert rows[0]["trial"] == 1 and rows[0]["expected"] == "chart"
         assert "North 0, South 51" in rows[0]["history"][0]["content"]
         run(rows[0], True)

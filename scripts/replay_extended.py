@@ -59,7 +59,7 @@ def replay(row, correct):
 
 
 def matches_request(row, kind):
-    """Check English form controls and table values separately from wire validity."""
+    """Check English chart data, form controls and table values independently of wire validity."""
     if kind != row["expected"]:
         return False
     from display_cases import DOMAINS
@@ -87,6 +87,22 @@ def matches_request(row, kind):
         )
     a, b = i * 3, 51 - i
     data = args["data"]
+    if kind == "chart":
+        x, y = args.get("xKey"), args.get("yKey")
+        return (
+            args.get("kind", "bar") == "bar"
+            and x != y
+            and len(data) == 2
+            and all(
+                any(
+                    row.get(x) == branch
+                    and type(row.get(y)) in (int, float)
+                    and row[y] == count
+                    for row in data
+                )
+                for branch, count in [("North", a), ("South", b)]
+            )
+        )
     return len(data) == 2 and all(
         any(
             branch in r.values()
@@ -102,7 +118,7 @@ def matches_request(row, kind):
 def main(path):
     counts = {}
     recovered = []
-    semantic = {"form": [], "table": []}
+    semantic = {"form": [], "table": [], "chart": []}
     rows = [json.loads(line) for line in path.read_text().splitlines()]
     if [r["trial"] for r in rows] != list(range(100)):
         raise ValueError("Expected all 100 trials in order")

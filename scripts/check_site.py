@@ -2,6 +2,7 @@
 
 import json
 import xml.etree.ElementTree as ET
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlparse
@@ -162,6 +163,14 @@ for loc in ET.parse(ROOT / "sitemap-index.xml").iterfind(".//{*}loc"):
 for source, target, fragment in references:
     if fragment not in anchors.get(target, set()):
         errors.append(f"{source} links to missing {target}#{fragment}")
+error_text = unescape((ROOT / "errors/index.html").read_text())
+for key, route in json.loads(Path("website/src/catalog.json").read_text()).items():
+    base, _, fragment = route.partition("#")
+    target = ROOT / base / "index.html"
+    if target not in anchors or (fragment and fragment not in anchors[target]):
+        errors.append(f"Search destination missing: {route}")
+    if len(key) > 32 and route.startswith("errors/") and key not in error_text:
+        errors.append(f"Diagnostic text missing from public reference: {key}")
 if listed != pages:
     errors.append(f"Sitemap and canonical URLs differ: {listed ^ pages}")
 if errors:

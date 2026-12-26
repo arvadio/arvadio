@@ -30,3 +30,13 @@ Test a suspended approval before switching graph versions. Version mismatches bl
 1. Run arvadio --version before copying a new example.
 2. If a 0.9 install rejects generative_ui, upgrade and restart before changing your graph.
 3. On 0.10.1 replace the explicit invocation helper with a wrapped model and verify both text and chart prompts.
+
+## Development branch migration
+
+The following changes are unreleased. A PyPI install of 0.11.0 does not include the new CLI commands or retry policy.
+
+1. Compare your agent's native response against Arvadio using the same saved conversation. A new chat starts a different thread. Keep your existing instructions in your agent. The development wrapper no longer inserts system messages or modifies the developer's instructions.
+2. If you use display tools, review [the recommendation for your configured catalog](/cli/#review-display-instructions). A compiled graph retains its own model calls. Use the [node integration](/first-graph/#interactive-tools) if the agent should receive UI tools.
+3. Decide whether to allow another provider call after a rejected display. Review [the recovery rules](/interactive/#recovery-and-migration) before enabling `retry_without_ui`.
+4. For a custom SSE client, preserve the complete Last-Event-ID string, support replacement snapshots and reconcile the transcript at completion. [Inspect the wire protocol](/runtime/#4-how-sse-reaches-react).
+5. Test ordinary chat, a display request, a failed tool call and cancellation on an isolated copy of your application's state before changing the version used by a shared server.

@@ -654,6 +654,19 @@ arvadio docs errors
 
 The first command opens the streaming guide. The next two are shortcuts for chat history and interactive responses. If browser access is unavailable, use `arvadio docs --export guide.md` with a new filename.
 
+## Review display instructions
+
+On the development branch, start your app with `arvadio run app.py`. If your app enables generative UI, read the recommendation printed below the UI settings. The text uses the registered tool schema. It omits unregistered media and restricted types. A specific request can offer fewer tools because of the user's permissions, selected schema or browser capabilities.
+
+To review the standard catalog without importing your app, starting a server or contacting a model, use one of these commands.
+
+```bash
+arvadio prompt components
+arvadio prompt full
+```
+
+Use [components](https://arvadio.github.io/interactive/#components-mode) for a form or chart. Choose [full](https://arvadio.github.io/interactive/#full-mode) when a sandboxed application is appropriate. If you registered custom types, use your own startup output instead of the standard catalog. Review the text and include the desired guidance in your agent's existing system prompt. Running the command only prints text. It does not configure a provider or add tools to a compiled graph.
+
 ---
 
 # Interactive component reference
@@ -885,13 +898,15 @@ UI01 · Run be72577299 · UI fallback · APIError HTTP 400 · tool_use_failed ·
 
 | What happened | What Arvadio does | What to inspect |
 | --- | --- | --- |
-| Provider rejects a display call before any text | Managed path requests one plain answer without display tools | Check vendor support and the model-facing schema |
+| Provider rejects a display call before any text | On 0.11.0, the managed path can request one plain answer. Development requires explicit retry consent | Check vendor support and the model-facing schema |
 | Provider rejects after emitting text | Keep existing text and skip a second answer | Check whether the text is complete before using it |
 | The model returns text plus an invalid component | Keep the usable answer and report validation | Check the first field path, types and allowed components |
 | The text retry also fails | Surface the failing execution and its cause | Inspect the final error as well as the preceding UI warning |
 | User-bound tool call raises inside an arbitrary node | Propagate the node failure | Move the final display call into the managed wrapper if appropriate |
 | Login, quota or transport problem | Handle as a service failure | Check MODEL01, MODEL02 or NET01 |
 | A separate visualization model fails | Preserve the completed primary response | Inspect UI01 before changing the graph |
+
+**Development branch.** A provider rejection without usable text normally ends that model call. Use `generative_ui=arvadio.Display(mode="components", retry_without_ui=True)` only if an additional request is acceptable. The retry uses the same messages. A binding with business tools or a forced tool choice is ineligible. [Review the migration details](https://arvadio.github.io/interactive/#recovery-and-migration).
 
 The retry bound applies to Arvadio's managed display retry. Your SDK, graph and HTTP client may each have separate retry settings. Confirm those before estimating costs.
 
@@ -993,33 +1008,84 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 
 ## MODEL01
 
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `The model service rejected the API key. Check the key in your server environment and restart the app.`
+- `The service denied access. Check that your account can use the selected model or tool.`
+<!-- messages:end -->
+
 **Access rejected.** Confirm that the server process can read the intended provider configuration and that the account has access to this model. Restart the process after changing environment variables. Never paste credentials into chat or a bug report.
 
 ## MODEL02
+
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `The service reached a request or usage limit. Wait a moment and check your account quota before trying again.`
+<!-- messages:end -->
 
 **Request limit reached.** The provider may be throttling requests or enforcing a billing quota. Check the provider console and wait for the limit to reset. For a local Arvadio submission limit, review `requests_per_minute` and `max_active` instead.
 
 ## MODEL03
 
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `The service couldn’t find the requested resource. Check the model name and service URL.`
+<!-- messages:end -->
+
 **Resource unavailable.** Verify the model ID, endpoint, deployment name and provider region. Test the model directly with the [provider guide](https://arvadio.github.io/providers/).
 
 ## MODEL04
+
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `The model rejected its input. Check the context length, tool definitions and accepted message types.`
+- `The provider rejected a tool call. Check the tool schema and wrap the final chat model with arvadio.ui(model).`
+<!-- messages:end -->
 
 **Input rejected.** Check context length, request size and model support for tools or response schemas. Retry with a short plain-text question and no attachment to narrow down the cause.
 
 ## NET01
 
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `The service didn’t respond. Check your connection and the service status before trying again.`
+- `The service is temporarily unavailable. Check its status and try again later.`
+<!-- messages:end -->
+
 **Connection failed or service unavailable.** An upstream request timed out or the service returned a server error. Check service health and the server’s connectivity. If the browser disconnected during a run, reload the conversation before submitting another request.
 
 ## GRAPH01
+
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `The graph reached its step limit. Check the loop’s exit condition and how the last node updates state.`
+<!-- messages:end -->
 
 **Graph step limit reached.** Inspect your loop’s conditional edge and its exit state. Confirm each iteration makes progress. Increasing the recursion limit alone can increase costs.
 
 ## GRAPH02
 
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `A graph node returned an invalid state update. Check its return keys and add a reducer for fields written by parallel nodes.`
+<!-- messages:end -->
+
 **Invalid state update.** Confirm your nodes return state updates with valid keys. When parallel nodes write to the same channel, define a reducer or use separate keys. See [parallel checks](https://arvadio.github.io/langgraph/routing/).
 
 ## DATA01
+
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `Check the response schema. Return an assistant message from the graph or map the runnable’s completed result to text.`
+<!-- messages:end -->
 
 **The result could not be displayed.** Compare your parser schema with the actual model response. Use `output_mapper` for a completed runnable result or `history_mapper` for a graph. Check that the final public row contains assistant text. See [structured output](https://arvadio.github.io/langchain/structured-output/).
 
@@ -1028,6 +1094,19 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 **A tool failed.** Inspect its name in Activity. Check the input schema and service permissions. Before resuming a tool that writes to an external system, verify whether the operation already took effect.
 
 ## DB01
+
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `Another process is using the database. Finish any open database edits, then try again.`
+- `Arvadio can’t open the chat folder. Make sure your account can read and write the folder containing the database.`
+- `Arvadio can’t write to the database. Check the file location and make sure the folder is writable.`
+- `Arvadio couldn’t read or save chat history. Check the database path and folder permissions before trying again.`
+- `Database operation failed. Check connectivity, permissions and the checkpointer configuration.`
+- `SQLite can’t read this database. Keep the file, check its path and restore a verified backup if needed.`
+- `SQLite won’t let the chat run in a background thread. In main.py, pass check_same_thread=False to sqlite3.connect() and restart the app.`
+- `There’s no space left to save this chat. Free up disk space and try again.`
+<!-- messages:end -->
 
 **Chat storage is unavailable.** Verify the database path, free disk space and directory permissions. For SQLite, close outstanding write transactions. Use a worker-compatible connection with `check_same_thread=False`. Preserve the original database and index when diagnosing corruption.
 
@@ -1042,6 +1121,14 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 For an exception raised inside a manually bound graph, Arvadio cannot retry arbitrary nodes safely. Use [the model helper](https://arvadio.github.io/first-graph/#interactive-tools) for recovery at the call site. Local debug logs include stack locations and omit raw provider bodies, credentials and tool inputs.
 
 ## RUN01
+
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `A calculation divided by zero. Check empty totals and denominators before computing ratios.`
+- `Check the failing function’s argument types, required fields and return value. Use local debug mode to find the source line.`
+- `Check the last step in Activity. Run the same input directly against your workflow to isolate the failing step.`
+<!-- messages:end -->
 
 **Workflow execution failed.** Use the file location from local debug mode. Reproduce the input against the underlying graph or runnable. Compare that result with the expected public output.
 
@@ -1571,13 +1658,17 @@ Graph execution requests LangGraph v2 events with subgraphs enabled. An explicit
 
 | LangGraph event | Arvadio behavior |
 | --- | --- |
-| messages | Append visible assistant content. Ignore UI tool chunks, excluded node names and messages tagged nostream. Separate different assistant message IDs. |
+| messages | Append visible assistant content. Ignore UI tool chunks, excluded node names and messages tagged nostream. On the development branch, append the native text in order without inserting separators between IDs. |
 | values | Keep the latest root state. At completion use the saved snapshot when one exists. |
 | custom | A dictionary with type status and a string message becomes a progress item in Activity. |
 
-The worker accumulates the full partial string. While streaming is enabled it publishes partial updates at most about once per 50 milliseconds. This groups small chunks. It does not promise a network frame per token. Short answers can go straight to the completed snapshot.
+**PyPI 0.11.0.** The worker batches draft writes at about 50 ms intervals. Short answers can go straight to the completed snapshot. A fast final fragment can be absent from the durable event log even when the saved reply is complete.
+
+**Development branch.** The worker sends text to connected local subscribers immediately. A separate writer stores cumulative snapshots and flushes the tail before the terminal status. The [native delivery guide](https://arvadio.github.io/streaming/#native-delivery-on-the-development-branch) explains the differences between the local feed, a remote replica and Quick Tunnel polling.
 
 ## 4. How SSE reaches React
+
+For an active same-process execution, the development client subscribes after admission. A live ID such as `live-5` identifies an event on that execution, not a position in the database. A reconnect can use a different server. Always pass the original Last-Event-ID unchanged, handle replacement text and fetch the final snapshot after `done`.
 
 The SQLite [store](https://github.com/arvadio/arvadio/blob/main/src/arvadio/store.py) compares the new partial with the previous one. When the old string is a prefix it emits the suffix as a delta. A rewrite emits replacement text. The following is a simplified wire example.
 

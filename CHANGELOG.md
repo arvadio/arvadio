@@ -1,3 +1,10 @@
+# Unreleased
+
+- Local clients receive native text events independently of draft writes. SSE clients must preserve opaque event IDs and handle replacement snapshots.
+- The development display wrapper leaves system instructions with the developer. Review the suggested text at startup or with `arvadio prompt components` or `arvadio prompt full`.
+- Text-only retry after a failed display requires explicit consent through `Display(retry_without_ui=True, mode="components")`.
+- Optional OpenAI Agents and LlamaIndex streaming adapters have local SDK tests. Hosted inference remains unverified.
+
 # Arvadio 0.11.0
 
 - Full mode offers user-run custom HTML, CSS, SVG, canvas and JavaScript previews. Existing full-mode apps should review the expanded capability and token cost. Switch to components or deny ui:custom_app to exclude it.

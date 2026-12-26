@@ -390,3 +390,70 @@ def test_plain_sqlite_history_does_not_retain_deleted_ids(tmp_path):
         manager.store.db.execute("SELECT COUNT(*) FROM hidden_threads").fetchone()[0]
         == 0
     )
+
+
+def test_live_cursor_reconnect_and_remote_completion(tmp_path):
+    """A live client can switch replicas without concatenating the prefix twice."""
+    import json
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Event
+
+    paused = Event()
+    release = Event()
+
+    def tokens(_):
+        yield "North"
+        paused.set()
+        assert release.wait(12)
+        yield " → South"
+
+    path = tmp_path / "metadata.db"
+    app = service(path, tokens)
+    local = browser(app)
+    remote = browser(service(path, tokens))
+    tid = local.post("/api/chats").json()["id"]
+    execution = local.post(
+        "/api/run", json={"execution": "", "id": tid, "prompt": "route"}
+    ).json()["execution"]
+    assert paused.wait(5)
+    params = {"id": tid, "execution": execution}
+    feed = app.state.manager.streams[
+        ((arvadio.Principal("north", "alex").owner, tid), execution)
+    ]
+
+    def reconnect(c, token):
+        response = c.get("/api/events", params=params, headers={"Last-Event-ID": token})
+        assert response.status_code == 200
+        frames = [
+            json.loads(line[6:])
+            for line in response.text.splitlines()
+            if line.startswith("data: ")
+        ]
+        assert frames[-1] == {"done": True}
+        text = "North"
+        for frame in frames:
+            text = frame.get("replace", text + frame.get("delta", ""))
+        assert text == "North → South"
+        return frames
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        try:
+            cursor = f"live-{feed.sequence}"
+            assert (
+                browser(app, "south")
+                .get("/api/events", params=params, headers={"Last-Event-ID": cursor})
+                .status_code
+                == 404
+            )
+            reading = pool.submit(reconnect, local, cursor)
+            for _ in range(200):
+                if feed.subscribers:
+                    break
+                time.sleep(0.01)
+            assert feed.subscribers
+        finally:
+            release.set()
+        assert any(
+            frame.get("delta") == " → South" for frame in reading.result(timeout=6)
+        )
+        assert reconnect(remote, cursor)[0] == {"replace": ""}

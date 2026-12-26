@@ -47,33 +47,84 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 
 ## MODEL01
 
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `The model service rejected the API key. Check the key in your server environment and restart the app.`
+- `The service denied access. Check that your account can use the selected model or tool.`
+<!-- messages:end -->
+
 **Access rejected.** Confirm that the server process can read the intended provider configuration and that the account has access to this model. Restart the process after changing environment variables. Never paste credentials into chat or a bug report.
 
 ## MODEL02
+
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `The service reached a request or usage limit. Wait a moment and check your account quota before trying again.`
+<!-- messages:end -->
 
 **Request limit reached.** The provider may be throttling requests or enforcing a billing quota. Check the provider console and wait for the limit to reset. For a local Arvadio submission limit, review `requests_per_minute` and `max_active` instead.
 
 ## MODEL03
 
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `The service couldn’t find the requested resource. Check the model name and service URL.`
+<!-- messages:end -->
+
 **Resource unavailable.** Verify the model ID, endpoint, deployment name and provider region. Test the model directly with the [provider guide](/providers/).
 
 ## MODEL04
+
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `The model rejected its input. Check the context length, tool definitions and accepted message types.`
+- `The provider rejected a tool call. Check the tool schema and wrap the final chat model with arvadio.ui(model).`
+<!-- messages:end -->
 
 **Input rejected.** Check context length, request size and model support for tools or response schemas. Retry with a short plain-text question and no attachment to narrow down the cause.
 
 ## NET01
 
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `The service didn’t respond. Check your connection and the service status before trying again.`
+- `The service is temporarily unavailable. Check its status and try again later.`
+<!-- messages:end -->
+
 **Connection failed or service unavailable.** An upstream request timed out or the service returned a server error. Check service health and the server’s connectivity. If the browser disconnected during a run, reload the conversation before submitting another request.
 
 ## GRAPH01
+
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `The graph reached its step limit. Check the loop’s exit condition and how the last node updates state.`
+<!-- messages:end -->
 
 **Graph step limit reached.** Inspect your loop’s conditional edge and its exit state. Confirm each iteration makes progress. Increasing the recursion limit alone can increase costs.
 
 ## GRAPH02
 
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `A graph node returned an invalid state update. Check its return keys and add a reducer for fields written by parallel nodes.`
+<!-- messages:end -->
+
 **Invalid state update.** Confirm your nodes return state updates with valid keys. When parallel nodes write to the same channel, define a reducer or use separate keys. See [parallel checks](/langgraph/routing/).
 
 ## DATA01
+
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `Check the response schema. Return an assistant message from the graph or map the runnable’s completed result to text.`
+<!-- messages:end -->
 
 **The result could not be displayed.** Compare your parser schema with the actual model response. Use `output_mapper` for a completed runnable result or `history_mapper` for a graph. Check that the final public row contains assistant text. See [structured output](/langchain/structured-output/).
 
@@ -82,6 +133,19 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 **A tool failed.** Inspect its name in Activity. Check the input schema and service permissions. Before resuming a tool that writes to an external system, verify whether the operation already took effect.
 
 ## DB01
+
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `Another process is using the database. Finish any open database edits, then try again.`
+- `Arvadio can’t open the chat folder. Make sure your account can read and write the folder containing the database.`
+- `Arvadio can’t write to the database. Check the file location and make sure the folder is writable.`
+- `Arvadio couldn’t read or save chat history. Check the database path and folder permissions before trying again.`
+- `Database operation failed. Check connectivity, permissions and the checkpointer configuration.`
+- `SQLite can’t read this database. Keep the file, check its path and restore a verified backup if needed.`
+- `SQLite won’t let the chat run in a background thread. In main.py, pass check_same_thread=False to sqlite3.connect() and restart the app.`
+- `There’s no space left to save this chat. Free up disk space and try again.`
+<!-- messages:end -->
 
 **Chat storage is unavailable.** Verify the database path, free disk space and directory permissions. For SQLite, close outstanding write transactions. Use a worker-compatible connection with `check_same_thread=False`. Preserve the original database and index when diagnosing corruption.
 
@@ -96,6 +160,14 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 For an exception raised inside a manually bound graph, Arvadio cannot retry arbitrary nodes safely. Use [the model helper](/first-graph/#interactive-tools) for recovery at the call site. Local debug logs include stack locations and omit raw provider bodies, credentials and tool inputs.
 
 ## RUN01
+
+<!-- messages:start -->
+**Messages in the development branch**
+
+- `A calculation divided by zero. Check empty totals and denominators before computing ratios.`
+- `Check the failing function’s argument types, required fields and return value. Use local debug mode to find the source line.`
+- `Check the last step in Activity. Run the same input directly against your workflow to isolate the failing step.`
+<!-- messages:end -->
 
 **Workflow execution failed.** Use the file location from local debug mode. Reproduce the input against the underlying graph or runnable. Compare that result with the expected public output.
 

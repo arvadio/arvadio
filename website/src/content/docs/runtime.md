@@ -55,13 +55,17 @@ Graph execution requests LangGraph v2 events with subgraphs enabled. An explicit
 
 | LangGraph event | Arvadio behavior |
 | --- | --- |
-| messages | Append visible assistant content. Ignore UI tool chunks, excluded node names and messages tagged nostream. Separate different assistant message IDs. |
+| messages | Append visible assistant content. Ignore UI tool chunks, excluded node names and messages tagged nostream. On the development branch, append the native text in order without inserting separators between IDs. |
 | values | Keep the latest root state. At completion use the saved snapshot when one exists. |
 | custom | A dictionary with type status and a string message becomes a progress item in Activity. |
 
-The worker accumulates the full partial string. While streaming is enabled it publishes partial updates at most about once per 50 milliseconds. This groups small chunks. It does not promise a network frame per token. Short answers can go straight to the completed snapshot.
+**PyPI 0.11.0.** The worker batches draft writes at about 50 ms intervals. Short answers can go straight to the completed snapshot. A fast final fragment can be absent from the durable event log even when the saved reply is complete.
+
+**Development branch.** The worker sends text to connected local subscribers immediately. A separate writer stores cumulative snapshots and flushes the tail before the terminal status. The [native delivery guide](/streaming/#native-delivery-on-the-development-branch) explains the differences between the local feed, a remote replica and Quick Tunnel polling.
 
 ## 4. How SSE reaches React
+
+For an active same-process execution, the development client subscribes after admission. A live ID such as `live-5` identifies an event on that execution, not a position in the database. A reconnect can use a different server. Always pass the original Last-Event-ID unchanged, handle replacement text and fetch the final snapshot after `done`.
 
 The SQLite [store](https://github.com/arvadio/arvadio/blob/main/src/arvadio/store.py) compares the new partial with the previous one. When the old string is a prefix it emits the suffix as a delta. A rewrite emits replacement text. The following is a simplified wire example.
 
