@@ -106,3 +106,11 @@ arvadio.serve(progress, stream=True)
 A generator can send a first update before a slow lookup. A function returning one string, a structured `output_mapper` or a non-streaming SDK call finishes before text is available. Arvadio does not animate a finished string into fake tokens.
 
 The [SDK adapter guide](/compatibility/) distinguishes final-output adapters from native text streams. Verify that all emitted text can be shown to the user before enabling streaming for a tool-using agent.
+
+## Locate a slow first response
+
+On the development branch, run locally with `arvadio run app.py --no-share --debug`. Open the Inspector for a finished streaming turn and find **STREAM**. The server measures elapsed time from execution start to the first and last nonempty visible text updates, the longest gap between them, and character and chunk counts. A chunk can contain many tokens. No visible text is possible for a tool-only turn. A single chunk has no inter-chunk gap.
+
+Compare the server timings with the first text event in the browser network panel and a browser performance recording. If the first server update is late, check retrieval and model startup. If updates arrive together in the browser, compare a direct connection with your proxy and check buffering. If the browser receives events early but paints late, inspect main-thread work. Server timing alone cannot measure provider generation or browser paint.
+
+The stream trace stores counts and timing without copies of the prompt or reply. A burst can share one browser connection wake-up. The server retains up to 256 recent live frames per execution and sends a cumulative replacement to a reader that falls behind that window.

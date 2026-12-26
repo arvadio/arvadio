@@ -369,3 +369,37 @@ By default a rejected display call does not authorize another model request. For
 With `arvadio.serve(agent=app, db=conn, threads=True, stream=True)`, generative UI defaults to off. A compiled SQLite graph receives a new human message and loads its own state from the configured thread. Arvadio uses the connection to discover existing threads. Selecting New chat creates a new ID. To compare with a terminal using thread 1, reopen that thread and compare against a separate copy of the same starting database. Running the same question twice on one thread changes the second request.
 
 Arvadio requests message, custom and state events from LangGraph. The server batches text updates, flushes pending text at completion and reads saved messages from the checkpointer. The browser reconciles the stream with saved history. Compare the chat node's input, provider request, raw output, checkpoint, event stream and final transcript separately. Avoid sharing private prompts or keys. A shorter answer already present in the provider output needs a different investigation from a missing final chunk. [Inspect the workflow](/diagnostics/).
+
+## Verify display data against a trusted source
+
+On the development branch, use `Display.verify_display` when a schema-valid number can still be wrong. Suppose an inventory agent returns a table showing 120 items when the warehouse counted 12. Both values are valid numbers. The application knows which one to accept.
+
+Save this as `app.py` alongside your configured model in `main.py`. Run `arvadio run app.py --no-share --debug`.
+
+```python
+import arvadio
+from main import llm
+
+# One public sample snapshot. Use authorized, request-specific records in production.
+stock = [{"sku": "T12", "units": 12}]
+
+def matches_inventory(view):
+    if view["type"] != "table":
+        return False
+    rows = view["props"]["data"]
+    return rows == stock and type(rows[0]["units"]) in (int, float)
+
+display = arvadio.Display(
+    mode="components",
+    include=["table"],
+    tool_schema="simple",
+    verify_display=matches_inventory,
+)
+arvadio.serve(llm, generative_ui=display)
+```
+
+Ask for a table with columns `sku` and `units` and row `T12, 12`. Then ask for `T12, 120`. If the model proposes the second table, Arvadio rejects it with [UI01](/errors/#ui01). A text-only answer never enters this check.
+
+Arvadio validates the component tree, including any permitted repair, and passes a private copy of the resulting specification to your synchronous function. Only the Python value `True` accepts the view. Exceptions, awaitables and other return values reject it. A graph can validate a proposal again when processing its final message. Keep the check pure, fast and safe to repeat. Never charge a card, submit an order or update inventory here.
+
+For a dashboard, inspect every child and reject unexpected views. The example compares only table rows. This hook does not verify chat prose, validate arbitrary JavaScript, grant data access or authorize a business action. Always check those permissions independently.

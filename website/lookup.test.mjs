@@ -3,7 +3,7 @@ import {readFileSync,statSync} from 'node:fs'
 import {lookup} from './src/lookup.mjs'
 const catalog=JSON.parse(readFileSync(new URL('./src/catalog.json',import.meta.url)))
 const groups={
- separator:[['renderUI failed','errors/#ui01'],['render-ui','errors/#ui01'],['toolusefailed','errors/#ui01'],['/spec/schema_version','errors/#ui01'],['stream=True','streaming']],
+ separator:[['verifydisplay','interactive/#verify-display-data-against-a-trusted-source'],['renderUI failed','errors/#ui01'],['render-ui','errors/#ui01'],['toolusefailed','errors/#ui01'],['/spec/schema_version','errors/#ui01'],['stream=True','streaming']],
  typo:[['Arvdio strem','streaming'],['arvadio threds','chat-history'],['Arvadio streeming','streaming'],['missing schema versoin','errors/#ui01'],['genrative ui','interactive']],
  symptom:[['response not coming word by word','streaming'],['old chats disappeared','chat-history'],['submit button does nothing','components'],['why is my response different','interactive'],['where can i see tool arguments','diagnostics'],['chart not showing','components']],
  traceback:[['File "main.py", line 45\nModuleNotFoundError: No module named arvadio','installation'],['\x1b[31mGroq HTTP 400\n{"error":{"code":"tool_use_failed","message":"render_ui /spec/schema_version"}}','errors/#ui01'],['Traceback\nTypeError: unexpected keyword argument generative_ui','reference']],

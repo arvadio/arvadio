@@ -13,7 +13,7 @@
   "DATA01": "errors/#data01",
   "DB01": "errors/#db01",
   "Database operation failed. Check connectivity, permissions and the checkpointer configuration.": "errors/#db01",
-  "Display": "reference",
+  "Display": "interactive",
   "GRAPH01": "errors/#graph01",
   "GRAPH02": "errors/#graph02",
   "MODEL01": "errors/#model01",
@@ -177,6 +177,7 @@
   "tools": "interactive",
   "ui": "interactive",
   "ui_model": "api-internals/#generative-ui-apis",
+  "verify_display": "interactive/#verify-display-data-against-a-trusted-source",
   "video": "components",
   "welcome": "reference",
   "worker_mode": "api-internals/#limits-and-deployment-policy"

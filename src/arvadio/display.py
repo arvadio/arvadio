@@ -22,6 +22,7 @@ class Display(BaseModel):
     drop_table_chart_hints: bool = False
     retry_without_ui: bool = False
     intent: Literal["auto", "always", "explicit"] | Callable[[str], bool] = "auto"
+    verify_display: Callable[[dict], bool] | None = None
     repair: Callable[[dict, str], dict] | None = None
     project: Callable[[str, str], str] | None = None
     max_bytes: int = Field(default=32768, ge=256, le=32768)

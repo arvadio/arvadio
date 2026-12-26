@@ -160,6 +160,7 @@ Display(
     drop_table_chart_hints: bool = False,
     retry_without_ui: bool = False,
     intent: Union[Literal['auto', 'always', 'explicit'], collections.abc.Callable[[str], bool]] = 'auto',
+    verify_display: collections.abc.Callable[[dict], bool] | None = None,
     repair: collections.abc.Callable[[dict, str], dict] | None = None,
     project: collections.abc.Callable[[str, str], str] | None = None,
     max_bytes: Annotated[int, Ge(ge=256), Le(le=32768)] = 32768,

@@ -493,3 +493,20 @@ def compare_news(tmp_path, generate=None):
                 connection.close()
     assert len(requests) == len(inputs) == len(outputs) == 4
     return list(zip(requests, outputs, strict=True))
+
+
+def test_stream_inspection_excludes_private_content():
+    def answer(prompt):
+        yield "private"
+        yield ""
+        yield " Ω"
+
+    c = client(arvadio.create_app(answer, debug=True, stream=True))
+    tid = c.post("/api/chats").json()["id"]
+    row, _ = turn(c, tid, prompt="secret request")
+    assert row["history"][-1] == ["assistant", "private Ω"]
+    records = c.get("/api/trace", params={"id": tid}).json()["diagnostics"]
+    (item,) = [r for r in records if r["code"] == "STREAM"]
+    assert "2 visible chunks · 9 characters" in item["detail"]
+    assert "First text" in item["detail"] and "Longest gap" in item["detail"]
+    assert "secret request" not in str(item) and "private" not in str(item)

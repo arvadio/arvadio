@@ -532,7 +532,22 @@ class Manager:
             config["configurable"]["checkpoint_id"] = replay
         snapshots = Snapshots(lambda text: update(partial=text))
 
+        first_text = last_text = None
+        longest_gap = fragments = characters = 0
+
         def publish_partial(content, node=None):
+            nonlocal first_text, last_text, longest_gap, fragments, characters
+            if len(content) == characters:
+                return
+            characters = len(content)
+            if self.debug:
+                now = monotonic()
+                if last_text is None:
+                    first_text = now
+                else:
+                    longest_gap = max(longest_gap, now - last_text)
+                last_text = now
+                fragments += 1
             if live:
                 live.publish(content=content, node=node if self.details else None)
             snapshots.append(content)
@@ -554,6 +569,24 @@ class Manager:
                 )
                 with self.store.lock:
                     self.diagnostics.append((key, execution, record))
+
+        def stream_summary(outcome):
+            if not self.debug or not self.stream:
+                return
+            timing = "No visible text received."
+            if first_text is not None:
+                timing = f"First text {(first_text - started) * 1000:.1f} ms. Last text {(last_text - started) * 1000:.1f} ms."
+                if fragments > 1:
+                    timing += f" Longest gap {longest_gap * 1000:.1f} ms."
+            diagnostic(
+                "STREAM",
+                "info",
+                "server stream",
+                outcome,
+                f"{fragments} visible chunks · {characters} characters. {timing} "
+                f"Output limit reported: {'yes' if limited else 'no'}. "
+                "Measured at the server. Provider internals and browser paint unavailable.",
+            )
 
         def warning_trace(detail, exc=None):
             if exc is None:
@@ -901,6 +934,7 @@ class Manager:
                         {**event, "type": "ui.complete"},
                     ]
                 additions["surfaces"] = items[-24:]
+            stream_summary(status)
             update(
                 **additions,
                 status=status,
@@ -961,6 +995,7 @@ class Manager:
             if self.debug:
                 self.errors[key] = exc
                 diagnostic(code, "error", stage, "failed", detail, exc)
+            stream_summary("failed")
             update(
                 status="failed",
                 hint=hint,

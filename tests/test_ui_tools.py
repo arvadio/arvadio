@@ -781,3 +781,46 @@ def test_checkpointed_truncated_app_keeps_text_without_executable_surface():
         assert "Budget totals are available." in str(row["history"])
         assert "Preview withheld" in str(row["events"])
         assert calls == [1]
+
+
+@pytest.mark.parametrize("units", [12, 120])
+def test_inventory_check_graph_to_http(units):
+    calls = []
+
+    def stock(state):
+        calls.append(state["messages"][-1].content)
+        return {
+            "messages": [
+                AIMessage(
+                    content="Warehouse report.",
+                    tool_calls=[
+                        {
+                            "id": "stock",
+                            "name": "render_ui",
+                            "args": {
+                                "type": "table",
+                                "data": [{"sku": "T12", "units": units}],
+                            },
+                        }
+                    ],
+                )
+            ]
+        }
+
+    def check(view):
+        rows = view["props"]["data"]
+        return rows == [{"sku": "T12", "units": 12}] and type(rows[0]["units"]) in (
+            int,
+            float,
+        )
+
+    display = arvadio.Display(
+        mode="components", include=["table"], tool_schema="simple", verify_display=check
+    )
+    app = arvadio.create_app(graph(stock), generative_ui=display)
+    with TestClient(app, headers=HEAD) as client:
+        row, events = turn(client, "Show inventory table")
+        assert row["history"][-1] == ["assistant", "Warehouse report."]
+        assert bool(row.get("surfaces")) == (units == 12)
+        assert ("ui.create" in events) == (units == 12)
+        assert calls == ["Show inventory table"]

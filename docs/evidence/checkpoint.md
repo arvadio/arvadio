@@ -98,3 +98,13 @@ The focused schema candidate regressed on this subset. In trial 1 the smaller mo
 ## Endurance storage finding
 
 At about 185,000 chat deletions, PostgreSQL estimated 184,721 live rows and 26,869,760 bytes in hidden_threads. Almost all accumulated storage was a list of IDs used to suppress reimport of deleted graph checkpoints. Plain functions have no such history to rediscover. New deletions without an attached checkpointer no longer insert these IDs. The existing trial and all previous IDs were left untouched. A plain SQLite regression first retained 20/20 IDs, and the PostgreSQL regression retained the first deleted ID. Both passed after the change. The 26-test cluster, operations and import suite also checked that deleted graph history stays suppressed on reimport. A matched long-duration run of the updated version is pending.
+
+## Stream wake-ups and application verification
+
+A slow reader previously received one event-loop callback per published frame. The producer also checked for loop shutdown separately from scheduling the callback. The new transport coalesces outstanding notifications per reader and removes a closed reader if scheduling fails. The ordered frame queue and cumulative overflow snapshot are separate from notification scheduling. Run `tests/test_native_stream.py` for the closed-loop and 200-frame burst cases.
+
+A local run of `python scripts/native_stream.py` held back persistence and the next model chunk. The browser saw the first update before either gate opened. First native chunk 69.5 ms, served model chunk 175.9 ms, first browser DOM update 378.3 ms, completion 744.2 ms. These are separate clocks under synthetic gates on a shared CPU. Use the ungated measurements for performance comparisons. The debug-only STREAM record measures server text observations, not network delivery.
+
+The model study exposed schema-valid but incorrect values. The optional synchronous `Display.verify_display` checks a copy of the proposed tree after structural checks and any repair. Run the inventory cases in `tests/test_ui_tools.py` to compare a correct and incorrect stock count through a checkpointed graph and HTTP. Both preserve text and run the node once. This rejection path does not count as model recovery or improve the recorded model score. No check is installed by default.
+
+The ongoing endurance run uses the earlier 06ee7f8 snapshot. Its results cannot certify these changes. Hosted parity, release thresholds and final approval remain open.

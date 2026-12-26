@@ -68,10 +68,13 @@ for public in arvadio.__all__:
         "ui": "interactive",
         "get_tools": "interactive",
         "invoke_ui": "interactive",
+        "Display": "interactive",
     }.get(public, "reference")
     if callable(value):
         for name in inspect.signature(value).parameters:
             routes.setdefault(name, "reference")
+if "verify_display" in routes:
+    routes["verify_display"] = "interactive/#verify-display-data-against-a-trusted-source"
 # Resolve documented argument names against the sections that describe them.
 # Only existing API entries are eligible, so a prose example cannot add an API.
 for line in Path("website/src/content/docs/api-internals.md").read_text().splitlines():

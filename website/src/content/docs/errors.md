@@ -155,6 +155,8 @@ The **NET01** message includes a run ID and a suggested action. Expand Developer
 
 ## UI01
 
+On the development branch, **Application rejected display data** means your [display verifier](/interactive/#verify-display-data-against-a-trusted-source) did not return True. **Application verification failed** means it raised an exception. Compare the proposed records with the authorized source and test the callback in isolation. Keep sensitive records out of logs.
+
 **The model could not produce a usable widget.** Activity shows the exception class, provider status or validation location when available. A Groq `tool_use_failed` response can indicate incorrect arguments. Check the model's tool support, spelling of component types and the [component schema](/ui-component-v1.json). Keep a plain-text answer in the prompt. On a direct model or with `invoke_ui`, Arvadio keeps valid text, or tries once without UI tools when no answer was returned. A second failure surfaces as a model or runtime error. A separate rendering model never replaces a successful graph reply.
 
 For an exception raised inside a manually bound graph, Arvadio cannot retry arbitrary nodes safely. Use [the model helper](/first-graph/#interactive-tools) for recovery at the call site. Local debug logs include stack locations and omit raw provider bodies, credentials and tool inputs.

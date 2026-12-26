@@ -415,3 +415,81 @@ def test_chart_compounds(term):
 
     assert requested(f"Zeige eine {term} für den Umsatz") == {"chart"}
     assert not requested("Das Grafikteam ist im Büro.")
+
+
+@pytest.mark.parametrize("schema", ["simple", "compact", "typed"])
+def test_server_checks_display_facts_before_rendering(schema):
+    from arvadio._ui.model import DisplayVerificationError, render_message
+
+    def confirm(spec):
+        rows = spec["props"].pop("data")
+        return rows == [{"units": 12}]
+
+    def reply(units):
+        rows = [{"units": units}]
+        if schema == "simple":
+            return AIMessage(
+                content="Requested report.",
+                tool_calls=[
+                    {
+                        "name": "render_ui",
+                        "args": {"type": "table", "data": rows},
+                        "id": "table",
+                    }
+                ],
+            )
+        return message({"type": "table", "id": "stock", "props": {"data": rows}})
+
+    reg = Registry(
+        "components",
+        {},
+        {},
+        None,
+        None,
+        arvadio.Display(mode="components", tool_schema=schema, verify_display=confirm),
+    )
+    item = surface(reply(12), reg, reg.allowed(), "run", 0)
+    assert item["spec"]["props"]["data"] == [{"units": 12}]
+    with pytest.raises(DisplayVerificationError):
+        surface(reply(13), reg, reg.allowed(), "run", 0)
+    results = []
+    original = reply(13)
+    before = original.model_dump()
+    assert render_message(original, reg, False, "run", 0, results)
+    assert not results and original.model_dump() == before
+
+
+def test_display_verification_fails_closed(caplog):
+    from arvadio._ui.model import render_message
+
+    def unavailable(spec):
+        raise OSError("sensitive customer information")
+
+    async def async_callback(spec):
+        return True
+
+    for callback in [
+        unavailable,
+        async_callback,
+        lambda spec: "yes",
+        lambda spec: None,
+    ]:
+        reg = Registry(
+            "components",
+            {},
+            {},
+            None,
+            None,
+            arvadio.Display(mode="components", verify_display=callback),
+        )
+        results = []
+        render_message(
+            message({"id": "label", "type": "text", "props": {"text": "Hi"}}),
+            reg,
+            False,
+            "run",
+            0,
+            results,
+        )
+        assert not results
+    assert "sensitive customer information" not in caplog.text

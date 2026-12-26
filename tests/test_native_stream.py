@@ -227,3 +227,26 @@ def test_async_multi_node_graph_uses_native_writer_only():
     assert m.view("private", tid)[0]["history"] == [
         ["assistant", "Final public answer."]
     ]
+
+
+def test_burst_queues_one_wakeup_and_survives_closed_reader():
+    async def scenario():
+        stream = LiveStream()
+        dead = asyncio.new_event_loop()
+        dead.close()
+        stale = asyncio.Event()
+        stream.subscribers[stale] = dead
+        reader = stream.read(0)
+        waiting = asyncio.create_task(anext(reader))
+        await asyncio.sleep(0)
+        for i in range(200):
+            stream.publish(content="Ω" * (i + 1))
+        stream.publish()
+        assert stale not in stream.subscribers
+        assert len(stream.scheduled) == 1
+        frames = [await waiting] + [f async for f in reader]
+        assert [payload(f) for f in frames] == [{"delta": "Ω"}] * 200
+        assert not stream.scheduled
+        assert not stream.subscribers
+
+    asyncio.run(scenario())

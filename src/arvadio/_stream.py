@@ -48,6 +48,7 @@ class LiveStream:
     def __init__(self):
         self.lock = Lock()
         self.subscribers = {}
+        self.scheduled = set()
         self.frames = deque(maxlen=256)
         self.sequence = 0
         self.text = ""
@@ -80,8 +81,24 @@ class LiveStream:
                 self.sequence += 1
                 self.frames.append((self.sequence, json.dumps(payload)))
             for event, loop in tuple(self.subscribers.items()):
-                if not loop.is_closed():
-                    loop.call_soon_threadsafe(event.set)
+                # Queue at most one wake-up per reader. Frames remain ordered
+                # independently of how often the event loop can run.
+                if event in self.scheduled:
+                    continue
+                self.scheduled.add(event)
+                try:
+                    loop.call_soon_threadsafe(self._wake, event)
+                except RuntimeError:
+                    # A browser worker can shut down between publish and wake.
+                    self.scheduled.discard(event)
+                    if not loop.is_closed():
+                        raise
+                    self.subscribers.pop(event, None)
+
+    def _wake(self, event):
+        with self.lock:
+            self.scheduled.discard(event)
+        event.set()
 
     async def read(self, after):
         cursor = after
@@ -120,3 +137,4 @@ class LiveStream:
         finally:
             with self.lock:
                 self.subscribers.pop(changed, None)
+                self.scheduled.discard(changed)

@@ -517,6 +517,8 @@ def report(exc):
             "Use a single root",
             "Invalid price range",
             "Invalid identifiers",
+            "Application verification failed",
+            "Application rejected display data",
         }
     ):
         reason += " " + str(exc)
@@ -810,6 +812,10 @@ def validated(raw, registry, allowed, single):
         return result
 
 
+class DisplayVerificationError(ValueError):
+    """Application checks could not confirm this view against trusted data."""
+
+
 def surface(message, registry, allowed, execution, index):
     calls = [c for c in message.tool_calls if c["name"] in UI_NAMES]
     if not calls:
@@ -900,13 +906,26 @@ def surface(message, registry, allowed, execution, index):
         allowed,
         len(message.tool_calls) == 1 and not message.invalid_tool_calls,
     )
+    spec = tree.model_dump(mode="json", exclude_none=True, exclude_unset=True)
+    if registry.display and (verify := registry.display.verify_display) is not None:
+        from copy import deepcopy
+        from inspect import iscoroutine
+
+        try:
+            decision = verify(deepcopy(spec))
+            if iscoroutine(decision):
+                decision.close()
+        except Exception:  # noqa: BLE001 - never include application data in diagnostics
+            raise DisplayVerificationError("Application verification failed") from None
+        if decision is not True:
+            raise DisplayVerificationError("Application rejected display data")
     if corrected and (active := runtime.get()):
         active.progress(
             "UI01 · Removed chart settings from a table. Original rows retained.",
             "warning",
         )
     return {
-        "spec": tree.model_dump(mode="json", exclude_none=True, exclude_unset=True),
+        "spec": spec,
         **({"component": component} if component else {}),
         "message_id": "m" + execution,
         "index": index,
