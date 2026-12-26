@@ -29,7 +29,7 @@ cryptography==51.0.1
     # via pyjwt
 distro==1.9.0
     # via langsmith
-fastapi==0.168.1
+fastapi==0.168.4
     # via arvadio (pyproject.toml)
 filelock==4.5.3
     # via arvadio (pyproject.toml)
